@@ -1,7 +1,8 @@
+import {normalizePhrases} from '../lib/danbooru-phrases.mjs';
 import {normalizeDanbooruSearch,danbooruSearchTags} from '../lib/danbooru-search.mjs';
 import DanbooruSearch from './DanbooruSearch';
 import {copyText} from '../lib/platform.mjs';
-import {useEffect,useRef,useState} from 'react';
+import {Fragment,useEffect,useRef,useState} from 'react';
 import {Search,ExternalLink,Copy,Bookmark,ChevronLeft,ChevronRight,Image as ImageIcon,Star} from 'lucide-react';
 import {DANBOORU_PREFS,DANBOORU_RATINGS,DANBOORU_GROUPS,initialDanbooruPreferences,initialTagSelection,danbooruTagKey,selectedDanbooruTags,danbooruImageUrl,danbooruPageSize,parseDanbooruPage} from '../lib/danbooru.mjs';
 import '../danbooru.css';
@@ -23,7 +24,7 @@ function Thumbnail({src,alt,queue,revision,active}){
 }
 function originalUrl(params,pageSize){return 'https://danbooru.donmai.us/posts?'+new URLSearchParams({tags:danbooruSearchTags(params),page:String(params.page),limit:String(pageSize||12)});}
 
-export default function DanbooruPanel({onCollect,onUseReference,active=true,refreshRevision=0}){
+export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=true,refreshRevision=0}){
  const [params,setParams]=useState(()=>initialDanbooruPreferences(localStorage)),[query,setQuery]=useState(params.q),[data,setData]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState('');
  const [selected,setSelected]=useState(null),[selection,setSelection]=useState(new Set()),[novelai,setNovelai]=useState(true),[notice,setNotice]=useState(''),[tagFilter,setTagFilter]=useState('');
  const [viewImage,setViewImage]=useState(null),[errorCode,setErrorCode]=useState('');
@@ -66,8 +67,9 @@ export default function DanbooruPanel({onCollect,onUseReference,active=true,refr
   return()=>controller.abort();
  },[params,pageSize,active,refreshRevision,retryRevision]);
  function jumpPage(event){event.preventDefault();const page=parseDanbooruPage(pageInput);if(page===null){setPageError('请输入 1–1000 之间的整数页码。');return;}setPageError('');setPageInput(String(page));setParams(previous=>previous.page===page?previous:{...previous,page});}
- function search(patch={}){if(/[\p{Script=Han}]/u.test(query)){setError('中文用于本地标签联想，请先在候选中选择英文标签，再点击搜索。');setErrorCode('danbooru_chinese_query');return;}const normalized=normalizeDanbooruSearch(query);setError('');setErrorCode('');setQuery(normalized);setPageSize(measurePageSize()||pageSize);setParams(p=>({...p,q:normalized,page:1,...patch}));}
- function open(post){setSelected(post);setSelection(initialTagSelection(post));setTagFilter('');setNotice('');}
+ const [action,setAction]=useState(null);
+ function search(patch={},input=query){if(/[\p{Script=Han}]/u.test(input)){setError('中文用于本地标签联想，请先在候选中选择英文标签，再点击搜索。');setErrorCode('danbooru_chinese_query');return;}const normalized=normalizeDanbooruSearch(normalizePhrases(input,tagNames));setError('');setErrorCode('');setQuery(normalized);setPageSize(measurePageSize()||pageSize);setParams(p=>({...p,q:normalized,page:1,...patch}));}
+ function open(post){setAction(null);setSelected(post);setSelection(initialTagSelection(post));setTagFilter('');setNotice('');}
  function toggle(group,tag){const key=danbooruTagKey(group,tag);setSelection(old=>{const next=new Set(old);next.has(key)?next.delete(key):next.add(key);return next;});setNotice('');}
  function groupSelection(group,on){setSelection(old=>{const next=new Set(old);for(const tag of selected.tags[group]||[]){const key=danbooruTagKey(group,tag);on?next.add(key):next.delete(key);}return next;});setNotice('');}
  const text=selected?selectedDanbooruTags(selected,selection,novelai):'';
@@ -105,10 +107,15 @@ export default function DanbooruPanel({onCollect,onUseReference,active=true,refr
       role={referenceStatus.error?'alert':'status'}>{referenceStatus.text}</p>}
     <div className="danbooru-tag-toolbar"><strong>选择要复制的标签</strong><button onClick={()=>setSelection(new Set(DANBOORU_GROUPS.flatMap(([g])=>(selected.tags[g]||[]).map(t=>danbooruTagKey(g,t)))))}>全选</button><button onClick={()=>setSelection(new Set())}>清空</button></div>
     <input className="danbooru-tag-filter" aria-label="筛选当前图片标签" placeholder="在本图标签中筛选…" value={tagFilter} onChange={e=>setTagFilter(e.target.value)}/>
-    <div data-danbooru-scroll className="danbooru-tag-groups">{DANBOORU_GROUPS.map(([group,label])=>{const tags=selected.tags[group]||[],visible=tags.filter(t=>t.replace(/_/g,' ').toLowerCase().includes(tagFilter.replace(/_/g,' ').toLowerCase()));if(!tags.length)return null;const count=tags.filter(t=>selection.has(danbooruTagKey(group,t))).length;return <section key={group} className={'danbooru-tag-group group-'+group} aria-label={`${label}标签`}><div><strong>{label} <small>{count}/{tags.length}</small></strong><button onClick={()=>groupSelection(group,count!==tags.length)}>{count===tags.length?'取消整组':'选择整组'}</button></div><div className="danbooru-tag-chips">{visible.map(tag=><button key={tag} aria-pressed={selection.has(danbooruTagKey(group,tag))} title={tag} onClick={()=>toggle(group,tag)}>{tag.replace(/_/g,' ')}</button>)}{!visible.length&&<small>本组无匹配标签</small>}</div></section>;})}</div>
+    <div data-danbooru-scroll className="danbooru-tag-groups">{DANBOORU_GROUPS.map(([group,label])=>{const tags=selected.tags[group]||[],visible=tags.filter(t=>t.replace(/_/g,' ').toLowerCase().includes(tagFilter.replace(/_/g,' ').toLowerCase()));if(!tags.length)return null;const count=tags.filter(t=>selection.has(danbooruTagKey(group,t))).length;return <section key={group} className={'danbooru-tag-group group-'+group} aria-label={`${label}标签`}><div><strong>{label} <small>{count}/{tags.length}</small></strong><button onClick={()=>groupSelection(group,count!==tags.length)}>{count===tags.length?'取消整组':'选择整组'}</button></div><div className="danbooru-tag-chips">{visible.map(tag=><Fragment key={tag}><button aria-pressed={selection.has(danbooruTagKey(group,tag))} title={tag} aria-expanded={action?.tag===tag} onClick={()=>setAction(action?.tag===tag?null:{group,tag})}>{tag.replace(/_/g,' ')}</button>{action?.group===group&&action.tag===tag&&<div className="tag-actions" role="group" aria-label="标签操作">
+    <strong>{action.tag}</strong>
+    <button onClick={()=>{search({},action.tag);setAction(null);setSelected(null);}}>搜索此标签</button>
+    <button onClick={()=>{const parts=normalizePhrases(query,tagNames).split(/\s+/).filter(Boolean);if(!parts.includes(action.tag))parts.push(action.tag);setQuery(parts.join(' '));setAction(null);setSelected(null);}}>加入搜索框</button>
+    <button onClick={()=>{toggle(group,action.tag);setAction(null);}}>{selection.has(danbooruTagKey(group,action.tag))?'取消勾选':'勾选复制'}</button>
+    <button onClick={()=>setAction(null)}>收起</button></div>}</Fragment>)}{!visible.length&&<small>本组无匹配标签</small>}</div></section>;})}</div>
     <label className="danbooru-format"><input type="checkbox" checked={novelai} onChange={e=>setNovelai(e.target.checked)}/>NovelAI 格式：下划线转空格，画师加 artist:</label>
     <textarea ref={outputRef} aria-label="待复制标签" readOnly value={manualCopy??text} rows={3}/>
-    <div className="danbooru-copy-actions"><button className="primary" disabled={!text} onClick={()=>copy(text)}><Copy size={14}/>复制所选标签</button><button disabled={!text} onClick={()=>onCollect({kind:'favorite',title:`Danbooru #${selected.id}`,category:'其他',text,notes:`来自 Danbooru #${selected.id}；评级 ${selected.rating.toUpperCase()}。标签由原站提供，未验证 NovelAI 效果。`,sourceUrl:selected.pageUrl,cover:'',payload:null})}><Bookmark size={14}/>存为卡片</button><button disabled={!selected.rawTags} onClick={()=>copy(selected.rawTags)}>复制全部原始 Tag</button></div>
+    <div className="danbooru-copy-actions"><button className="primary" disabled={!text} onClick={()=>copy(text)}><Copy size={14}/>复制所选标签</button><button disabled={!text||!onCollect} onClick={()=>onCollect({kind:'favorite',title:`Danbooru #${selected.id}`,category:'其他',text,notes:`来自 Danbooru #${selected.id}；评级 ${selected.rating.toUpperCase()}。标签由原站提供，未验证 NovelAI 效果。`,sourceUrl:selected.pageUrl,cover:'',payload:null})}><Bookmark size={14}/>存为卡片</button><button disabled={!selected.rawTags} onClick={()=>copy(selected.rawTags)}>复制全部原始 Tag</button></div>
     {notice&&<p className="danbooru-copy-notice" role="status">{notice}</p>}
     <nav className="danbooru-detail-pagination" aria-label="详情内图库分页">
      <button disabled={loading||params.page<=1} onClick={()=>setParams(p=>({...p,page:p.page-1}))}><ChevronLeft size={14}/>上一页</button><span>第 {params.page} 页</span><button disabled={loading||!data?.hasMore||params.page>=1000} onClick={()=>setParams(p=>({...p,page:p.page+1}))}>下一页<ChevronRight size={14}/></button>

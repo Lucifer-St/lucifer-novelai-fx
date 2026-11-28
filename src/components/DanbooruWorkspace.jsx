@@ -1,6 +1,12 @@
 import {useEffect,useLayoutEffect,useRef,useState,Suspense,lazy} from 'react';
 import {RefreshCw,X} from 'lucide-react';
-const DanbooruPanel=lazy(()=>import('./DanbooruPanel'));
+const DanbooruPanel=lazy(async()=>{
+ const [module,response]=await Promise.all([import('./DanbooruPanel'),fetch('/tag-data/danbooru.json').catch(()=>null)]);
+ const data=response?.ok?await response.json().catch(()=>null):null;
+ const tagNames=new Set(data?.tags?.map(([name])=>name));
+ const Panel=module.default;
+ return {default:props=><Panel {...props} tagNames={tagNames}/>};
+});
 
 export default function DanbooruWorkspace({open,onClose,onCollect,onUseReference}){
  const [visited,setVisited]=useState(false),[refreshRevision,setRefreshRevision]=useState(0);

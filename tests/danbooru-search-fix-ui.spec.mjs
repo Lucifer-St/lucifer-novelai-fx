@@ -29,3 +29,37 @@ test('missing Chinese match is visible and can be reopened with the keyboard',as
 test('failed local lexicon is reported and a new focus retries without a remote tag request',async({page})=>{
  const c=await setup(page);try{await page.route('**/tag-data/danbooru.json',r=>r.fulfill({status:503,body:'fixture unavailable'}));await page.getByRole('button',{name:'D站图库',exact:true}).click();const input=page.getByLabel('Danbooru 搜索标签');await input.fill('男孩');await expect(page.locator('.danbooru-completion')).toContainText('词库读取失败');await input.press('Tab');await page.unroute('**/tag-data/danbooru.json');await input.focus();await expect(page.locator('.danbooru-completion [role=option]').filter({hasText:/^1boy/}).first()).toBeVisible();expect(c.queries).toHaveLength(1);expect(c.errors).toEqual([]);}finally{await c.cleanup();}
 });
+
+test('detail tag actions, spaced phrases and Enter versus Tab',async({page})=>{
+ const c=await setup(page);
+ try{
+  await page.getByRole('button',{name:'D站图库',exact:true}).click();
+  const item=page.getByRole('button',{name:'查看图片 #123',exact:true});
+  const input=page.getByLabel('Danbooru 搜索标签');
+  await item.click();
+  await page.getByRole('button',{name:'1girl',exact:true}).click();
+  await page.getByRole('button',{name:'加入搜索框',exact:true}).click();
+  await expect(input).toHaveValue('1girl');
+  await input.fill('sunna (zenless zone zero), white background');
+  await page.waitForTimeout(550);
+  await input.press('Enter');
+  await expect.poll(()=>c.queries.at(-1)).toBe('sunna_(zenless_zone_zero) white_background rating:g');
+  await item.click();
+  await page.getByRole('button',{name:'1boy',exact:true}).click();
+  await page.waitForTimeout(550);
+  await page.getByRole('button',{name:'搜索此标签',exact:true}).click();
+  await expect.poll(()=>c.queries.at(-1)).toBe('1boy rating:g');
+  await input.fill('white_backg');
+  await expect(page.locator('.danbooru-completion [role=option]').first()).toBeVisible();
+  await page.waitForTimeout(550);
+  await input.press('Enter');
+  await expect.poll(()=>c.queries.at(-1)).toBe('white_backg rating:g');
+  await input.fill('sunna_');
+  const first=page.locator('.danbooru-completion [role=option]').first();
+  await expect(first).toBeVisible();
+  const value=await first.locator('strong').innerText(),calls=c.queries.length;
+  await input.press('Tab');
+  await expect(input).toHaveValue(value);
+  expect(c.queries).toHaveLength(calls);
+ }finally{await c.cleanup();}
+});
