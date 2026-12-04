@@ -65,6 +65,10 @@ export function defaults(model = MODEL_ID) {
     quarantinedParameters: {},
   };
 }
+export function resetParametersState(state) {
+  const model = MODEL_IDS.includes(state?.model) ? state.model : MODEL_ID;
+  return recoverParameterState(defaults(model)).state;
+}
 export function parseObject(text, label = "JSON") {
   let value;
   try {
