@@ -16,6 +16,7 @@ import './release-shell.css';
 import ReleaseNotesDialog from './components/ReleaseNotesDialog';
 import {RELEASE_NOTES,RELEASE_SEEN_KEY,needsReleaseNotes} from './lib/release-notes.mjs';
 import AtlasWorkspace from './components/AtlasWorkspace';
+const AtlasFavoritesPanel=lazy(()=>import('./components/AtlasFavoritesPanel'));
 import DanbooruWorkspace from './components/DanbooruWorkspace';
 import AgentSetupPanel from './components/AgentSetupPanel';
 import ResetAnlasDialog from './components/ResetAnlasDialog';
@@ -400,6 +401,11 @@ export default function App() {
     if(!response.ok)throw Error('读取 D 站原图失败，请稍后再试。');
     const blob=await response.blob();
     const picture=await readImageFile(new File([blob],`Danbooru #${post.id}`,{type:blob.type}));
+    await appendImportedReference(picture,target);
+  }
+  async function useAtlasReference(file){
+    const target=preciseReferenceTarget();
+    const picture=await readImageFile(file);
     await appendImportedReference(picture,target);
   }
   function useImportedImage(candidate = importCandidate) {
@@ -902,7 +908,7 @@ export default function App() {
             <SlidersHorizontal size={16} /> 图像工具 / API
           </button>
         </nav>
-        <div className="feature-nav"><button data-character-role="library" onClick={()=>setFeature({type:'library'})}>卡片 / 预设</button><button onClick={()=>setFeature({type:'drafts'})}>草稿</button><button className="atlas-nav" onClick={()=>setFeature({type:'atlas'})}><AtlasIcon size={16}/>法典图鉴</button><button className="danbooru-nav" onClick={()=>setFeature({type:'danbooru'})}><ImageIcon size={15}/>D站图库</button><button onClick={()=>setFeature({type:'glossary',text:translationSource()})} aria-label="中文释义与翻译">中文释义</button><button onClick={()=>setFeature({type:'settings'})} aria-label="应用设置">设置</button><button onClick={()=>setFeature({type:'settings',initialTab:'tutorial'})}>教程</button><button onClick={switchBasic} aria-label="切换新手与完整模式">{basicMode?'展开完整功能':'回到新手模式'}</button><span className="anlas-toolbar"><button title={`累计预估消耗，重启保留；当前请求预计 ${totalQuote??'未知'} Anlas`} onClick={()=>setFeature({type:'anlas'})}>Anlas Σ {anlas?.sessionTotal??'—'}{anlas?.sessionUnknown?' + ?':''}</button><button className="anlas-reset-button" aria-label="重置 Anlas 累计" title="重置累计（需确认）" onClick={()=>setResetAnlas(true)}><RefreshCw size={12}/></button></span></div>
+        <div className="feature-nav"><button data-character-role="library" onClick={()=>setFeature({type:'library'})}>卡片 / 预设</button><button onClick={()=>setFeature({type:'drafts'})}>草稿</button><button className="atlas-nav" onClick={()=>setFeature({type:'atlas'})}><AtlasIcon size={16}/>法典图鉴</button><button className="atlas-fav-nav" title="我的收藏：大图浏览、复制 tag、解析原图、设为参考图" onClick={()=>setFeature({type:'atlas-favorites'})}>★ 我的收藏</button><button className="danbooru-nav" onClick={()=>setFeature({type:'danbooru'})}><ImageIcon size={15}/>D站图库</button><button onClick={()=>setFeature({type:'glossary',text:translationSource()})} aria-label="中文释义与翻译">中文释义</button><button onClick={()=>setFeature({type:'settings'})} aria-label="应用设置">设置</button><button onClick={()=>setFeature({type:'settings',initialTab:'tutorial'})}>教程</button><button onClick={switchBasic} aria-label="切换新手与完整模式">{basicMode?'展开完整功能':'回到新手模式'}</button><span className="anlas-toolbar"><button title={`累计预估消耗，重启保留；当前请求预计 ${totalQuote??'未知'} Anlas`} onClick={()=>setFeature({type:'anlas'})}>Anlas Σ {anlas?.sessionTotal??'—'}{anlas?.sessionUnknown?' + ?':''}</button><button className="anlas-reset-button" aria-label="重置 Anlas 累计" title="重置累计（需确认）" onClick={()=>setResetAnlas(true)}><RefreshCw size={12}/></button></span></div>
         <button
           className="image-import-button"
           onClick={() => imageImportRef.current.click()}
@@ -1412,12 +1418,13 @@ export default function App() {
       {!releaseOpen&&!releaseCenterOpen&&<UpdateNotification release={appUpdate.notification} onOpen={()=>setReleaseCenterOpen(true)} onDismiss={appUpdate.dismissNotification}/>}
       {releaseCenterOpen&&<Suspense fallback={null}><ReleaseCenter open={releaseCenterOpen} onClose={()=>setReleaseCenterOpen(false)} appUpdate={appUpdate}/></Suspense>}
       {releaseOpen&&<ReleaseNotesDialog release={RELEASE_NOTES} onClose={closeReleaseNotes}/>}
-      <AtlasWorkspace open={feature?.type==='atlas'} onClose={()=>setFeature(null)} onCollect={seed=>setFeature({type:'library',seed})} onImport={file=>{setFeature(null);return inspectImage(file);}}/>
+      <AtlasWorkspace open={feature?.type==='atlas'} onClose={()=>setFeature(null)} onCollect={seed=>setFeature({type:'library',seed})} onImport={file=>{setFeature(null);return inspectImage(file);}} onUseReference={useAtlasReference}/>
       <DanbooruWorkspace open={feature?.type==='danbooru'} onClose={()=>setFeature(null)} onCollect={seed=>setFeature({type:'library',seed})} onUseReference={useDanbooruReference}/>
-      {feature&&feature.type!=='atlas'&&feature.type!=='danbooru'&&<FeatureDialog title={feature.type==='generated-library'?'生成图库':feature.type==='agent'?'Agent / MCP 配置助手':feature.type==='settings'?'应用设置与教程':feature.type==='glossary'?'中文释义':feature.type==='appearance'?'皮肤与加载画面':feature.type==='anlas'?'Anlas 记录与估算':feature.type==='danbooru'?'D站图库':feature.type==='atlas'?'法典图鉴':feature.type==='drafts'?'创作草稿':'卡片 / 完整预设'} onClose={()=>setFeature(null)} error={error} onClearError={()=>setError('')}><Suspense fallback={<div className="feature-loading">正在打开面板…</div>}>
+      {feature&&feature.type!=='atlas'&&feature.type!=='danbooru'&&<FeatureDialog title={feature.type==='generated-library'?'生成图库':feature.type==='agent'?'Agent / MCP 配置助手':feature.type==='settings'?'应用设置与教程':feature.type==='glossary'?'中文释义':feature.type==='appearance'?'皮肤与加载画面':feature.type==='anlas'?'Anlas 记录与估算':feature.type==='danbooru'?'D站图库':feature.type==='atlas'?'法典图鉴':feature.type==='atlas-favorites'?'我的收藏':feature.type==='drafts'?'创作草稿':'卡片 / 完整预设'} onClose={()=>setFeature(null)} error={error} onClearError={()=>setError('')}><Suspense fallback={<div className="feature-loading">正在打开面板…</div>}>
         {feature.type==='settings'&&<ShareSettings value={shareSettings||{provider:'official',baseURL:'https://image.novelai.net',beginner:basicMode}} onSaved={settingsSaved} onClose={()=>setFeature(null)} initialTab={feature.initialTab}/>}
         {feature.type==='glossary'&&<GlossaryPanel text={feature.text||''}/>}
         {feature.type==='appearance'&&<AppearancePanel value={appearance} onChange={updateAppearance} error={appearanceError}/>}
+        {feature.type==='atlas-favorites'&&<AtlasFavoritesPanel onCollect={seed=>setFeature({type:'library',seed})} onImport={file=>{setFeature(null);return inspectImage(file);}} onUseReference={useAtlasReference}/>}
         {['library','drafts'].includes(feature.type)&&<LibraryPanel key={feature.type} initialTab={feature.type==='drafts'?'drafts':'cards'} seed={feature.seed} editorState={editState} draftState={state} comparisonConfig={comparison.config} onApply={applyLibrary} onError={setError} onSaved={syncCardLabels} onChanged={()=>setLibraryRevision(v=>v+1)}/>}
         {feature.type==='agent'&&<AgentSetupPanel/>}
         {feature.type==='generated-library'&&<GeneratedLibraryPanel onChanged={()=>{setSelected(null);setIndex(0);void refreshHistory(true);}} onError={setError} onSelect={(entry,index)=>{setSelected(entry);setIndex(index);setViewPending(false);setShowComparison(false);setViewSource(false);setFeature(null);}} onRestore={async(entry,index,detail)=>{try{const response=await api(entry.images?.[index]?.requestUrl||entry.requestUrl);setState({...stateFromPayload(response),seed:detail?.seed??-1});comparison.disarm();setFeature(null);setPage('studio');setNotice('已回填历史参数，未提交生成。');}catch(e){setError(e.message);}}}/>}

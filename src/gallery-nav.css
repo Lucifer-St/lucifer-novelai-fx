@@ -1,4 +1,5 @@
 .danbooru-nav{display:inline-flex;align-items:center;gap:5px}
+.atlas-fav-nav{display:inline-flex;align-items:center;gap:5px;color:#d9a92c}
 @media(min-width:901px) and (max-width:1250px){
  .app .topbar{height:auto;min-height:94px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px;row-gap:6px}
  .app .topbar>.feature-nav{order:10;flex:0 0 100%;justify-content:flex-start}
