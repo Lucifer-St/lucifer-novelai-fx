@@ -97,7 +97,7 @@ import {changeReferenceMode} from "./lib/reference-drafts.mjs";
 import {danbooruImageUrl} from "./lib/danbooru.mjs";
 import {useComparisons} from './hooks/useComparisons';
 import {ComparisonControls,ComparisonBoard} from './components/ComparisonPanel';
-import {comparisonDefaults,planComparison,variantState,COMPARISON_FIELDS} from './lib/comparison.mjs';
+import {comparisonDefaults,disarmedComparisonConfig,planComparison,variantState,COMPARISON_FIELDS} from './lib/comparison.mjs';
 import FeatureDialog from './components/FeatureDialog';
 import {api} from './lib/api.mjs';
 import {recordCardUse} from './lib/card-usage.mjs';
@@ -774,6 +774,32 @@ export default function App() {
     try{localStorage.setItem("novelai-studio-v1",JSON.stringify(exportPreset(next)));}catch{}
     setNotice('已重置全部界面参数为当前模型默认值；已生成图片与历史记录保留。');
   }
+  function undoApplication(){
+    const snapshot=undoApply;
+    if(snapshot.comparison && comparisonBusy){
+      setError('对照任务执行中，暂不可撤销重置。');
+      return;
+    }
+    const current=variantState(state,comparison.config,snapshot.target);
+    const comparisonChanged=snapshot.comparison && (
+      comparison.variant!=='A' ||
+      JSON.stringify(comparison.config)!==JSON.stringify(disarmedComparisonConfig(snapshot.comparison.config))
+    );
+    if(comparisonChanged || JSON.stringify(current)!==JSON.stringify(snapshot.after)){
+      setError('应用后已有新的编辑；为保留它们，未直接覆盖。可使用草稿或预设重新加载。');
+      return;
+    }
+    if(snapshot.comparison){
+      setState(snapshot.before);
+      comparison.setConfig(snapshot.comparison.config);
+      comparison.setVariant(snapshot.comparison.variant);
+      try{localStorage.setItem("novelai-studio-v1",JSON.stringify(exportPreset(snapshot.before)));}catch{}
+    }else{
+      applyStateWithUndo(snapshot.before,snapshot.target);
+    }
+    setUndoApply(null);
+    setNotice('已撤销应用。');
+  }
   function applyLibrary(entry,mode){
     try{
       if(entry.kind==='draft'){
@@ -995,7 +1021,7 @@ export default function App() {
           role={error ? "alert" : "status"}
         >
           <span>{error || notice}</span>
-          {undoApply&&!error&&<button onClick={()=>{if(undoApply.comparison&&comparisonBusy){setError('对照任务执行中，暂不可撤销重置。');return;}const current=variantState(state,comparison.config,undoApply.target);if(JSON.stringify(current)!==JSON.stringify(undoApply.after)||(undoApply.comparison&&(comparison.config.enabled||comparison.variant!=='A'))){setError('应用后已有新的编辑；为保留它们，未直接覆盖。可使用草稿或预设重新加载。');return;}if(undoApply.comparison){setState(undoApply.before);comparison.setConfig(undoApply.comparison.config);comparison.setVariant(undoApply.comparison.variant);try{localStorage.setItem("novelai-studio-v1",JSON.stringify(exportPreset(undoApply.before)));}catch{}}else applyStateWithUndo(undoApply.before,undoApply.target);setUndoApply(null);setNotice('已撤销应用。');}}>撤销应用</button>}
+          {undoApply&&!error&&<button onClick={undoApplication}>撤销应用</button>}
           <button
             aria-label="关闭提示"
             onClick={() => {

@@ -180,3 +180,23 @@ test('undo after reset parameters restores full comparison config, variant B, 3 
   expect(stopRequests).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+for (const variant of ['B', 'C']) {
+  test('undo preserves edits to hidden comparison variant ' + variant, async ({page}) => {
+    await setupStudio(page);
+    const toggle = page.getByRole('checkbox', {name: /开启 A\/B\/C 对照/});
+    const tab = page.locator('.variant-tabs button').filter({hasText: new RegExp('^' + variant)});
+    const prompt = page.getByLabel('正面提示词', {exact:true});
+    await page.getByRole('button', {name:'重置参数', exact:true}).click();
+    await toggle.check();
+    await tab.click();
+    await prompt.fill('edited after reset');
+    await toggle.uncheck();
+    await page.getByRole('button', {name:'撤销应用', exact:true}).click();
+    await expect(page.getByRole('alert')).toContainText('已有新的编辑');
+    await expect(toggle).not.toBeChecked();
+    await toggle.check();
+    await tab.click();
+    await expect(prompt).toHaveValue('edited after reset');
+  });
+}
