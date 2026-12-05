@@ -63,3 +63,35 @@ test('detail tag actions, spaced phrases and Enter versus Tab',async({page})=>{
   expect(c.queries).toHaveLength(calls);
  }finally{await c.cleanup();}
 });
+
+for (const width of [1440,390]) test('search history restores pages, filters and drops the forward branch at '+width, async({page})=>{
+ const c=await setup(page);
+ try{
+  await page.setViewportSize({width,height:900});
+  await page.route('**/api/danbooru/posts?*',route=>{
+   const q=new URL(route.request().url()).searchParams;
+   const id=(q.get('q')==='sky'?200:q.get('q')==='forest'?300:100)+Number(q.get('page'));
+   return route.fulfill({json:{posts:[{id,rating:'g',tags:{general:['sky']}}],hasMore:true,page:Number(q.get('page'))}});
+  });
+  await page.getByRole('button',{name:'D站图库',exact:true}).click();
+  const back=page.getByRole('button',{name:'上一次搜索结果',exact:true});
+  const forward=page.getByRole('button',{name:'下一次搜索结果',exact:true});
+  const input=page.getByLabel('Danbooru 搜索标签');
+  await expect(back).toHaveAttribute('title','上一次搜索结果');
+  await expect(forward).toHaveAttribute('title','下一次搜索结果');
+  await expect(back).toBeDisabled();
+  await page.getByRole('button',{name:'下一页',exact:true}).click();
+  await page.getByRole('button',{name:'查看图片 #102'}).click();
+  await page.getByRole('button',{name:'sky',exact:true}).click();
+  await page.getByRole('button',{name:'搜索此标签'}).click();
+  await expect(page.getByRole('button',{name:'查看图片 #201'})).toBeVisible();
+  const period=page.getByLabel('Danbooru 上传时间');await period.selectOption('week');
+  await back.click();await expect(period).toHaveValue('all');
+  await back.click();await expect(page.getByRole('button',{name:'查看图片 #102'})).toBeVisible();
+  await forward.click();await expect(input).toHaveValue('sky');
+  await forward.click();await expect(period).toHaveValue('week');
+  await back.click();await input.fill('forest');await input.press('Enter');
+  await expect(page.getByRole('button',{name:'查看图片 #301'})).toBeVisible();
+  await expect(forward).toBeDisabled();
+ }finally{await c.cleanup();}
+});

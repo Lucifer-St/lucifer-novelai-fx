@@ -1,6 +1,8 @@
 import {RELEASE_CONFIG} from '../../shared/release-config.mjs';
 import {isAndroid} from './platform.mjs';
-const WINDOWS_NOTES={version:RELEASE_CONFIG.version,title:'更新说明',date:'2026-11-28',features:[
+const WINDOWS_NOTES={version:RELEASE_CONFIG.version,title:'更新说明',date:'2026-12-05',features:[
+ {title:'D 站搜索历史',description:'D 站搜索区新增左右箭头，可返回上一次搜索结果，也可前进到下一次，恢复当时的筛选和页码。从历史位置发起新搜索后，会清空前进记录。'},
+ {title:'重置参数',description:'工作台顶栏可一键将提示词、角色、参考图与生成参数重置为当前模型默认值，并可撤销。对照任务进行中会禁用重置；撤销时会保护后来编辑的 B/C 参数。'},
  {title:'D 站标签搜索',description:'点击标签可直接搜索或加入搜索框。输入 white background 等词组会自动补下划线，多个标签可用逗号分隔。Enter 搜索，Tab 补全。词库已更新至 210,971 条。'},
  {title:'导入图片可设为精准参考',description:'拖入或选择本地图片后，点击「设为精准参考」。D 站图片详情也有同名入口，使用帖子原图。添加后保留当前生成宽高、模式和提示词。'},
  {title:'修正 V5 精准参考报价',description:'符合 Opus 免费条件时只免一张的基础生图费。每张启用的精准参考仍按每张生成结果收取 5 Anlas。'},

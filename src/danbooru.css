@@ -27,3 +27,5 @@
 
 .danbooru-completion p{padding:10px 6px;margin:0;font-size:12px;line-height:1.6}.danbooru-query-info>span:last-child{text-align:right;max-width:65%}@media(max-width:760px){.danbooru-query-info>span:last-child{max-width:100%;text-align:left}}
 .danbooru-tag-chips .tag-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex-basis:100%;padding:8px;background:color-mix(in srgb,currentColor 6%,transparent)}.tag-actions strong{width:100%;overflow-wrap:anywhere}
+
+.danbooru-search-history{display:flex;gap:4px;margin:0 0 10px}.danbooru-search-history button{display:grid;place-items:center;min-width:32px;min-height:32px;padding:4px}

@@ -68,7 +68,33 @@ export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=
  },[params,pageSize,active,refreshRevision,retryRevision]);
  function jumpPage(event){event.preventDefault();const page=parseDanbooruPage(pageInput);if(page===null){setPageError('请输入 1–1000 之间的整数页码。');return;}setPageError('');setPageInput(String(page));setParams(previous=>previous.page===page?previous:{...previous,page});}
  const [action,setAction]=useState(null);
- function search(patch={},input=query){if(/[\p{Script=Han}]/u.test(input)){setError('中文用于本地标签联想，请先在候选中选择英文标签，再点击搜索。');setErrorCode('danbooru_chinese_query');return;}const normalized=normalizeDanbooruSearch(normalizePhrases(input,tagNames));setError('');setErrorCode('');setQuery(normalized);setPageSize(measurePageSize()||pageSize);setParams(p=>({...p,q:normalized,page:1,...patch}));}
+ const [history,setHistory]=useState({back:[],forward:[]});
+ const pendingScroll=useRef(null);
+ function currentResult(){
+  return {params,pageSize,scroll:resultsRef.current?.scrollTop||0};
+ }
+ function navigateHistory(direction){
+  const stack=history[direction],destination=stack.at(-1);
+  if(!destination)return;
+  const opposite=direction==='back'?'forward':'back';
+  setHistory({...history,[direction]:stack.slice(0,-1),[opposite]:[...history[opposite],currentResult()]});
+  pendingScroll.current=destination.scroll;
+  setSelected(null);setAction(null);setError('');setErrorCode('');
+  setQuery(destination.params.q);setPageSize(destination.pageSize);setParams(destination.params);
+ }
+ useEffect(()=>{
+  if(!loading&&data&&pendingScroll.current!==null&&resultsRef.current){
+   resultsRef.current.scrollTop=pendingScroll.current;
+   pendingScroll.current=null;
+  }
+ },[data,loading]);
+ function search(patch={},input=query){if(/[\p{Script=Han}]/u.test(input)){setError('中文用于本地标签联想，请先在候选中选择英文标签，再点击搜索。');setErrorCode('danbooru_chinese_query');return;}const normalized=normalizeDanbooruSearch(normalizePhrases(input,tagNames));setError('');setErrorCode('');const next={...params,q:normalized,page:1,...patch};
+  if(['q','rating','period','sort'].some(key=>params[key]!==next[key])){
+   const previous=currentResult();
+   setHistory(h=>({back:[...h.back.slice(-29),previous],forward:[]}));
+  }
+  pendingScroll.current=null;
+  setQuery(normalized);setPageSize(measurePageSize()||pageSize);setParams(next);}
  function open(post){setAction(null);setSelected(post);setSelection(initialTagSelection(post));setTagFilter('');setNotice('');}
  function toggle(group,tag){const key=danbooruTagKey(group,tag);setSelection(old=>{const next=new Set(old);next.has(key)?next.delete(key):next.add(key);return next;});setNotice('');}
  function groupSelection(group,on){setSelection(old=>{const next=new Set(old);for(const tag of selected.tags[group]||[]){const key=danbooruTagKey(group,tag);on?next.add(key):next.delete(key);}return next;});setNotice('');}
@@ -77,6 +103,10 @@ export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=
  async function copy(value){try{await copyText(value);setNotice('已复制到剪贴板。');}catch{setManualCopy(value);setNotice('剪贴板不可用，已选中待复制文本，请按 Ctrl+C。');requestAnimationFrame(()=>{outputRef.current?.focus();outputRef.current?.select();});}}
  return <div className={`danbooru-workspace${selected?' has-selection':''}`}>
   <div className="danbooru-heading"><div><p className="danbooru-eyebrow">DANBOORU / REFERENCE LIBRARY</p><h3>看图，挑选灵感与标签。</h3></div><a className="button" href={data?.sourceUrl||originalUrl(params,pageSize)} target="_blank" rel="noreferrer"><ExternalLink size={14}/>在原站打开</a></div>
+  <nav className="danbooru-search-history" aria-label="搜索历史">
+   <button type="button" aria-label="上一次搜索结果" title="上一次搜索结果" disabled={!history.back.length} onClick={()=>navigateHistory('back')}><ChevronLeft size={16} aria-hidden="true"/></button>
+   <button type="button" aria-label="下一次搜索结果" title="下一次搜索结果" disabled={!history.forward.length} onClick={()=>navigateHistory('forward')}><ChevronRight size={16} aria-hidden="true"/></button>
+  </nav>
   <form className="danbooru-filters" onSubmit={e=>{e.preventDefault();search();}}>
    <DanbooruSearch value={query} onChange={setQuery} active={active}/>
    <label>排序<select aria-label="Danbooru 排序" value={params.sort} onChange={e=>search({sort:e.target.value})}><option value="latest">最新上传</option><option value="score">热门 · 评分最高</option><option value="favorites">收藏最多</option></select></label>
