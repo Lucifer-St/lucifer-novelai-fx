@@ -1,0 +1,70 @@
+.feature-dialog:has(.lfav){width:min(1700px,98vw)!important;max-width:98vw!important;height:96dvh;max-height:96dvh!important;overflow:hidden!important}
+.lfav{position:relative;display:flex;flex-direction:column;height:calc(96dvh - 66px);min-height:420px;padding:10px 14px 12px;box-sizing:border-box;color:inherit}
+.lfav-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:none}
+.lfav-search{flex:1;min-width:220px;padding:8px 12px;border-radius:10px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);background:transparent;color:inherit;font:inherit;font-size:13px}
+.lfav-bar select{padding:7px 8px;border-radius:9px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);background:transparent;color:inherit;font:inherit;font-size:12px}
+.lfav-bar select option{color:#222}
+.lfav-size{display:inline-flex;align-items:center;gap:6px;font-size:12px;opacity:.85}
+.lfav-size input{width:120px}
+.lfav-count{font-size:12px;opacity:.7;white-space:nowrap}
+.lfav-folders{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;flex:none}
+.lfav-folders button{border-radius:999px;padding:4px 12px;font-size:12px;border:1px solid color-mix(in srgb,currentColor 20%,transparent);background:transparent;color:inherit;cursor:pointer}
+.lfav-folders button.on{background:#7c5cff;border-color:#7c5cff;color:#fff}
+.lfav-folders button i{font-style:normal;opacity:.7;margin-left:5px}
+.lfav-err{color:#e0566a;font-size:13px;margin:8px 0 0}
+.lfav-hint{font-size:12px;opacity:.7;margin:6px 0 0}
+.lfav-empty{opacity:.7;padding:40px;text-align:center}
+.lfav-scroll{flex:1;min-height:0;overflow-y:auto;margin-top:10px;padding-right:4px}
+.lfav-grid{column-width:var(--lfav-w,250px);column-gap:12px}
+.lfav-card{position:relative;break-inside:avoid;margin:0 0 12px;border-radius:12px;overflow:hidden;cursor:zoom-in;background:color-mix(in srgb,currentColor 6%,transparent);border:1px solid color-mix(in srgb,currentColor 10%,transparent);transition:transform .15s,box-shadow .15s}
+.lfav-card:hover{transform:translateY(-2px);box-shadow:0 10px 30px #0006}
+.lfav-img{width:100%;background:color-mix(in srgb,currentColor 8%,transparent);display:grid;place-items:center}
+.lfav-img img{width:100%;height:100%;object-fit:cover;display:block}
+.lfav-img span{font-size:28px;opacity:.4}
+.lfav-card figcaption{padding:7px 10px 9px;display:flex;flex-direction:column;gap:2px}
+.lfav-card figcaption b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lfav-card figcaption small{font-size:11px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lfav-multi{position:absolute;left:8px;top:8px;background:#000a;color:#fff;font-size:11px;border-radius:6px;padding:2px 6px}
+.lfav-card-actions{position:absolute;right:8px;top:8px;display:flex;gap:5px;opacity:0;transition:opacity .15s}
+.lfav-card:hover .lfav-card-actions{opacity:1}
+.lfav-card-actions .lfav-btn{width:30px;height:30px;padding:0;border-radius:8px;background:#000b;color:#fff;border:0;font-size:13px}
+.lfav-card-actions .lfav-btn:hover{background:#7c5cff}
+.lfav-btn{border-radius:9px;padding:6px 12px;font-size:12px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);background:transparent;color:inherit;cursor:pointer;white-space:nowrap}
+.lfav-btn:hover:not(:disabled){border-color:#7c5cff;color:#a48bff}
+.lfav-btn:disabled{opacity:.4;cursor:default}
+.lfav-btn.primary{background:#7c5cff;border-color:#7c5cff;color:#fff}
+.lfav-btn.primary:hover{color:#fff;filter:brightness(1.1)}
+.lfav-btn.danger:hover:not(:disabled){border-color:#e0566a;color:#e0566a}
+.lfav-btn.ghost{border:0;font-size:16px}
+.lfav-detail{position:absolute;inset:0;z-index:20;display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,440px);background:#0a0e1af5;color:#e6ecf7;border-radius:10px;overflow:hidden}
+.lfav-stage-wrap{display:flex;flex-direction:column;min-width:0;min-height:0}
+.lfav-stage{position:relative;flex:1;min-height:0;overflow:hidden;cursor:grab;touch-action:none;background:repeating-conic-gradient(#ffffff07 0 25%,transparent 0 50%) 0 0/26px 26px}
+.lfav-stage img{position:absolute;left:50%;top:50%;max-width:none;max-height:none;user-select:none;-webkit-user-drag:none;transform-origin:center;box-shadow:0 10px 50px #000a}
+.lfav-noimg{position:absolute;inset:0;display:grid;place-items:center;opacity:.5}
+.lfav-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;border-radius:10px;background:#0008;color:#fff;font-size:30px;cursor:pointer;opacity:.55}
+.lfav-nav:hover{opacity:1;background:#7c5cff}
+.lfav-nav.prev{left:12px}.lfav-nav.next{right:12px}
+.lfav-badge{position:absolute;left:12px;bottom:12px;background:#000a;color:#fff;font-size:12px;border-radius:8px;padding:4px 10px}
+.lfav-thumbs{flex:none;display:flex;gap:6px;padding:8px;overflow-x:auto;background:#060912}
+.lfav-thumbs button{flex:none;width:64px;height:64px;padding:0;border:2px solid transparent;border-radius:8px;overflow:hidden;background:none;cursor:pointer}
+.lfav-thumbs button.on{border-color:#7c5cff}
+.lfav-thumbs img{width:100%;height:100%;object-fit:cover}
+.lfav-side{display:flex;flex-direction:column;gap:10px;padding:14px 16px;overflow-y:auto;border-left:1px solid #ffffff14;background:#0d1322}
+.lfav-side-head{flex:none;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.lfav-side-head h3{margin:0;font-size:17px;line-height:1.35}
+.lfav-side-head small{font-size:12px;opacity:.6}
+.lfav-actions{flex:none;display:flex;flex-wrap:wrap;gap:6px}
+.lfav-actions .lfav-btn{color:#e6ecf7;border-color:#ffffff2a}
+.lfav-block{flex:none;border:1px solid #ffffff17;border-radius:10px;overflow:hidden;background:#090e1a}
+.lfav-block header{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#ffffff0a;font-size:12px;color:#e6ecf7}
+.lfav-block header .lfav-btn{padding:3px 10px;color:#e6ecf7;border-color:#ffffff2a}
+.lfav-block pre{margin:0;padding:8px 10px;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.55;user-select:text;background:#090e1a;color:#dce6f7;border:0}
+.lfav-block pre.mono{font-family:ui-monospace,Consolas,monospace}
+.lfav-meta{flex:none;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:10px;background:#7c5cff14;border:1px solid #7c5cff44}
+.lfav-meta h4{margin:0;font-size:13px;color:#b9a6ff}
+.lfav-params{display:flex;flex-wrap:wrap;gap:6px}
+.lfav-params span{font-size:11px;background:#ffffff10;border-radius:6px;padding:3px 8px}
+.lfav-params i{font-style:normal;opacity:.6;margin-right:4px}
+.lfav-toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:40;background:#111a;backdrop-filter:blur(6px);color:#fff;border:1px solid #ffffff22;border-radius:999px;padding:8px 18px;font-size:13px}
+.feature-nav .atlas-fav-nav{color:#d9a92c}
+@media (max-width:900px){.lfav-detail{grid-template-columns:1fr;grid-template-rows:55% 45%}.lfav-side{border-left:0;border-top:1px solid #ffffff14}}
