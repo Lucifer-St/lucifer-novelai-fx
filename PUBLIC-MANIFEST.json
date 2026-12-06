@@ -37,8 +37,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 43043,
-      "sha256": "e4ccf4c63449a66633c70c950195a09586671ef6faa120e8257897f41f2f3178"
+      "bytes": 43098,
+      "sha256": "b1cf95dbb5b5437a4a97320fa80c2b221184ba36d961ca4a02ac781ccb297770"
     },
     {
       "path": "SECURITY.md",
@@ -429,6 +429,11 @@
       "path": "android/variables.gradle",
       "bytes": 499,
       "sha256": "2488763e986ea629c13e771ba9d886608fca8cb97809c1c0b3603011b4dba217"
+    },
+    {
+      "path": "assets/readme/release-1.18.0.png",
+      "bytes": 519743,
+      "sha256": "5fa3dda2ee1d4f486538629f13e834b8fb5f4e99b83d2b86218d1e02a66811d2"
     },
     {
       "path": "assets/readme/triangle-girls-hero.png",
@@ -1847,8 +1852,8 @@
     },
     {
       "path": "src/release-notes.css",
-      "bytes": 7249,
-      "sha256": "cedb9f3f27027311687fdbe92b9c43399d5c55e3419c4b872f31199ed7f8f8f3"
+      "bytes": 18427,
+      "sha256": "e52ca8bfcca9caf036704d7e02cdfa5ec30e81b82db362927c2bfc241579257c"
     },
     {
       "path": "src/release-shell.css",
