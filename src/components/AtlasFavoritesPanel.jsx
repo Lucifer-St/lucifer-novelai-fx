@@ -424,6 +424,7 @@ export default function AtlasFavoritesPanel({onImport,onUseReference,onCollect})
   try{
    const response=await fetch('/api/atlas/favorites/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:item.key})});
    if(!response.ok)throw Error(`HTTP ${response.status}`);
+   window.dispatchEvent(new Event('atlas-favorite-removed'));
    setData(prev=>({...prev,items:prev.items.filter(x=>x.key!==item.key)}));
    flash(`已取消收藏：${item.title}`);
   }catch(error){flash(`取消失败：${error.message}`);}

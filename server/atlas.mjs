@@ -56,6 +56,7 @@ async function bounded(response,max){
 }
 export function validateAtlasResource(value){
  let url;try{url=new URL(value);}catch{throw Error('图鉴数据地址无效。');}
+ if(url.href==='https://prompt-vault-gallery.pages.dev/data/prompt-vault.json')return url.href;
  if(url.protocol!=='https:'||url.port||url.username||url.password||!HOSTS.has(url.hostname)||!/^\/(?:data-source\.json|data\/(?:[a-zA-Z0-9_.-]+\/)*[a-zA-Z0-9_.-]+\.json)$/.test(url.pathname)||url.search||url.hash)throw Error('不支持的图鉴数据地址。');return url.href;
 }
 export async function atlasResource(value,{fetchImpl=fetch,cacheDir,timeoutMs}={}){

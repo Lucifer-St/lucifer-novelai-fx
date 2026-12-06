@@ -224,7 +224,7 @@ export default function AtlasPanel({active,onCollect,onImport,onUseReference}){
  async function refresh(){
   if(!ready){setRevision(v=>v+1);return;}
   setRefreshing(true);setStorageError('');
-  try{const items=await new Promise((resolve,reject)=>{const id=crypto.randomUUID(),timer=setTimeout(()=>{snapshot.current=null;reject(Error('未能读取当前图鉴设置，请保留页面后重试。'));},6000);snapshot.current={id,timer,resolve,reject};frame.current?.contentWindow.postMessage({type:'lucifer-atlas-storage-snapshot-request',id},'*');});await persist({action:'replace',items});cancel();setRevision(v=>v+1);}
+  try{const operation=await new Promise((resolve,reject)=>{const id=crypto.randomUUID(),timer=setTimeout(()=>{snapshot.current=null;reject(Error('未能读取当前图鉴设置，请保留页面后重试。'));},6000);snapshot.current={id,timer,resolve,reject};frame.current?.contentWindow.postMessage({type:'lucifer-atlas-storage-snapshot-request',id},'*');});await persist(operation);cancel();setRevision(v=>v+1);}
   catch(e){setStorageError('刷新已暂停：'+e.message);}
   finally{setRefreshing(false);}
  }
@@ -240,8 +240,8 @@ export default function AtlasPanel({active,onCollect,onImport,onUseReference}){
   if(event.data?.type==='lucifer-atlas-view-original'&&typeof event.data.url==='string'){openViewerRef.current?.(event.data.url,{title:'',label:'原图',original:true});return;}
   if(event.data?.type==='lucifer-atlas-entry-result'){const task=entryRequests.current.get(event.data.id);if(task){entryRequests.current.delete(event.data.id);clearTimeout(task.timer);event.data.error?task.reject(Error(event.data.error)):task.resolve(event.data);}return;}
   if(event.data?.type==='lucifer-atlas-autofav'){setNote(`已同步收藏：${event.data.title||'该词条'}`);return;}
-  if(event.data?.type==='lucifer-atlas-storage-change'){persist(event.data.operation);return;}
-  if(event.data?.type==='lucifer-atlas-storage-snapshot'&&snapshot.current?.id===event.data.id){const task=snapshot.current;clearTimeout(task.timer);snapshot.current=null;task.resolve(event.data.items);return;}
+  if(event.data?.type==='lucifer-atlas-storage-change'){persist(event.data.operation).then(result=>{if(result?.stale)setRevision(v=>v+1);}).catch(()=>{});return;}
+  if(event.data?.type==='lucifer-atlas-storage-snapshot'&&snapshot.current?.id===event.data.id){const task=snapshot.current;clearTimeout(task.timer);snapshot.current=null;task.resolve({action:'replace',items:event.data.items,favoritesRevision:event.data.favoritesRevision});return;}
   if(event.data?.type==='lucifer-atlas-resource-request'){
    const target=event.source,id=event.data.id,request=new AbortController();resources.current.add(request);try{const r=await fetch('/api/atlas/resource?'+new URLSearchParams({url:event.data.url}),{signal:request.signal});if(!r.ok){const body=await r.json().catch(()=>null);throw Error(body?.error?.message||'图鉴数据暂时无法读取，请刷新重试。');}const bytes=await r.arrayBuffer();if(!request.signal.aborted&&frame.current?.contentWindow===target)target.postMessage({type:'lucifer-atlas-resource-result',id,bytes},'*',[bytes]);}catch(e){if(!request.signal.aborted){const message=e instanceof TypeError?'无法连接应用本机服务，请确认应用仍在运行。':e.message;setNetworkError(message);target.postMessage({type:'lucifer-atlas-resource-result',id,error:message},'*');}}finally{resources.current.delete(request);}return;
   }

@@ -107,7 +107,8 @@ test('atlasFavorites supports quick snapshot mode, full codex enrichment, and of
  assert.equal(quick.items[0].partial,true);
  assert.equal(quick.items[0].negative,'');
  assert.deepEqual(quick.items[0].folders,['f-style']);
- assert.ok(!seen.some(u=>u.includes(codexSha)));
+ assert.deepEqual(seen,[]);
+ assert.equal(quick.items[0].images[0].thumb,'https://assets.quicktagcloud.com/images/artist_nai5_personal/a1.jpg?v=r2');
 
  const full=await atlasFavorites({fetchImpl,storageItems,cacheDir,quick:false});
  assert.equal(full.items.length,1);
@@ -126,6 +127,7 @@ test('atlasFavorites supports quick snapshot mode, full codex enrichment, and of
  assert.equal(offline.items.length,1);
  assert.equal(offline.items[0].title,'Artist Alpha');
  assert.ok(offline.warnings.length>=1);
+ assert.deepEqual(offline.items[0].images,quick.items[0].images);
 });
 
 test('removeAtlasFavorite removes item, folder memberships, and legacy key cleanly',async()=>{
@@ -145,4 +147,43 @@ test('removeAtlasFavorite removes item, folder memberships, and legacy key clean
  assert.deepEqual(lib.items.map(i=>i.key),['c1:2']);
  assert.deepEqual(lib.memberships.map(m=>m.itemKey),['c1:2']);
  assert.deepEqual(JSON.parse(after['fadian-favs']),['c1:2']);
+});
+
+test('concurrent removals persist together and an older frame cannot resurrect them',async()=>{
+ const storage=createAtlasStorage(await mkdtemp(path.join(os.tmpdir(),'atlas-serial-')));
+ const keys=['c:1','c:2','c:3'];
+ await storage.update({action:'replace',items:{
+  'fadian-favs':JSON.stringify(keys),
+  'fadian-favs-v2':JSON.stringify({items:keys.map(key=>({key})),memberships:keys.map(itemKey=>({itemKey,folderId:'folder'}))}),
+ }});
+ const stale=await storage.snapshot();
+ const results=await Promise.all(keys.slice(0,2).map(key=>removeAtlasFavorite(storage,key)));
+ assert.deepEqual(results,[{removed:true},{removed:true}]);
+ await storage.update({action:'set',key:'fadian-favs',value:JSON.stringify(keys),favoritesRevision:stale.favoritesRevision});
+ await storage.update({action:'replace',items:{...stale.items,theme:'light'},favoritesRevision:stale.favoritesRevision});
+ const saved=await storage.read(),library=JSON.parse(saved['fadian-favs-v2']);
+ assert.deepEqual(JSON.parse(saved['fadian-favs']),['c:3']);
+ assert.deepEqual(library.items,[{key:'c:3'}]);
+ assert.deepEqual(library.memberships,[{itemKey:'c:3',folderId:'folder'}]);
+ assert.equal(saved.theme,'light');
+});
+
+test('external codex enriches snapshots with supplied image paths, original and prompts',async()=>{
+ const base='https://assets.quicktagcloud.com/data';
+ const external='https://prompt-vault-gallery.pages.dev';
+ const hash='ab'.repeat(32);
+ const resources=new Map([
+  [base+'/v2/current.json',{manifest:'data/releases/test/manifest.json'}],
+  [base+'/releases/test/manifest.json',{files:{'codexes.json':{sha256:hash}}}],
+  [base+'/objects/sha256/ab/'+hash+'.json',[{id:'mengshen_r18',assetBaseUrl:external,dataUrl:external+'/data/prompt-vault.json',hasOriginal:false}]],
+  [external+'/data/prompt-vault.json',{entries:[{id:'one',title:'sample',negative:'negative',characterPrompts:[{prompt:'character'}],image:'images/a.png',original:'images/a.png',images:[{path:'images/a.png'},{path:'images/b.jpg'}]}]}],
+ ]);
+ const storageItems={'fadian-favs-v2':JSON.stringify({items:[{key:'mengshen_r18:one',snap:{image:'images/a.png'}}]})};
+ const fetchImpl=async url=>{assert.ok(resources.has(url));return Response.json(resources.get(url));};
+ const quick=await atlasFavorites({storageItems,quick:true,fetchImpl:()=>assert.fail('quick should not fetch')});
+ assert.equal(quick.items[0].images[0].thumb,external+'/images/a.png');
+ const {items:[full]}=await atlasFavorites({storageItems,fetchImpl});
+ assert.equal(full.partial,false);assert.equal(full.negative,'negative');
+ assert.equal(full.characterPrompts[0].prompt,'character');
+ assert.deepEqual(full.images,[{thumb:external+'/images/a.png',original:external+'/images/a.png'},{thumb:external+'/images/b.jpg',original:''}]);
 });

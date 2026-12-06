@@ -20,7 +20,8 @@ async function loadRelease({fetchImpl,cacheDir}){
 
 async function loadCodexIndex(url,{fetchImpl,cacheDir}){
  const memoKey=`${cacheDir||''}\0${url}`;
- if(cacheDir&&codexMemo.has(memoKey))return codexMemo.get(memoKey);
+ const immutable=Boolean(cacheDir)&&new URL(url).pathname.includes('/objects/sha256/');
+ if(immutable&&codexMemo.has(memoKey))return codexMemo.get(memoKey);
  const data=await fetchJson(url,{fetchImpl,cacheDir});
  const byId=new Map();
  for(const entry of data.entries||[]){
@@ -34,7 +35,7 @@ async function loadCodexIndex(url,{fetchImpl,cacheDir}){
  }
  const aliases=data.entryAliases&&typeof data.entryAliases==='object'?data.entryAliases:{};
  const index={byId,aliases};
- if(cacheDir){
+ if(immutable){
   codexMemo.set(memoKey,index);
   if(codexMemo.size>6)codexMemo.delete(codexMemo.keys().next().value);
  }
@@ -56,6 +57,10 @@ function resolveAssetUrl(media,meta,entry,file,kind){
  return entry.assetRev?`${url}${url.includes('?')?'&':'?'}v=${encodeURIComponent(entry.assetRev)}`:url;
 }
 
+function snapshotMeta(id){
+ return id==='mengshen_r18'?{id,assetPathMode:'relative',assetBaseUrl:'https://prompt-vault-gallery.pages.dev'}:{id};
+}
+
 export async function atlasFavorites({fetchImpl=fetch,storageItems={},cacheDir,quick=false}={}){
  let library={};
  try{library=JSON.parse(storageItems['fadian-favs-v2']||'{}');}catch{library={};}
@@ -66,7 +71,7 @@ export async function atlasFavorites({fetchImpl=fetch,storageItems={},cacheDir,q
   .sort((a,b)=>a.order-b.order);
  const warnings=[];
  let release='',codexes=[],media={};
- if(rawItems.length>0){
+ if(!quick && rawItems.length>0){
   try{
    const rel=await loadRelease({fetchImpl,cacheDir});
    release=rel.release;
@@ -87,8 +92,8 @@ export async function atlasFavorites({fetchImpl=fetch,storageItems={},cacheDir,q
    for(const [codexId,list] of groups){
     const meta=findMeta(codexId);
     let index=null;
-    const codexDataUrl=meta&&!meta.dataUrl?rel.objectUrl(`${meta.id}.json`):null;
-    if(!quick&&codexDataUrl){
+    const codexDataUrl=meta?.dataUrl || (meta && rel.objectUrl(`${meta.id}.json`));
+    if(codexDataUrl){
      try{index=await loadCodexIndex(codexDataUrl,{fetchImpl,cacheDir});}
      catch(error){warnings.push(`${meta.title||codexId}：${error.message}`);}
     }
@@ -102,8 +107,8 @@ export async function atlasFavorites({fetchImpl=fetch,storageItems={},cacheDir,q
      const rawImages=Array.isArray(entry.images)&&entry.images.length?entry.images:entry.image?[{path:entry.image,original:entry.original||''}]:[];
      const images=rawImages.map(img=>{
       const thumbPath=typeof img==='string'?img:img.path;
-      const origPath=typeof img==='string'?'':img.original||'';
-      const canOriginal=Boolean(meta?.hasOriginal&&origPath);
+      const origPath=(typeof img==='string'?'':img.original)||(thumbPath===entry.image?entry.original:'');
+      const canOriginal=Boolean(origPath&&(meta?.hasOriginal||meta?.dataUrl));
       return {
        thumb:resolveAssetUrl(media,meta||{id:codexId},entry,thumbPath,'image'),
        original:canOriginal?resolveAssetUrl(media,meta,entry,origPath,'original'):'',
@@ -147,7 +152,9 @@ export async function atlasFavorites({fetchImpl=fetch,storageItems={},cacheDir,q
    key:item.key,codexId,codexTitle:snap.srcTitle||codexId,entryId,
    title:snap.title||entryId,tags:snap.tags||'',negative:'',characterPrompts:[],
    note:'',rating:snap.rating||'',path:[],addedAt:item.addedAt||'',userNote:item.note||'',
-   w:Number(snap.w)||0,h:Number(snap.h)||0,images:[],partial:true,
+   w:Number(snap.w)||0,h:Number(snap.h)||0,
+   images:snap.image?[{thumb:resolveAssetUrl({},snapshotMeta(codexId),{assetRev:snap.rev},snap.image,'image'),original:''}]:[],
+   partial:true,
    folders:memberships.filter(m=>m.itemKey===item.key).map(m=>m.folderId),
   };
  }).sort((a,b)=>String(b.addedAt).localeCompare(String(a.addedAt)));
@@ -157,23 +164,5 @@ export async function atlasFavorites({fetchImpl=fetch,storageItems={},cacheDir,q
 export async function removeAtlasFavorite(storage,key){
  const targetKey=String(key||'');
  if(!targetKey)throw Error('缺少要移除的收藏键。');
- const all=await storage.read();
- let library={};
- try{library=JSON.parse(all['fadian-favs-v2']||'{}');}catch{library={};}
- if(!Array.isArray(library.items))return {removed:false};
- const before=library.items.length;
- library.items=library.items.filter(item=>item.key!==targetKey);
- if(Array.isArray(library.memberships)){
-  library.memberships=library.memberships.filter(m=>m.itemKey!==targetKey);
- }
- if(library.items.length===before)return {removed:false};
- library.updatedAt=new Date().toISOString();
- await storage.update({action:'set',key:'fadian-favs-v2',value:JSON.stringify(library)});
- try{
-  const legacy=JSON.parse(all['fadian-favs']||'[]');
-  if(Array.isArray(legacy)){
-   await storage.update({action:'set',key:'fadian-favs',value:JSON.stringify(legacy.filter(k=>k!==targetKey))});
-  }
- }catch{}
- return {removed:true};
+ return storage.removeFavorite(targetKey);
 }
