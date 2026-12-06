@@ -10,7 +10,8 @@ import {createDesktopFiles} from './desktop-files.mjs';
 import {startResidentHost} from './resident-host.mjs';
 import {createAppUpdater,assertUpdateStorage} from './app-updater.mjs';
 import {RELEASE_CONFIG} from '../shared/release-config.mjs';
-import {atlasDocumentSource,atlasOriginal,atlasResource} from './atlas.mjs';
+import {atlasCachedImage,atlasDocumentSource,atlasOriginal,atlasResource,prewarmAtlasCache} from './atlas.mjs';
+import {atlasFavorites,removeAtlasFavorite} from './atlas-favorites.mjs';
 import {atlasDocument} from '../src/lib/atlas-embed.mjs';
 import {agentSetup} from './agent-setup.mjs';
 import http from "node:http";
@@ -336,6 +337,11 @@ export function createStudioServer(options = {}) {
     storageChanging=true;try{await generatedLibrary.settle();return await run();}finally{storageChanging=false;}
   }});
   const cleanupTimer=setInterval(()=>{if(!shuttingDown)void libraryCleanup.automatic();},options.cleanupIntervalMs||60000);cleanupTimer.unref();
+  const atlasCacheDir=path.join(dataDir,'atlas-cache');
+  if(!options.fetchImpl&&options.prewarmAtlas!==false){
+    const prewarmTimer=setTimeout(()=>{if(!shuttingDown)void prewarmAtlasCache({fetchImpl,cacheDir:atlasCacheDir}).catch(()=>{});},4000);
+    prewarmTimer.unref();
+  }
   const materialsReady=(async()=>{await ready;await generationJobs.ready;await features.comparisons.list();await recoverInterruptedUsage(dataDir,features.anlas);await initializeCuratedLibrary({dataDir,bundlePath:path.join(PROJECT,'public','curated','library.json')});})();
 
   const loadKey=()=>configuration.key();
@@ -1272,9 +1278,18 @@ export function createStudioServer(options = {}) {
         else if(req.method==='POST')json(res,200,await atlasStorage.update(await readJson(req,9*1024*1024)));
         else throw new RequestError(405,'method_not_allowed','不支持此方法。');
       } else if(url.pathname==='/api/atlas/resource'&&req.method==='GET'){
-        try{const bytes=await atlasResource(url.searchParams.get('url'),{fetchImpl});res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(bytes);}catch(e){throw new RequestError(502,'atlas_resource_error',e.message);}
+        try{const bytes=await atlasResource(url.searchParams.get('url'),{fetchImpl,cacheDir:atlasCacheDir});res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(bytes);}catch(e){throw new RequestError(502,'atlas_resource_error',e.message);}
+      } else if(url.pathname==='/api/atlas/favorites'&&req.method==='GET'){
+        try{json(res,200,await atlasFavorites({fetchImpl,storageItems:await atlasStorage.read(),cacheDir:atlasCacheDir,quick:url.searchParams.get('quick')==='1'}));}catch(e){throw new RequestError(502,'atlas_favorites_error',e.message);}
+      } else if(url.pathname==='/api/atlas/favorites/remove'&&req.method==='POST'){
+        const body=await readJson(req,8192);
+        try{json(res,200,await removeAtlasFavorite(atlasStorage,String(body?.key||'')));}catch(e){throw new RequestError(400,'atlas_favorites_error',e.message);}
+      } else if(url.pathname==='/api/atlas/image'&&req.method==='GET'){
+        const controller=new AbortController(),closed=()=>{if(!res.writableEnded)controller.abort();};res.once('close',closed);
+        try{const image=await atlasCachedImage(url.searchParams.get('url'),{fetchImpl,cacheDir:atlasCacheDir,signal:controller.signal});if(!res.destroyed){res.writeHead(200,{'Content-Type':image.contentType,'Content-Length':image.bytes.length,'Cache-Control':'private, max-age=31536000, immutable','Content-Security-Policy':"default-src 'none'"});res.end(image.bytes);}}
+        catch(e){throw new RequestError(502,'atlas_image_error',e.message);}finally{res.off('close',closed);}
       } else if(url.pathname==='/api/atlas/frame'&&req.method==='GET'){
-        try{const [{html},items]=await Promise.all([atlasDocumentSource(fetchImpl),atlasStorage.read()]);res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads; frame-ancestors 'self'"});res.end(atlasDocument(html,items));}
+        try{const [{html},{items,favoritesRevision}]=await Promise.all([atlasDocumentSource(fetchImpl),atlasStorage.snapshot()]);res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads; frame-ancestors 'self'"});res.end(atlasDocument(html,items,favoritesRevision));}
         catch(e){res.writeHead(502,{'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; sandbox"});res.end('<p>法典图鉴暂时无法读取，请点击右上角刷新或在原站打开。</p>');}
       } else if(url.pathname==='/api/atlas/original'&&req.method==='GET'){
         const controller=new AbortController(),closed=()=>{if(!res.writableEnded)controller.abort();};res.once('close',closed);

@@ -1,3 +1,4 @@
+.atlas-fav-nav{display:inline-flex;align-items:center;gap:5px;color:#d9a92c}
 .danbooru-nav{display:inline-flex;align-items:center;gap:5px}
 .app .topbar>:is(.brand,nav,button,.connection,.feature-nav){flex-shrink:0}
 .app .topbar button,.app .topbar a{white-space:nowrap}
