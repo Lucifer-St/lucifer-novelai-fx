@@ -30,13 +30,16 @@
 .appearance-character-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:18px;font-size:12px;color:inherit}
 .appearance-character-controls input{accent-color:var(--fx-accent,#287ff1)}
 .appearance-character-controls>span{font-size:11px;color:var(--fx-muted,#7c8fa9);margin-left:auto}
-@media(min-width:901px) and (max-width:1250px){
- .app[data-character-ui=on] .topbar{height:auto;min-height:94px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px;row-gap:6px}
+@media(min-width:901px) and (max-width:1560px){
+ .app[data-character-ui=on] .topbar{height:auto;min-height:86px;flex-wrap:wrap;padding-top:7px;padding-bottom:7px;row-gap:5px}
  .app[data-character-ui=on] .topbar>.feature-nav{order:10;flex:0 0 100%;justify-content:flex-start}
  .app[data-character-ui=on] .topbar>:is(.brand,nav,button,.connection){flex-shrink:0}
  .app[data-character-ui=on] .topbar button{white-space:nowrap}
  .app[data-character-ui=on] .brand{gap:8px}
- .app[data-character-ui=on] .brand::before{flex-basis:30px;width:30px;height:38px}
+ .app[data-character-ui=on] .brand::before{flex-basis:34px;width:34px;height:40px}
+}
+@media(min-width:901px) and (max-width:1250px){
+ .app[data-character-ui=on] .brand::before{flex-basis:30px;width:30px;height:36px}
 }
 @media(max-width:900px){
  .app[data-character-ui=on] .feature-nav>[data-character-role=library]{font-size:10px;padding-left:26px}

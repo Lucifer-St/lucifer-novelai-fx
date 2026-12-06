@@ -1,81 +1,783 @@
-/* Sugar's release notes are intentionally independent from workbench skin selectors. */
-dialog.release-notes-dialog{
- --release-ink:#244258;
- --release-copy:#526d80;
- --release-line:#dcecf2;
- --release-accent:#266f85;
- width:min(960px,calc(100vw - 40px));
- max-width:calc(100vw - 24px);
- max-height:calc(100dvh - 40px);
- margin:auto;padding:0;border:1px solid #d8e9ef;border-radius:20px;
- background:#fbfdff;color:var(--release-ink);color-scheme:light;
- box-shadow:0 24px 90px #14334e38,0 3px 15px #14334e12;
- font:15px/1.8 "Segoe UI","Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;
- overflow:hidden;overscroll-behavior:contain;
+/* Sugar release notes: standalone Japanese editorial folio & stationery stylesheet. */
+dialog.release-notes-dialog {
+  --rn-paper: #fbf8f1;
+  --rn-paper-deep: #f4eee1;
+  --rn-plate-top: #f2f7fa;
+  --rn-plate-mid: #e4eff5;
+  --rn-plate-bot: #d5e5ef;
+  --rn-ink: #1c2b3c;
+  --rn-ink-soft: #2e4358;
+  --rn-copy: #435263;
+  --rn-copy-muted: #5d6c7d;
+  --rn-vermilion: #c24b3a;
+  --rn-vermilion-deep: #a33a2b;
+  --rn-vermilion-tint: rgba(194, 75, 58, 0.08);
+  --rn-vermilion-line: rgba(194, 75, 58, 0.34);
+  --rn-slate: #2c647a;
+  --rn-rule: rgba(28, 43, 60, 0.11);
+  --rn-rule-strong: rgba(28, 43, 60, 0.18);
+  --rn-font-sans: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+  --rn-font-editorial: "Georgia", "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STZhongsong", "Yu Mincho", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --rn-font-numeral: "Georgia", "Palatino Linotype", "Book Antiqua", "Times New Roman", serif;
+  --rn-font-mono: "Cascadia Mono", "Consolas", "SFMono-Regular", ui-monospace, monospace;
+
+  width: min(1040px, calc(100vw - 44px));
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 44px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid rgba(28, 43, 60, 0.16);
+  border-radius: 14px;
+  background: var(--rn-paper);
+  color: var(--rn-ink);
+  color-scheme: light;
+  text-align: left;
+  box-shadow:
+    0 32px 92px rgba(13, 24, 38, 0.42),
+    0 10px 28px rgba(13, 24, 38, 0.18),
+    0 0 0 1px rgba(255, 252, 246, 0.65) inset;
+  font-family: var(--rn-font-sans);
+  font-size: 14px;
+  line-height: 1.75;
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
-.release-notes-dialog,.release-notes-dialog *{box-sizing:border-box}
-.release-notes-dialog::backdrop{background:#19374f73;backdrop-filter:blur(5px)}
-.release-notes-shell{
- height:min(690px,calc(100dvh - 42px));max-height:inherit;min-height:0;
- display:grid;grid-template-columns:minmax(0,1fr) 276px;
- grid-template-rows:auto minmax(0,1fr) auto;
- background:linear-gradient(110deg,#fff,#fbfdff 66%,#eff8fc);
+
+dialog.release-notes-dialog[open] {
+  animation: rn-sheet-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.release-notes-header{grid-column:1/-1;position:relative;padding:28px 76px 22px 32px}
-.release-notes-heading{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;min-width:0}
-.release-notes-heading h2{margin:0;font-size:25px;font-weight:650;line-height:1.4;letter-spacing:.3px;color:var(--release-ink);overflow-wrap:anywhere}
-.release-notes-version{display:inline-block;max-width:100%;padding:3px 12px;background:#e3f4f8;border:1px solid #d0ebf1;border-radius:20px;font-size:12px;font-weight:600;line-height:1.65;color:#286d82;overflow-wrap:anywhere}
-.release-notes-intro{margin:8px 0 0;color:var(--release-copy);font-size:13px;line-height:1.7}
-.release-notes-dialog .release-notes-close{position:absolute;right:20px;top:22px;display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border:1px solid transparent;border-radius:10px;background:transparent;color:#56768a;cursor:pointer;box-shadow:none}
-.release-notes-dialog .release-notes-close:hover{background:#eaf4f8;border-color:#d7e8ef;color:#244e64}
-.release-notes-content{grid-area:2/1/3/2;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#b8d5e2 transparent;padding:0 12px 18px 32px;outline:none}
-.release-notes-list{list-style:none;margin:0;padding:0}
-.release-notes-feature{display:grid;grid-template-columns:32px minmax(0,1fr);gap:14px;align-items:start;padding:18px 0;border-bottom:1px solid var(--release-line)}
-.release-notes-feature:first-child{padding-top:5px}
-.release-notes-feature:last-child{border-bottom:0;padding-bottom:8px}
-.release-notes-number{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#e4f4f8;color:#28748a;font-size:12px;font-weight:650;line-height:1;margin-top:1px;font-variant-numeric:tabular-nums}
-.release-notes-feature-copy{min-width:0}
-.release-notes-feature-copy h3{margin:0 0 6px;color:var(--release-ink);font-size:15px;font-weight:650;line-height:1.6;overflow-wrap:anywhere}
-.release-notes-feature-copy p{margin:0;color:var(--release-copy);font-size:14px;font-weight:400;line-height:1.85;white-space:pre-line;overflow-wrap:anywhere}
-.release-notes-empty{margin:4px 0 24px;color:var(--release-copy);font-size:14px}
-.release-notes-art{grid-area:2/2/4/3;position:relative;min-height:0;min-width:0;isolation:isolate;overflow:hidden;pointer-events:none;user-select:none;border-left:1px solid #e3f0f5;background:linear-gradient(150deg,#f1faff66,#e9f5fb 75%,#edf7f8);border-radius:18px 0 0 0}
-.release-notes-art-light{position:absolute;inset:12% 10% 3%;border-radius:50%;background:radial-gradient(ellipse,#fff 0%,#f8ffff88 50%,transparent 72%);z-index:-1}
-.release-notes-art img{display:block;position:absolute;inset:auto 0 0 auto;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:right bottom;pointer-events:none}
-.release-notes-footer{grid-area:3/1/4/2;min-width:0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:18px 24px 22px 32px;border-top:1px solid var(--release-line);background:#f5fbfd}
-.release-notes-reopen{display:flex;align-items:center;gap:7px;color:var(--release-copy);font-size:11px;line-height:1.7;margin:0}
-.release-notes-reopen svg{flex:none;color:#6a92a6}
-.release-notes-dialog .release-notes-dismiss{display:inline-flex;align-items:center;justify-content:center;gap:12px;flex:none;min-height:44px;min-width:132px;padding:10px 19px;border:1px solid #286e82;border-radius:10px;background:var(--release-accent);color:#fff;font-family:inherit;font-size:14px;font-weight:600;line-height:1.5;cursor:pointer;box-shadow:0 3px 8px #266f8515;white-space:nowrap}
-.release-notes-dialog .release-notes-dismiss:hover{background:#1d5e74;border-color:#1d5e74;color:#fff}
-.release-notes-dialog :is(.release-notes-close,.release-notes-dismiss):focus-visible{outline:2px solid #2a7f9d;outline-offset:3px}
-.release-notes-dialog .release-notes-content:focus-visible{outline:2px solid #6aacc2;outline-offset:-3px}
-@media(min-width:701px) and (max-height:560px){
- dialog.release-notes-dialog{max-height:calc(100dvh - 24px)}
- .release-notes-shell{height:calc(100dvh - 26px);grid-template-columns:minmax(0,1fr) 220px}
- .release-notes-header{padding-top:16px;padding-bottom:14px}
- .release-notes-heading h2{font-size:21px}
- .release-notes-dialog .release-notes-close{top:14px}
- .release-notes-footer{padding-top:12px;padding-bottom:12px}
+
+.release-notes-dialog,
+.release-notes-dialog *,
+.release-notes-dialog *::before,
+.release-notes-dialog *::after {
+  box-sizing: border-box;
 }
-@media(max-width:700px){
- dialog.release-notes-dialog{width:calc(100vw - 24px);max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));border-radius:16px}
- .release-notes-shell{height:min(720px,calc(100dvh - 26px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));grid-template-columns:minmax(0,1fr) 100px;grid-template-rows:auto minmax(0,1fr) 116px}
- .release-notes-header{padding:20px 64px 17px 20px}
- .release-notes-heading{gap:8px}
- .release-notes-heading h2{font-size:21px;line-height:1.4}
- .release-notes-version{font-size:11px;padding:2px 9px}
- .release-notes-intro{font-size:12px;margin-top:7px}
- .release-notes-dialog .release-notes-close{top:12px;right:10px}
- .release-notes-content{grid-area:2/1/3/3;padding:0 15px 14px 20px}
- .release-notes-feature{grid-template-columns:28px minmax(0,1fr);gap:11px;padding:15px 0}
- .release-notes-number{width:27px;height:27px;font-size:11px}
- .release-notes-feature-copy h3{font-size:15px}
- .release-notes-feature-copy p{font-size:14px;line-height:1.85}
- .release-notes-footer{grid-area:3/1/4/3;align-content:center;align-items:center;justify-content:flex-start;gap:8px;padding:13px 110px 13px 20px}
- .release-notes-dialog .release-notes-dismiss{order:-1;min-width:122px}
- .release-notes-reopen{font-size:10px;gap:5px}
- .release-notes-reopen svg{width:13px;height:13px}
- .release-notes-art{grid-area:3/2/4/3;border-left:0;border-radius:0;background:transparent}
- .release-notes-art img{width:calc(100% - 12px);height:110px;right:6px;bottom:2px}
- .release-notes-art-light{display:none}
+
+dialog.release-notes-dialog::backdrop {
+  background: radial-gradient(
+    circle at 50% 42%,
+    rgba(28, 43, 60, 0.46) 0%,
+    rgba(13, 22, 34, 0.72) 100%
+  );
+  backdrop-filter: blur(7px) saturate(1.08);
 }
-@media(prefers-reduced-motion:reduce){.release-notes-dialog :is(.release-notes-close,.release-notes-dismiss){transition:none}}
+
+dialog.release-notes-dialog[open]::backdrop {
+  animation: rn-backdrop-in 220ms ease-out;
+}
+
+@keyframes rn-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes rn-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.release-notes-shell {
+  position: relative;
+  height: min(700px, calc(100dvh - 46px));
+  max-height: inherit;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(280px, 40.5%, 436px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(255, 255, 255, 0.75) 0%, transparent 46%),
+    linear-gradient(180deg, #fdfbf6 0%, var(--rn-paper) 64%, var(--rn-paper-deep) 100%);
+}
+
+/* Crisp two-tone editorial folio ribbon along the top edge. */
+.release-notes-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  z-index: 8;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    var(--rn-vermilion) 0%,
+    var(--rn-vermilion) 72px,
+    var(--rn-ink) 72px,
+    var(--rn-ink) 59.5%,
+    var(--rn-slate) 59.5%,
+    var(--rn-slate) 100%
+  );
+}
+
+/* Header stays in column 1 with static positioning so close button anchors to shell top-right. */
+.release-notes-header {
+  grid-area: 1 / 1 / 2 / 2;
+  min-width: 0;
+  padding: 34px 36px 20px 44px;
+  border-bottom: 1px solid var(--rn-rule);
+  background:
+    linear-gradient(90deg, var(--rn-vermilion), var(--rn-vermilion)) 44px 100% / 36px 2px no-repeat,
+    linear-gradient(180deg, rgba(255, 253, 248, 0.72) 0%, rgba(251, 248, 241, 0) 100%);
+}
+
+.release-notes-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  min-width: 0;
+}
+
+.release-notes-heading h2 {
+  margin: 0;
+  font-family: var(--rn-font-editorial);
+  font-size: clamp(23px, 2.25vw, 28px);
+  font-weight: 700;
+  line-height: 1.32;
+  letter-spacing: 0.025em;
+  color: var(--rn-ink);
+  overflow-wrap: anywhere;
+}
+
+.release-notes-version {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 3px 10px;
+  border: 1px solid var(--rn-vermilion-line);
+  border-radius: 3px;
+  background: var(--rn-vermilion-tint);
+  color: var(--rn-vermilion-deep);
+  font-family: var(--rn-font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.release-notes-intro {
+  position: relative;
+  margin: 12px 0 0;
+  padding-left: 24px;
+  color: var(--rn-copy-muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.65;
+  letter-spacing: 0.02em;
+}
+
+.release-notes-intro::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.8em;
+  width: 15px;
+  height: 1.5px;
+  background: var(--rn-vermilion);
+  opacity: 0.78;
+}
+
+.release-notes-intro time {
+  font-family: var(--rn-font-numeral);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--rn-ink-soft);
+}
+
+dialog.release-notes-dialog .release-notes-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 10;
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(28, 43, 60, 0.14);
+  border-radius: 8px;
+  background: rgba(252, 249, 242, 0.84);
+  backdrop-filter: blur(8px);
+  color: var(--rn-ink-soft);
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(18, 34, 52, 0.08);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+dialog.release-notes-dialog .release-notes-close svg {
+  display: block;
+  flex: none;
+}
+
+dialog.release-notes-dialog .release-notes-close:hover {
+  background: #fdfbf6;
+  border-color: var(--rn-vermilion-line);
+  color: var(--rn-vermilion-deep);
+  box-shadow: 0 4px 14px rgba(18, 34, 52, 0.12);
+}
+
+dialog.release-notes-dialog .release-notes-close:active {
+  transform: scale(0.96);
+}
+
+.release-notes-content {
+  grid-area: 2 / 1 / 3 / 2;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(46, 67, 88, 0.28) transparent;
+  padding: 18px 28px 24px 44px;
+  outline: none;
+}
+
+.release-notes-content::-webkit-scrollbar {
+  width: 7px;
+}
+
+.release-notes-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.release-notes-content::-webkit-scrollbar-thumb {
+  background: rgba(46, 67, 88, 0.24);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.release-notes-content::-webkit-scrollbar-thumb:hover {
+  background: rgba(46, 67, 88, 0.42);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.release-notes-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.release-notes-feature {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 0 18px;
+  align-items: start;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--rn-rule);
+}
+
+.release-notes-feature:first-child {
+  padding-top: 8px;
+}
+
+.release-notes-feature:last-child {
+  border-bottom: 0;
+  padding-bottom: 8px;
+}
+
+.release-notes-number {
+  position: relative;
+  display: block;
+  padding: 1px 0 8px;
+  font-family: var(--rn-font-numeral);
+  font-style: italic;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--rn-vermilion);
+  font-variant-numeric: lining-nums tabular-nums;
+  user-select: none;
+}
+
+.release-notes-number::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  bottom: 0;
+  width: 18px;
+  height: 1.5px;
+  background: var(--rn-vermilion-line);
+}
+
+.release-notes-feature-copy {
+  min-width: 0;
+}
+
+.release-notes-feature-copy h3 {
+  margin: 0 0 7px;
+  color: var(--rn-ink);
+  font-family: var(--rn-font-sans);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.015em;
+  overflow-wrap: anywhere;
+}
+
+.release-notes-feature-copy p {
+  margin: 0;
+  color: var(--rn-copy);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.88;
+  letter-spacing: 0.01em;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.release-notes-empty {
+  margin: 12px 0 24px;
+  padding: 14px 18px;
+  border-left: 2px solid var(--rn-vermilion-line);
+  background: rgba(28, 43, 60, 0.035);
+  color: var(--rn-copy);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+/* Full-height right magazine art plate for Sugar's 1086x1448 transparent portrait. */
+.release-notes-art {
+  grid-area: 1 / 2 / 4 / 3;
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  min-height: 0;
+  isolation: isolate;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  border-left: 1px solid rgba(28, 43, 60, 0.1);
+  background:
+    radial-gradient(circle at 1px 1px, rgba(44, 100, 122, 0.09) 1px, transparent 0) 0 0 / 18px 18px,
+    linear-gradient(155deg, rgba(255, 253, 248, 0.55) 0%, transparent 40%),
+    linear-gradient(168deg, var(--rn-plate-top) 0%, var(--rn-plate-mid) 52%, var(--rn-plate-bot) 100%);
+  box-shadow: inset 18px 0 28px -22px rgba(20, 38, 58, 0.24);
+}
+
+/* Subtle inset gallery plate frame. */
+.release-notes-art::before {
+  content: "";
+  position: absolute;
+  inset: 18px 18px 18px 16px;
+  border: 1px solid rgba(44, 100, 122, 0.18);
+  border-radius: 6px;
+  z-index: 0;
+}
+
+/* Gentle tonal footing wash behind the lower silhouette. */
+.release-notes-art::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 22%;
+  background: linear-gradient(180deg, transparent 0%, rgba(193, 217, 231, 0.48) 100%);
+  z-index: 0;
+}
+
+/* Luminous warm-ivory studio disc bridging the stationery page and porcelain plate. */
+.release-notes-art-light {
+  position: absolute;
+  left: 50%;
+  top: 43%;
+  width: 82%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 253, 248, 0.96) 0%,
+    rgba(255, 251, 244, 0.68) 44%,
+    rgba(241, 248, 252, 0.22) 68%,
+    transparent 76%
+  );
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6);
+  z-index: 0;
+}
+
+.release-notes-art > img {
+  display: block;
+  position: absolute;
+  inset: 24px 10px 0 10px;
+  width: calc(100% - 20px);
+  height: calc(100% - 24px);
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  z-index: 1;
+  pointer-events: none;
+  user-select: none;
+  filter:
+    drop-shadow(0 16px 24px rgba(20, 42, 62, 0.16))
+    drop-shadow(0 2px 6px rgba(20, 42, 62, 0.08));
+}
+
+.release-notes-footer {
+  grid-area: 3 / 1 / 4 / 2;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  padding: 18px 36px 24px 44px;
+  border-top: 1px solid var(--rn-rule);
+  background: linear-gradient(
+    180deg,
+    rgba(246, 240, 229, 0.56) 0%,
+    rgba(241, 234, 220, 0.94) 100%
+  );
+}
+
+.release-notes-reopen {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--rn-copy-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+}
+
+.release-notes-reopen svg {
+  display: block;
+  flex: none;
+  color: var(--rn-slate);
+  opacity: 0.86;
+}
+
+dialog.release-notes-dialog .release-notes-dismiss {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex: none;
+  min-height: 44px;
+  min-width: 142px;
+  margin: 0;
+  padding: 10px 22px;
+  border: 1px solid var(--rn-ink);
+  border-radius: 6px;
+  background: var(--rn-ink);
+  color: #fdfaf3;
+  font-family: var(--rn-font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow:
+    0 4px 14px rgba(24, 39, 56, 0.2),
+    0 1px 0 rgba(255, 255, 255, 0.14) inset;
+  transition:
+    background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 160ms ease;
+}
+
+dialog.release-notes-dialog .release-notes-dismiss svg {
+  display: block;
+  flex: none;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+dialog.release-notes-dialog .release-notes-dismiss:hover {
+  background: #274860;
+  border-color: #274860;
+  color: #ffffff;
+  box-shadow:
+    0 8px 20px rgba(24, 48, 68, 0.24),
+    0 1px 0 rgba(255, 255, 255, 0.18) inset;
+}
+
+dialog.release-notes-dialog .release-notes-dismiss:hover svg {
+  transform: translateX(3px);
+}
+
+dialog.release-notes-dialog .release-notes-dismiss:active {
+  transform: translateY(1px);
+}
+
+dialog.release-notes-dialog :is(.release-notes-close, .release-notes-dismiss):focus-visible {
+  outline: 2px solid var(--rn-vermilion);
+  outline-offset: 3px;
+}
+
+dialog.release-notes-dialog .release-notes-content:focus-visible {
+  outline: 2px solid var(--rn-slate);
+  outline-offset: -3px;
+}
+
+/* Short desktop / landscape viewports. */
+@media (min-width: 761px) and (max-height: 600px) {
+  dialog.release-notes-dialog {
+    max-height: calc(100dvh - 24px);
+  }
+
+  .release-notes-shell {
+    height: calc(100dvh - 26px);
+    grid-template-columns: minmax(0, 1fr) clamp(236px, 34%, 340px);
+  }
+
+  .release-notes-shell::before {
+    background: linear-gradient(
+      90deg,
+      var(--rn-vermilion) 0%,
+      var(--rn-vermilion) 64px,
+      var(--rn-ink) 64px,
+      var(--rn-ink) 66%,
+      var(--rn-slate) 66%,
+      var(--rn-slate) 100%
+    );
+  }
+
+  .release-notes-header {
+    padding: 20px 28px 14px 34px;
+    background:
+      linear-gradient(90deg, var(--rn-vermilion), var(--rn-vermilion)) 34px 100% / 32px 2px no-repeat,
+      linear-gradient(180deg, rgba(255, 253, 248, 0.72) 0%, rgba(251, 248, 241, 0) 100%);
+  }
+
+  .release-notes-heading h2 {
+    font-size: 21px;
+  }
+
+  .release-notes-intro {
+    margin-top: 8px;
+  }
+
+  dialog.release-notes-dialog .release-notes-close {
+    top: 12px;
+    right: 12px;
+  }
+
+  .release-notes-content {
+    padding: 12px 22px 16px 34px;
+  }
+
+  .release-notes-feature {
+    padding: 15px 0;
+  }
+
+  .release-notes-art::before {
+    inset: 12px 12px 12px 10px;
+  }
+
+  .release-notes-art > img {
+    inset: 14px 8px 0 8px;
+    width: calc(100% - 16px);
+    height: calc(100% - 14px);
+  }
+
+  .release-notes-footer {
+    padding: 12px 28px 14px 34px;
+  }
+}
+
+/* Narrow screens: full-width readable header & scrollable body, bottom-right character cameo. */
+@media (max-width: 760px) {
+  dialog.release-notes-dialog {
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    border-radius: 12px;
+  }
+
+  .release-notes-shell {
+    height: min(740px, calc(100dvh - 26px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+    grid-template-columns: minmax(0, 1fr) 100px;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .release-notes-shell::before {
+    background: linear-gradient(
+      90deg,
+      var(--rn-vermilion) 0%,
+      var(--rn-vermilion) 56px,
+      var(--rn-ink) 56px,
+      var(--rn-ink) 100%
+    );
+  }
+
+  .release-notes-header {
+    grid-area: 1 / 1 / 2 / 3;
+    padding: 22px 66px 16px 20px;
+    background:
+      linear-gradient(90deg, var(--rn-vermilion), var(--rn-vermilion)) 20px 100% / 30px 2px no-repeat,
+      linear-gradient(180deg, rgba(255, 253, 248, 0.72) 0%, rgba(251, 248, 241, 0) 100%);
+  }
+
+  .release-notes-heading {
+    gap: 8px 10px;
+  }
+
+  .release-notes-heading h2 {
+    font-size: 21px;
+    line-height: 1.36;
+  }
+
+  .release-notes-version {
+    font-size: 11px;
+    padding: 2px 8px;
+  }
+
+  .release-notes-intro {
+    margin-top: 9px;
+    padding-left: 20px;
+    font-size: 12px;
+  }
+
+  .release-notes-intro::before {
+    width: 12px;
+  }
+
+  dialog.release-notes-dialog .release-notes-close {
+    top: 14px;
+    right: 12px;
+    background: rgba(253, 251, 246, 0.92);
+    backdrop-filter: none;
+  }
+
+  .release-notes-content {
+    grid-area: 2 / 1 / 3 / 3;
+    padding: 14px 16px 18px 20px;
+  }
+
+  .release-notes-feature {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 0 12px;
+    padding: 16px 0;
+  }
+
+  .release-notes-number {
+    font-size: 19px;
+    padding-bottom: 6px;
+  }
+
+  .release-notes-number::after {
+    width: 14px;
+  }
+
+  .release-notes-feature-copy h3 {
+    font-size: 15px;
+    margin-bottom: 5px;
+  }
+
+  .release-notes-feature-copy p {
+    font-size: 13.5px;
+    line-height: 1.82;
+  }
+
+  .release-notes-footer {
+    grid-area: 3 / 1 / 4 / 3;
+    min-height: 112px;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 114px 16px 20px;
+  }
+
+  dialog.release-notes-dialog .release-notes-dismiss {
+    order: -1;
+    min-width: 130px;
+    padding: 10px 18px;
+  }
+
+  .release-notes-reopen {
+    font-size: 11px;
+    gap: 6px;
+  }
+
+  .release-notes-reopen svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .release-notes-art {
+    grid-area: 3 / 2 / 4 / 3;
+    z-index: 2;
+    border-left: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .release-notes-art::before,
+  .release-notes-art::after,
+  .release-notes-art-light {
+    display: none;
+  }
+
+  .release-notes-art > img {
+    inset: 6px 8px 0 0;
+    width: calc(100% - 8px);
+    height: calc(100% - 6px);
+    object-position: right bottom;
+    filter: drop-shadow(0 6px 10px rgba(20, 42, 62, 0.14));
+  }
+}
+
+@media (max-width: 380px) {
+  .release-notes-shell {
+    grid-template-columns: minmax(0, 1fr) 82px;
+  }
+
+  .release-notes-header {
+    padding: 18px 60px 14px 16px;
+    background:
+      linear-gradient(90deg, var(--rn-vermilion), var(--rn-vermilion)) 16px 100% / 26px 2px no-repeat,
+      linear-gradient(180deg, rgba(255, 253, 248, 0.72) 0%, rgba(251, 248, 241, 0) 100%);
+  }
+
+  .release-notes-content {
+    padding: 12px 14px 14px 16px;
+  }
+
+  .release-notes-footer {
+    min-height: 104px;
+    padding: 12px 94px 14px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.release-notes-dialog[open],
+  dialog.release-notes-dialog[open]::backdrop {
+    animation: none;
+  }
+
+  dialog.release-notes-dialog :is(.release-notes-close, .release-notes-dismiss, .release-notes-dismiss svg) {
+    transition: none;
+  }
+}

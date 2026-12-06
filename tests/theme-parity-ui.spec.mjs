@@ -42,4 +42,4 @@ test('changing skin preserves manual editor height, scroll, caret, controls and 
  expect(ctx.errors).toEqual([]);expect(ctx.writes).toEqual([]);
 });
 
-test.beforeEach(async({page})=>{await page.addInitScript(version=>{try{localStorage.setItem('lucifer-share-release-seen-v1',version);localStorage.setItem('lucifer-share-setup-seen-v1','true');}catch{}},RELEASE_NOTES.version);});
+test.beforeEach(async({page})=>{await page.addInitScript(version=>{try{localStorage.setItem('lucifer-share-release-seen-v1',version);localStorage.setItem('lucifer-share-setup-seen-v1','true');localStorage.setItem('lucifer-share-auto-update-check-v1','off');}catch{}},RELEASE_NOTES.version);});

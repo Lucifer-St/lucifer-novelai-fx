@@ -2,6 +2,9 @@ import {buildRequest,validateRequest,newSeed} from './request.mjs';
 import {opusEligibility} from './anlas.mjs';
 export const COMPARISON_FIELDS=['prompt','negative','promptCards','negativeCards','characters','coords','quality','qualityPreset','steps','scale','sampler','cfg_rescale','strength','noise','overrides','extraJSON','effort'];
 export function comparisonDefaults(saved={}){return {version:1,enabled:false,noAnlas:!!saved.noAnlas,mode:saved.mode==='AB'?'AB':'ABC',rounds:1,locked:saved.locked!==false,overrides:{B:saved.overrides?.B||{},C:saved.overrides?.C||{}}};}
+export function disarmedComparisonConfig(config){
+ return {...config,enabled:false,rounds:1};
+}
 export function variantState(base,config,variant='A'){
  if(variant==='A')return base;const changes=config.overrides?.[variant]||{};
  return {...base,...Object.fromEntries(Object.entries(changes).filter(([key])=>COMPARISON_FIELDS.includes(key)))};

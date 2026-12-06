@@ -131,7 +131,7 @@ export default function PromptPanel({ state: s, update, tab, setTab,cardSelectio
                 <label className="official-preset-control">官方正面预设<select aria-label="官方正面预设" value={qualityPresets(s.model).includes(s.qualityPreset)?s.qualityPreset:'standard'} disabled={!s.quality} onChange={e=>update('qualityPreset',e.target.value)}><option value="standard">Standard · 标准</option>{qualityPresets(s.model).includes('light')&&<option value="light">Light · 轻量</option>}</select></label>
                 <small
                   className="prompt-weight-guide"
-                  title="蓝色：弱化（小于 1）；琥珀色：强调（大于 1）；绿色：权重边界。支持 0.7::内容::、1.2::内容::、{强调} 和 [弱化]。仅标色，不改变提示词。"
+                  title="蓝色：弱化（小于 1）；琥珀色：强调（大于 1）；绿色：权重边界。支持 0.7::内容::、1.2::内容::、{强调} 和 [弱化]。仅标色，不改变提示词。Ctrl/⌘+↑↓ 按 0.05 调整选区或光标所在权重，可撤销。"
                 >
                   0.7::弱化:: · 1.2::强调::
                 </small>

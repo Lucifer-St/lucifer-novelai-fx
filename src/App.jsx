@@ -84,6 +84,7 @@ import { recoverParameterState } from "./lib/parameter-policy.mjs";
 import {
   schema,
   defaults,
+  resetParametersState,
   buildRequest,
   validateRequest,
   safePreview,
@@ -97,7 +98,7 @@ import {changeReferenceMode} from "./lib/reference-drafts.mjs";
 import {danbooruImageUrl} from "./lib/danbooru.mjs";
 import {useComparisons} from './hooks/useComparisons';
 import {ComparisonControls,ComparisonBoard} from './components/ComparisonPanel';
-import {comparisonDefaults,planComparison,variantState,COMPARISON_FIELDS} from './lib/comparison.mjs';
+import {comparisonDefaults,disarmedComparisonConfig,planComparison,variantState,COMPARISON_FIELDS} from './lib/comparison.mjs';
 import FeatureDialog from './components/FeatureDialog';
 import {api} from './lib/api.mjs';
 import {recordCardUse} from './lib/card-usage.mjs';
@@ -185,6 +186,7 @@ export default function App() {
     [jsonOpen, setJsonOpen] = useState(false),
     [viewScale,setViewScale] = useState(null),
     [imageInteraction,setImageInteraction] = useState('pointer'),
+    [sourceCompare,setSourceCompare] = useState(false),
     [viewerFocused,setViewerFocused] = useState(false),
     [elapsed, setElapsed] = useState(0),
     [toolImage, setToolImage] = useState(""),
@@ -669,10 +671,10 @@ export default function App() {
       setError(e.message);
     }
   }
-  async function useImage(kind) {
+  async function useImage(kind, entry = selected, imageIndex = index) {
     try {
-      if (!selected?.images?.[index]) return;
-      const r = await fetch(selected.images[index].url);
+      if (!entry?.images?.[imageIndex]) return;
+      const r = await fetch(entry.images[imageIndex].url);
       if (!r.ok) throw Error("读取图像失败");
       const blob = await r.blob();
       const data = await new Promise((resolve, reject) => {
@@ -695,8 +697,42 @@ export default function App() {
         }));
         setPage("studio");
       }
+      return true;
     } catch (e) {
       setError(e.message);
+      return false;
+    }
+  }
+  // History quick actions only prepare local editor inputs or the clipboard; none of them submits generation.
+  async function historyQuickAction(entry, action) {
+    const imageIndex = Math.max(0, entry.images?.findIndex(image => !image.deletedAt) ?? 0);
+    const image = entry.images?.[imageIndex];
+    try {
+      if (action === 'img2img') {
+        if (!image) return;
+        if (!(await useImage('img2img', entry, imageIndex))) return;
+        if (narrowWorkbench) setMobile('canvas');
+        setNotice('已设为图生图底图，尚未提交生成。');
+      } else if (action === 'precise') {
+        if (!image) return;
+        const target = preciseReferenceTarget();
+        const response = await fetch(image.url);
+        if (!response.ok) throw Error('读取历史图片失败。');
+        const blob = await response.blob();
+        const picture = await readImageFile(new File([blob], image.name || 'history.png', {type: blob.type || 'image/png'}));
+        await appendImportedReference(picture, target);
+      } else if (action === 'seed') {
+        if (!entry.requestUrl) throw Error('这条记录没有保存请求参数，无法读取 Seed。');
+        const response = await fetch(entry.requestUrl);
+        if (!response.ok) throw Error('无法读取保存的请求');
+        const data = await response.json();
+        const seed = stateFromPayload(data.payload || data).seed;
+        if (!Number.isFinite(Number(seed)) || Number(seed) < 0) throw Error('这条记录没有保存实际 Seed。');
+        await navigator.clipboard.writeText(String(seed));
+        setNotice(`已复制 Seed ${seed}${entry.images?.filter(i=>!i.deletedAt).length>1?'（该次请求的起始 Seed）':''}。`);
+      }
+    } catch (e) {
+      setError(e.name === 'NotAllowedError' ? '浏览器拒绝了剪贴板写入，Seed 未复制。' : e.message);
     }
   }
   function chooseModel(model) {
@@ -765,6 +801,46 @@ export default function App() {
     else comparison.setConfig(c=>({...c,overrides:{...c.overrides,[target]:Object.fromEntries(COMPARISON_FIELDS.filter(k=>JSON.stringify(next[k])!==JSON.stringify(state[k])).map(k=>[k,next[k]]))}}));
     setUndoApply({before,after:structuredClone(next),target});
   }
+  const comparisonBusy=comparison.busy||Boolean(status?.activeComparison);
+  function resetParameters(){
+    if(comparisonBusy)return;
+    const before=structuredClone(state);
+    const beforeComparison={config:structuredClone(comparison.config),variant:comparison.variant};
+    const next=resetParametersState(state);
+    setState(next);
+    comparison.disarm();
+    setUndoApply({before,after:structuredClone(next),target:'A',comparison:beforeComparison});
+    setError('');
+    setTab('prompt');
+    try{localStorage.setItem("novelai-studio-v1",JSON.stringify(exportPreset(next)));}catch{}
+    setNotice('已重置全部界面参数为当前模型默认值；已生成图片与历史记录保留。');
+  }
+  function undoApplication(){
+    const snapshot=undoApply;
+    if(snapshot.comparison && comparisonBusy){
+      setError('对照任务执行中，暂不可撤销重置。');
+      return;
+    }
+    const current=variantState(state,comparison.config,snapshot.target);
+    const comparisonChanged=snapshot.comparison && (
+      comparison.variant!=='A' ||
+      JSON.stringify(comparison.config)!==JSON.stringify(disarmedComparisonConfig(snapshot.comparison.config))
+    );
+    if(comparisonChanged || JSON.stringify(current)!==JSON.stringify(snapshot.after)){
+      setError('应用后已有新的编辑；为保留它们，未直接覆盖。可使用草稿或预设重新加载。');
+      return;
+    }
+    if(snapshot.comparison){
+      setState(snapshot.before);
+      comparison.setConfig(snapshot.comparison.config);
+      comparison.setVariant(snapshot.comparison.variant);
+      try{localStorage.setItem("novelai-studio-v1",JSON.stringify(exportPreset(snapshot.before)));}catch{}
+    }else{
+      applyStateWithUndo(snapshot.before,snapshot.target);
+    }
+    setUndoApply(null);
+    setNotice('已撤销应用。');
+  }
   function applyLibrary(entry,mode){
     try{
       if(entry.kind==='draft'){
@@ -813,6 +889,8 @@ export default function App() {
     }catch(e){setError(e.message);}
   }
   const activeImage = viewPending||selected?.images?.[index]?.deletedAt ? null : selected?.images?.[index];
+  // Split compare only for results produced by an image mode, against the source currently in the editor.
+  const sourceCompareAvailable = Boolean(activeImage&&state.mode!=="generate"&&state.source&&['img2img','infill'].includes(selected?.action));
   const currentQuote=quoteAnlas(preview,anlas?.calibrations||[],{policy:anlas?.pricingPolicy||'opus'});
   let totalQuote=currentQuote.amount;
   let batchReason='';
@@ -936,6 +1014,7 @@ export default function App() {
         <button className="agent-setup-button" aria-label="Agent / MCP 配置助手" title="Agent / MCP 配置助手" onClick={()=>setFeature({type:'agent'})}><Bot size={18}/></button>
         <button className="skin-button" onClick={()=>setFeature({type:'appearance'})} aria-label="皮肤与加载画面"><ExstiaSkinBadge skin={appearance.workbenchSkin}/><Shirt size={16}/>皮肤</button>
         {page==='studio'&&<button className="layout-reset" onClick={panelLayout.reset} title="恢复三栏原始比例" aria-label="恢复布局"><RotateCcw size={16}/>恢复布局</button>}
+        {page==='studio'&&<button className="params-reset" disabled={comparisonBusy} onClick={resetParameters} title={comparisonBusy?"对照任务执行中，暂不可重置参数":"重置提示词、角色与全部生图参数（可撤销应用）"} aria-label="重置参数"><RefreshCw size={16}/>重置参数</button>}
         <button
           title="导出配方（不包含上传图像）"
           onClick={async () => {
@@ -985,7 +1064,7 @@ export default function App() {
           role={error ? "alert" : "status"}
         >
           <span>{error || notice}</span>
-          {undoApply&&!error&&<button onClick={()=>{const current=variantState(state,comparison.config,undoApply.target);if(JSON.stringify(current)!==JSON.stringify(undoApply.after)){setError('应用后已有新的编辑；为保留它们，未直接覆盖。可使用草稿或预设重新加载。');return;}applyStateWithUndo(undoApply.before,undoApply.target);setUndoApply(null);setNotice('已撤销应用。');}}>撤销应用</button>}
+          {undoApply&&!error&&<button onClick={undoApplication}>撤销应用</button>}
           <button
             aria-label="关闭提示"
             onClick={() => {
@@ -1112,7 +1191,7 @@ export default function App() {
                 <div>
                   {state.mode!=="generate"&&<><button onClick={()=>exitImageMode()} aria-label={state.mode==='infill'?'退出局部重绘，返回文生图':'退出图生图，返回文生图'}>退出{state.mode==='infill'?'局部重绘':'图生图'}</button><button onClick={()=>{setViewPending(false);setShowComparison(false);setViewSource(viewPending?true:!viewSource);followResults.current=false;}}>{viewSource&&!viewPending?'查看结果':'编辑输入图'}</button></>}
                   {comparison.record&&<button onClick={()=>setShowComparison(v=>!v)}>{showComparison?'查看单图':'查看对照'}</button>}
-                  <ImageViewControls interaction={imageInteraction} onInteraction={setImageInteraction} viewer={imageViewer} scale={viewScale} enabled={Boolean(activeImage&&!editingPositions&&!(comparison.record&&showComparison)&&!(state.mode!=="generate"&&viewSource))} focused={viewerFocused} onFocus={()=>{setMobile('canvas');setViewerFocused(value=>!value);}}/>
+                  <ImageViewControls interaction={imageInteraction} onInteraction={setImageInteraction} viewer={imageViewer} scale={viewScale} enabled={Boolean(activeImage&&!editingPositions&&!(comparison.record&&showComparison)&&!(state.mode!=="generate"&&viewSource))} focused={viewerFocused} onFocus={()=>{setMobile('canvas');setViewerFocused(value=>!value);}} compareAvailable={sourceCompareAvailable} comparing={sourceCompare&&sourceCompareAvailable} onCompare={()=>setSourceCompare(value=>!value)}/>
                 </div>
               </div>
               {editingPositions?<div className="canvas position-mode"><CharacterPositionCanvas grid={isV45(requestModel(editState))} key={comparison.config.enabled?comparison.variant:"A"} width={editState.width} height={editState.height} characters={editState.characters} selectedId={positionCharacter} onSelect={setPositionCharacter} onMove={moveCharacter} onFinish={()=>setEditingPositions(false)}/></div>:comparison.record&&showComparison?<ComparisonBoard comparison={comparison} onSelect={r=>{followResults.current=false;setViewPending(false);setSelected(r);setIndex(0);setShowComparison(false);}} onSave={saveResult}/>:<div
@@ -1166,7 +1245,7 @@ export default function App() {
                     )}
                   </div>
                 ) : activeImage ? (
-                  <ImageViewport interaction={imageInteraction} onImageDragStart={startResultImageDrag} onImageDragEnd={endResultImageDrag} key={`${selected.id}:${index}:${activeImage.url}`} ref={imageViewer} src={activeImage.url} alt={`生成结果 ${index+1}`} onScaleChange={setViewScale}/>
+                  <ImageViewport interaction={imageInteraction} onImageDragStart={startResultImageDrag} onImageDragEnd={endResultImageDrag} key={`${selected.id}:${index}:${activeImage.url}`} ref={imageViewer} src={activeImage.url} alt={`生成结果 ${index+1}`} onScaleChange={setViewScale} compareSrc={sourceCompare&&sourceCompareAvailable?state.source:''} compareLabel="当前源图"/>
                 ) : (
                   <div className="empty-canvas">
                     <div className="empty-corners">
@@ -1370,8 +1449,9 @@ export default function App() {
               </div></>}
               {!androidLayout&&<div id="inspector-history" className="inspector-history-content" hidden={settingsHidden||inspectorTab!=='history'} role="tabpanel" aria-label="历史侧边栏">
                 <HistorySidebar history={history} phase={historyPhase} error={historyError} nextCursor={historyNextCursor} loadingMore={historyLoadingMore} scrollRef={historyStripRef} selectedId={selected?.id} pending={pending} viewPending={viewPending} elapsed={elapsed} appearance={appearance} pendingAppearance={pendingAppearance} onRefresh={refreshHistory} onOlder={loadOlderHistory} onSearch={()=>setFeature({type:'generated-library'})}
-                  onPending={()=>{setEditingPositions(false);followResults.current=true;setViewPending(true);setShowComparison(false);imageViewer.current?.fit();if(narrowWorkbench)setMobile('canvas');}}
-                  onSelect={h=>{followResults.current=false;setViewPending(false);setShowComparison(false);setViewSource(false);setEditingPositions(false);setSelected(h);setIndex(Math.max(0,h.images?.findIndex(image=>!image.deletedAt)||0));imageViewer.current?.fit();if(narrowWorkbench)setMobile('canvas');}}/>
+                  onPending={(how)=>{setEditingPositions(false);followResults.current=true;setViewPending(true);setShowComparison(false);imageViewer.current?.fit();if(narrowWorkbench&&!how?.keyboard)setMobile('canvas');}}
+                  onSelect={(h,how)=>{followResults.current=false;setViewPending(false);setShowComparison(false);setViewSource(false);setEditingPositions(false);setSelected(h);setIndex(Math.max(0,h.images?.findIndex(image=>!image.deletedAt)||0));imageViewer.current?.fit();if(narrowWorkbench&&!how?.keyboard)setMobile('canvas');}}
+                  onQuickAction={historyQuickAction} preciseAvailable={supportsPreciseReference(editState.model,editState.mode)&&(editState.precise?.length||0)<MAX_PRECISE_REFERENCES}/>
               </div>
               }
               {!settingsHidden&&inspectorTab!=='history'&&<ThemeDockDecoration skin={appearance.workbenchSkin} side="right"/>}

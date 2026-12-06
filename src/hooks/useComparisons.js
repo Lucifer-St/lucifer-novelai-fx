@@ -1,6 +1,6 @@
 import {changeGenerationMode,cleanComparisonMode} from '../lib/generation-mode.mjs';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {comparisonDefaults,variantState,COMPARISON_FIELDS,planComparison} from '../lib/comparison.mjs';
+import {comparisonDefaults,disarmedComparisonConfig,variantState,COMPARISON_FIELDS,planComparison} from '../lib/comparison.mjs';
 import {api} from '../lib/api.mjs';
 import {recoverParameterState} from '../lib/parameter-policy.mjs';
 import {buildRequest,validateRequest,stateFromPayload} from '../lib/request.mjs';
@@ -39,5 +39,5 @@ export function useComparisons(base,setBase,{onResult,onError}){
  async function load(id){try{setRecord(await api(`/api/comparisons/${id}`));}catch(e){onError(e.message);}}
  async function adopt(job){try{const full=await api(`/api/comparisons/${record.id}?full=1`),original=full.jobs.find(j=>j.round===job.round&&j.variant===job.variant);if(!original)return;setBase(stateFromPayload(original.payload));setConfig(c=>({...c,enabled:false}));setVariant('A');}catch(e){onError(e.message);}}
  function createB(state){const overrides=Object.fromEntries(COMPARISON_FIELDS.filter(k=>JSON.stringify(state[k])!==JSON.stringify(base[k])).map(k=>[k,state[k]]));setConfig(c=>({...c,enabled:true,mode:'AB',overrides:{...c.overrides,B:overrides}}));setVariant('B');}
- return {config,setConfig,variant,setVariant,effective,setEffective,enable,run,stop,load,adopt,createB,record,records,busy:busy||submitting,disarm:()=>{setConfig(c=>({...c,enabled:false,rounds:1}));setVariant('A');if(busy)stop();}};
+ return {config,setConfig,variant,setVariant,effective,setEffective,enable,run,stop,load,adopt,createB,record,records,busy:busy||submitting,disarm:()=>{setConfig(disarmedComparisonConfig);setVariant('A');if(busy)stop();}};
 }

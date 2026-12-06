@@ -2,9 +2,9 @@
 
 **面向 NovelAI Diffusion V5 Full 与 V4.5 Full / Curated 的 Windows / Android 中文创作工作台。** 这是个人维护的非官方前端，与 NovelAI 官方没有隶属关系。它把长 Prompt、角色、参数、图片配方、对照实验与本地资料组织在同一个界面中；只有你明确点击生成，才会向自己配置的 NovelAI 官方接口或兼容网关提交生图请求。
 
-[下载最新版](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) · [直接下载 v1.17.3 Windows x64](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.17.3/Lucifer-NovelAI-FX-Share-1.17.3-Windows-x64.zip) · [核对 SHA-256](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.17.3/SHA256SUMS-1.17.3.txt) · [报告 Bug](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=bug_report.yml) · [提出改进](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=feature_request.yml)
+[下载最新版](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) · [直接下载 v1.18.0 Windows x64](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.18.0/Lucifer-NovelAI-FX-Share-1.18.0-Windows-x64.zip) · [核对 SHA-256](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.18.0/SHA256SUMS-1.18.0.txt) · [报告 Bug](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=bug_report.yml) · [提出改进](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=feature_request.yml)
 
-**Android 恢复更新：** [下载 Android 1.13.0 APK](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/android-v1.13.0/Lucifer-NovelAI-FX-Share-1.13.0-Android.apk) · [校验值](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/android-v1.13.0/SHA256SUMS-Android-1.13.0.txt) · [安装与平台说明](docs/ANDROID-SOURCE.md)。沿用原签名，可直接覆盖 1.1.1；不要先卸载。Windows 当前稳定下载为 1.17.3，两个平台分别发布。
+**Android 恢复更新：** [下载 Android 1.13.0 APK](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/android-v1.13.0/Lucifer-NovelAI-FX-Share-1.13.0-Android.apk) · [校验值](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/android-v1.13.0/SHA256SUMS-Android-1.13.0.txt) · [安装与平台说明](docs/ANDROID-SOURCE.md)。沿用原签名，可直接覆盖 1.1.1；不要先卸载。Windows 当前稳定下载为 1.18.0，两个平台分别发布。
 
 Android 本次对齐 Windows 1.12.2 的编辑器、11 套主题、V4.5 / V5、参考图、历史分页和生成图库，并补齐原生存储、备份、费用与重复提交保护。已验证 Android 15 模拟器，未作实体手机、Android 10 或真实付费接口验收。图库清理保护系统目录中的外部导出；超大图库性能仍需实机评估。详见 [Android 更新记录](docs/ANDROID-UPGRADE.md)。
 
@@ -161,6 +161,23 @@ D 站（Danbooru）图库可以按标签、评分、排序和上传时间浏览�
 图为 9 张等待插画中的 3 张示例。
 
 ## 更新说明
+
+### [v1.18.0](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/tag/v1.18.0) · 2026-12-06
+
+![1.18.0 更新说明弹窗](./assets/readme/release-1.18.0.png)
+
+**生成图库，把空间留给图片**　搜索和收藏留在顶栏，按 Seed、模型或日期筛选时再展开「筛选」。点缩略图可看参数和编辑标签，勾选图片后可批量导出或删除；两图对比移到了网格上方。
+
+**从历史图片接着创作**　用方向键翻图，悬停缩略图即可设为图生图底图、添加精准参考或复制起始 Seed。「仅已保存」筛选已载入的历史。卡片库分类显示数量，正文保留权重括号，最多预览四行。
+
+**画布平移、源图对比与蒙版细涂**　按住空格拖动画布，Ctrl + 滚轮缩放。图生图和局部重绘结果可与当前源图分屏对比。绘制蒙版时用 [ / ] 调笔刷，B / E 切换画笔和橡皮，Ctrl + Z 撤销，最高可放大到 800%。
+
+**提示词键盘反馈和小窗布局**　Ctrl + ↑ / ↓ 调权重时会短暂显示新值。快捷卡片里按 Esc 先清空搜索，再按一次关闭。暗色皮肤弹窗跟随主题，窄窗口的顶栏按钮和标签建议也更易操作。
+
+### [v1.17.4](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/tag/v1.17.4) · 2026-12-05
+
+- D 站搜索区新增左右箭头，可返回上一次搜索结果，也可前进到下一次，恢复当时的筛选和页码。从历史位置发起新搜索后，会清空前进记录。
+- 工作台顶栏可一键将提示词、角色、参考图与生成参数重置为当前模型默认值，并可撤销。对照任务进行中会禁用重置；撤销时会保护后来编辑的 B/C 参数。
 
 ### [v1.17.3](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/tag/v1.17.3) · 2026-11-28
 
@@ -426,13 +443,13 @@ Agent 使用同一份本机设置，但配置不包含 API key。普通桌面使
 
 ## Windows 安装与升级
 
-支持 Windows 10/11 x64。下载 ZIP 后用同一 Release 中的 `SHA256SUMS-1.17.3.txt` 核对哈希，完整解压到普通可写目录，再双击 `启动 Lucifer FX.exe`。不要直接在 ZIP 预览中运行。首次进入后填写自己的连接，先做只读检查，再从单张、普通尺寸和较低步数开始。想使用完整的角色、对照与高级参数控制时，点击“展开完整功能”。完整步骤、文件位置与回退方法见 [Windows 安装、升级与隐私说明](./docs/WINDOWS.md)。
+支持 Windows 10/11 x64。下载 ZIP 后用同一 Release 中的 `SHA256SUMS-1.18.0.txt` 核对哈希，完整解压到普通可写目录，再双击 `启动 Lucifer FX.exe`。不要直接在 ZIP 预览中运行。首次进入后填写自己的连接，先做只读检查，再从单张、普通尺寸和较低步数开始。想使用完整的角色、对照与高级参数控制时，点击“展开完整功能”。完整步骤、文件位置与回退方法见 [Windows 安装、升级与隐私说明](./docs/WINDOWS.md)。
 
 从 1.6.0 起，可在“更新 / 反馈”完成下载、校验、安装与重启；生成期间不会安装。启动后的版本检查可关闭，下载和安装都需要主动点击。1.5.1 及更早版本先按 [升级步骤](./docs/WINDOWS.md#升级与回退) 退出服务、备份并手动升级；始终保留原位 `userdata`。
 
 Windows 分享版支持 V5 Full / Curated 与 V4.5 Full / Curated。V5 Full 可切换 Effort。V5 与 V4.5 支持 Precise Reference，Vibe Transfer 仅用于 V4.5。个人版的 Grok / ComfyUI 集成不随公开版提供。
 
-Windows x64 使用 `v1.17.3`；Android 使用独立的 `android-v1.13.0` 发布与 APK 下载，历史版本保留。
+Windows x64 使用 `v1.18.0`；Android 使用独立的 `android-v1.13.0` 发布与 APK 下载，历史版本保留。
 
 ## 反馈、安全与公开范围
 

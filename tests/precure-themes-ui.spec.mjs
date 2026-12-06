@@ -51,4 +51,4 @@ test('Precure portrait framing and compact/mobile switches keep native controls 
  const clips=await page.locator('.precure-illustration clipPath').evaluateAll(els=>els.map(el=>el.id));expect(clips.length).toBeGreaterThanOrEqual(2);expect(new Set(clips).size).toBe(clips.length);
 });
 
-test.beforeEach(async({page})=>{await page.addInitScript(version=>{try{localStorage.setItem('lucifer-share-release-seen-v1',version);localStorage.setItem('lucifer-share-setup-seen-v1','true');}catch{}},RELEASE_NOTES.version);});
+test.beforeEach(async({page})=>{await page.addInitScript(version=>{try{localStorage.setItem('lucifer-share-release-seen-v1',version);localStorage.setItem('lucifer-share-setup-seen-v1','true');localStorage.setItem('lucifer-share-auto-update-check-v1','off');}catch{}},RELEASE_NOTES.version);});

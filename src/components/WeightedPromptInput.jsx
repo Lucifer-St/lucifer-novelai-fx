@@ -5,6 +5,8 @@ import {
   useMemo,
   useRef,
   useId,
+  useState,
+  useEffect,
 } from "react";
 import {useTagSuggestions} from '../hooks/useTagSuggestions';
 import TagSuggestions from './TagSuggestions';
@@ -50,6 +52,16 @@ const WeightedPromptInput = forwardRef(function WeightedPromptInput(
   const suggestionId=useId();
   const suggestions=useTagSuggestions({input,value,mode:suggestionMode,onChange:props.onChange,onReplace:onReplaceRange});
   const segments = useMemo(() => tokenizePromptWeights(value), [value]);
+  // Transient, non-interactive confirmation of Ctrl/Cmd+Arrow weight steps.
+  const [weightNote,setWeightNote]=useState(null);
+  const weightTimer=useRef(0);
+  useEffect(()=>()=>clearTimeout(weightTimer.current),[]);
+  function announceWeight(result){
+    const tone=result.weight<1?'弱化':result.weight>1?'强调':'中性';
+    clearTimeout(weightTimer.current);
+    setWeightNote(({text:`权重 ${result.weight} · ${tone}${result.wrapped?' · 已包裹选区':''}`,tone:result.weight<1?'weak':result.weight>1?'strong':'neutral'}));
+    weightTimer.current=setTimeout(()=>setWeightNote(null),1600);
+  }
   useImperativeHandle(forwardedRef, () => input.current);
 
   // Change only layout: the native textarea keeps its selection, IME and undo.
@@ -143,7 +155,7 @@ const WeightedPromptInput = forwardRef(function WeightedPromptInput(
         aria-expanded={suggestionMode!=='off'?suggestions.shown:undefined}
         aria-activedescendant={suggestions.shown&&suggestions.items.length?`${suggestionId}-${suggestions.active}`:undefined}
         onChange={event=>{props.onChange?.(event);suggestions.capture();}}
-        onBlur={event=>{suggestions.dismiss();props.onBlur?.(event);}}
+        onBlur={event=>{suggestions.dismiss();setWeightNote(null);props.onBlur?.(event);}}
         onMouseUp={event=>{suggestions.capture();props.onMouseUp?.(event);}}
         onKeyUp={event=>{if(!event.ctrlKey&&!event.metaKey&&!['ArrowUp','ArrowDown','Enter','Escape','Tab'].includes(event.key))suggestions.capture();props.onKeyUp?.(event);}}
         onCompositionStart={event=>{suggestions.composing.current=true;suggestions.dismiss();props.onCompositionStart?.(event);}}
@@ -158,7 +170,10 @@ const WeightedPromptInput = forwardRef(function WeightedPromptInput(
               el.setSelectionRange(left,rightOld);
               // execCommand keeps the browser's native undo transaction for textarea edits.
               if(!document.execCommand('insertText',false,result.text.slice(left,rightNew))){el.setRangeText(result.text.slice(left,rightNew),left,rightOld,'end');props.onChange?.({target:el,currentTarget:el});}
+              // Restore immediately so fast key repeats target the same weight; repeat after React's commit.
+              el.setSelectionRange(result.start,result.end);el.scrollTop=scroll;
               requestAnimationFrame(()=>{el.setSelectionRange(result.start,result.end);el.scrollTop=scroll;syncScroll();});
+              announceWeight(result);
             }
           }
           onKeyDown?.(event);
@@ -168,6 +183,7 @@ const WeightedPromptInput = forwardRef(function WeightedPromptInput(
           onScroll?.(event);
         }}
       />
+      <span className={`prompt-weight-note${weightNote?` visible tone-${weightNote.tone}`:''}`} aria-live="polite" aria-atomic="true">{weightNote?.text||''}</span>
       <TagSuggestions suggestions={suggestions} id={suggestionId} targetId={suggestionTarget} label={props['aria-label']||'提示词'}/>
     </div>
   );
