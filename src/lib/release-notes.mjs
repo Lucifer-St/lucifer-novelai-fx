@@ -1,6 +1,9 @@
 import {RELEASE_CONFIG} from '../../shared/release-config.mjs';
 import {isAndroid} from './platform.mjs';
 const WINDOWS_NOTES={version:RELEASE_CONFIG.version,title:'更新说明',date:'2026-12-06',features:[
+ {title:'独立法典收藏',description:'从顶栏「法典图鉴」旁打开「★ 我的收藏」，按法典、文件夹或关键词找图。收藏先从本地显示，再补齐负面词、角色词和多张配图。'},
+ {title:'原图与精准参考',description:'可在应用内放大原图、解析生成参数、复制提示词或存为卡片，也可直接设为精准参考，保留当前提示词与生成尺寸。'},
+ {title:'感谢贡献者',description:'感谢 @chicaiy 提出并实现 PR #7，为法典图鉴带来了独立收藏面板和原图工具。'},
  {title:'生成图库，把空间留给图片',description:'搜索和收藏留在顶栏，按 Seed、模型或日期筛选时再展开「筛选」。点缩略图可看参数和编辑标签，勾选图片后可批量导出或删除；两图对比移到了网格上方。'},
  {title:'从历史图片接着创作',description:'用方向键翻图，悬停缩略图即可设为图生图底图、添加精准参考或复制起始 Seed。「仅已保存」筛选已载入的历史。卡片库分类显示数量，正文保留权重括号，最多预览四行。'},
  {title:'画布平移、源图对比与蒙版细涂',description:'按住空格拖动画布，Ctrl + 滚轮缩放。图生图和局部重绘结果可与当前源图分屏对比。绘制蒙版时用 [ / ] 调笔刷，B / E 切换画笔和橡皮，Ctrl + Z 撤销，最高可放大到 800%。'},

@@ -1,5 +1,5 @@
 {
-  "version": "1.18.0",
+  "version": "1.19.0",
   "androidVersion": "1.13.0",
   "gitHistory": false,
   "license": "MIT",
@@ -37,8 +37,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 43098,
-      "sha256": "b1cf95dbb5b5437a4a97320fa80c2b221184ba36d961ca4a02ac781ccb297770"
+      "bytes": 43642,
+      "sha256": "d018dde7402fa3cb83d66d97c7161c9b65c28acac042da8be877db05312fe69a"
     },
     {
       "path": "SECURITY.md",
@@ -623,7 +623,7 @@
     {
       "path": "docs/WINDOWS-QUICKSTART.md",
       "bytes": 10620,
-      "sha256": "7a1a42ab5c9381cb28c85ea6523268525d985fd72dd9a147e30d131e4a511d62"
+      "sha256": "58bf7c4cac4fb44447fb95503def65e9508521ed1e5d0811ef6344efdc6f93a3"
     },
     {
       "path": "docs/WINDOWS.md",
@@ -638,12 +638,12 @@
     {
       "path": "package-lock.json",
       "bytes": 105025,
-      "sha256": "6caf5ab8ba22a85550ecaa30511944ea28fcf5d9f3e61f17612fa9a7bea44ed9"
+      "sha256": "05aae667aa45f21b4bcbb401889c88e199612460c5e43a92e851c01ebafca14a"
     },
     {
       "path": "package.json",
       "bytes": 1249,
-      "sha256": "a683d912f8fe2dfc8d7e51a150c41a78c991f4a5338dabea8506980af9419021"
+      "sha256": "0df9ef9e24faf0fccdef6fb72b87bb4f3fb7d0a68a6dc1042839e23192a79ca0"
     },
     {
       "path": "playwright.config.mjs",
@@ -1041,14 +1041,19 @@
       "sha256": "afdcb6bb5b64516f85284aa47adf94f080d739881164184e79faf595389abb8a"
     },
     {
+      "path": "server/atlas-favorites.mjs",
+      "bytes": 7572,
+      "sha256": "257d23c60815e5c672b0761470d4e2da114864e168c67685866fd51ef5fc1af2"
+    },
+    {
       "path": "server/atlas-storage.mjs",
-      "bytes": 1702,
-      "sha256": "29e066bd8993b0d8357a3d49c0d7a68e7fc94865174cc583a043bca1db5bcf4d"
+      "bytes": 3183,
+      "sha256": "d9e4970e834d9f7f23280a4c086bcc17d8ff836ba3415f66aa215f97e4dc6043"
     },
     {
       "path": "server/atlas.mjs",
-      "bytes": 3569,
-      "sha256": "64bfd607b7cd7ba59b1226e2b050ed46c3e67482196693a9c5ee6918e78f1f7f"
+      "bytes": 7876,
+      "sha256": "c17b8969220938a9bd5bd5ee4d129b4c34e271ab3d9e1365af74cf09b226e72f"
     },
     {
       "path": "server/comparisons.mjs",
@@ -1102,8 +1107,8 @@
     },
     {
       "path": "server/index.mjs",
-      "bytes": 78504,
-      "sha256": "c8409bb0701bd6a8010edc70b57b4916d3044b4a6f1290be668f629f91a5ff88"
+      "bytes": 80243,
+      "sha256": "3321c8b28e9389a9cfeff7c9818d3b1e70444c9e35c8315d904b0f0cb9d053f9"
     },
     {
       "path": "server/interrupted-usage.mjs",
@@ -1163,7 +1168,7 @@
     {
       "path": "shared/release-config.mjs",
       "bytes": 357,
-      "sha256": "f4d4f9402b7883f600a1b4b019c0e0e6b15b593431b88a522d14ef281756cc4d"
+      "sha256": "d28b4ab5ab411bb72a887680b51df10d0abf393d77b7c757f7cdb41c2863321b"
     },
     {
       "path": "shared/schema.json",
@@ -1172,8 +1177,8 @@
     },
     {
       "path": "src/App.jsx",
-      "bytes": 97328,
-      "sha256": "14c86189d0c2f1c535eb5f6e6306d814e03853ad9be93e520bf88486e0dc2287"
+      "bytes": 98092,
+      "sha256": "8ffa280eb0c94d5910dfa3c4257e65b95dcaa0abc45ad0bff17d8c34cd227c92"
     },
     {
       "path": "src/appearance.css",
@@ -1221,19 +1226,24 @@
       "sha256": "16b25dfd6b7b9455de00a8dc6bc3a1bd75c34e89dc99a9bd229729a222fe9237"
     },
     {
+      "path": "src/components/AtlasFavoritesPanel.jsx",
+      "bytes": 22698,
+      "sha256": "6a6499cb69483782c1a6598a7fd58e70ae4b1c2c0474a50061317c51c926b4d8"
+    },
+    {
       "path": "src/components/AtlasIcon.jsx",
       "bytes": 504,
       "sha256": "a9ec0561834a128e1c984d32b94e5e1fde7fb691a9d8b6238560250b9ada1213"
     },
     {
       "path": "src/components/AtlasPanel.jsx",
-      "bytes": 6913,
-      "sha256": "a807037f8e7fa3c41121e063dc84f034c0ed1a878c6354946b33b3a093420386"
+      "bytes": 19144,
+      "sha256": "06607191fa39ba72c5e774de0ea42983811c6a39ff923f2dc6961295f6cd29c1"
     },
     {
       "path": "src/components/AtlasWorkspace.jsx",
-      "bytes": 983,
-      "sha256": "2078782b29f27f23accafdb3e14c4c8ee8d3e12633392a20db5b36d5ef63577d"
+      "bytes": 1295,
+      "sha256": "c0c784526eea356d06d30cc5b3d0d32a8d4262e5b908a98e9be093e98d6e423d"
     },
     {
       "path": "src/components/CharacterPositionCanvas.jsx",
@@ -1461,6 +1471,16 @@
       "sha256": "e8d6f6355d6bfe07d39cf7cbd5f3c0fd81fbf99d367575449e7f633abe451e88"
     },
     {
+      "path": "src/components/atlas-favorites.css",
+      "bytes": 6980,
+      "sha256": "14afd43807209569bb911bc2290454c9928e6e3bb6229604125a64845afc977f"
+    },
+    {
+      "path": "src/components/atlas-panel.css",
+      "bytes": 2603,
+      "sha256": "3c191373c405af69b681528dd24666b42f5f91772ddf0b3d9132ea339336b02d"
+    },
+    {
       "path": "src/components/exstia-theme.css",
       "bytes": 21283,
       "sha256": "a029afcae527d8589ef20dc879dd8eb14e50859322752c4e50e3623ecf27f5a1"
@@ -1547,8 +1567,8 @@
     },
     {
       "path": "src/gallery-nav.css",
-      "bytes": 4283,
-      "sha256": "c9b5f32edc8742a53c617020f0cf756ae469741f24e7a6df0a912456ae4bbc11"
+      "bytes": 4360,
+      "sha256": "6ccfdae8fcfb0dfe65256fd671b1f79446d7370f2d7c3c1a99290c7ba8bbb15c"
     },
     {
       "path": "src/hooks/useAppUpdate.js",
@@ -1617,8 +1637,8 @@
     },
     {
       "path": "src/lib/atlas-embed.mjs",
-      "bytes": 5314,
-      "sha256": "c952ddf62a76333a45d7a36e8607d7651585daff672ad8ec8aca41e788e058ef"
+      "bytes": 9489,
+      "sha256": "9307914f6b58b21c6ff7ffce433e6b9cd194a1613dc9e879370c265536a8a742"
     },
     {
       "path": "src/lib/card-usage.mjs",
@@ -1777,8 +1797,8 @@
     },
     {
       "path": "src/lib/release-notes.mjs",
-      "bytes": 18798,
-      "sha256": "3b6361c007eba1b02e1cc17b2a6b7eaa6ae41bcbb986343a05976017ecf73488"
+      "bytes": 19370,
+      "sha256": "57676f8b71d5f7e2adb2c27744229205a320cf80c3aa3a4424dcfaa73253bfa2"
     },
     {
       "path": "src/lib/request.mjs",
@@ -1914,6 +1934,16 @@
       "path": "tests/app-updater.test.mjs",
       "bytes": 18681,
       "sha256": "0643b34386a3684d2379ab1150854f3316b4b9c9c33adb8718e27396a97b78dc"
+    },
+    {
+      "path": "tests/atlas-enhancements-ui.spec.mjs",
+      "bytes": 5578,
+      "sha256": "f21508970d013c3adb1527e398b5f62b45eaf52c28b0cc2413097a5f74fa5eac"
+    },
+    {
+      "path": "tests/atlas-favorites.test.mjs",
+      "bytes": 9686,
+      "sha256": "caa4a063c02b38bef8415053f3f661607bd8ef0bd7c3874e707dc0f472663275"
     },
     {
       "path": "tests/atlas-resource.test.mjs",
