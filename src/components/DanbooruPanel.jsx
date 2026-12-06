@@ -103,12 +103,8 @@ export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=
  async function copy(value){try{await copyText(value);setNotice('已复制到剪贴板。');}catch{setManualCopy(value);setNotice('剪贴板不可用，已选中待复制文本，请按 Ctrl+C。');requestAnimationFrame(()=>{outputRef.current?.focus();outputRef.current?.select();});}}
  return <div className={`danbooru-workspace${selected?' has-selection':''}`}>
   <div className="danbooru-heading"><div><p className="danbooru-eyebrow">DANBOORU / REFERENCE LIBRARY</p><h3>看图，挑选灵感与标签。</h3></div><a className="button" href={data?.sourceUrl||originalUrl(params,pageSize)} target="_blank" rel="noreferrer"><ExternalLink size={14}/>在原站打开</a></div>
-  <nav className="danbooru-search-history" aria-label="搜索历史">
-   <button type="button" aria-label="上一次搜索结果" title="上一次搜索结果" disabled={!history.back.length} onClick={()=>navigateHistory('back')}><ChevronLeft size={16} aria-hidden="true"/></button>
-   <button type="button" aria-label="下一次搜索结果" title="下一次搜索结果" disabled={!history.forward.length} onClick={()=>navigateHistory('forward')}><ChevronRight size={16} aria-hidden="true"/></button>
-  </nav>
   <form className="danbooru-filters" onSubmit={e=>{e.preventDefault();search();}}>
-   <DanbooruSearch value={query} onChange={setQuery} active={active}/>
+   <div className="danbooru-search-row"><nav className="danbooru-search-history" aria-label="搜索历史"><button type="button" aria-label="上一次搜索结果" title="上一次搜索结果" disabled={!history.back.length} onClick={()=>navigateHistory('back')}><ChevronLeft size={16} aria-hidden="true"/></button><button type="button" aria-label="下一次搜索结果" title="下一次搜索结果" disabled={!history.forward.length} onClick={()=>navigateHistory('forward')}><ChevronRight size={16} aria-hidden="true"/></button>  </nav><DanbooruSearch value={query} onChange={setQuery} active={active}/></div>
    <label>排序<select aria-label="Danbooru 排序" value={params.sort} onChange={e=>search({sort:e.target.value})}><option value="latest">最新上传</option><option value="score">热门 · 评分最高</option><option value="favorites">收藏最多</option></select></label>
    <label>上传时间<select aria-label="Danbooru 上传时间" value={params.period} onChange={e=>search({period:e.target.value})}><option value="all">不限时间</option><option value="today">今天</option><option value="week">最近 7 天</option><option value="month">最近 30 天</option></select></label>
    <label>内容等级<select aria-label="Danbooru 内容等级" value={params.rating} onChange={e=>search({rating:e.target.value})}>{Object.entries(DANBOORU_RATINGS).map(([v,label])=><option value={v} key={v}>{label}</option>)}</select></label>

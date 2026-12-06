@@ -1,14 +1,36 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import {
   Eraser,
   FlipHorizontal,
   Paintbrush,
   RotateCcw,
   Trash2,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import { loadImage } from "../lib/image.mjs";
+import "./mask-editor.css";
 
 const MAX_UNDO_STEPS = 20;
+const MIN_BRUSH = 1;
+const MAX_BRUSH = 256;
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 8;
+const clampBrush = (value) => Math.max(MIN_BRUSH, Math.min(MAX_BRUSH, Math.round(value)));
+const clampZoom = (value) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value));
+
+// Shortcuts never fire while typing: text inputs, textareas, selects and editable regions keep native keys (including Ctrl+Z).
+export function maskShortcutAllowed(target) {
+  if (!target || !target.closest) return true;
+  if (target.closest('textarea,select,[contenteditable=""],[contenteditable="true"],[role="textbox"]')) return false;
+  const input = target.closest("input");
+  return !input || ["range", "checkbox", "radio", "button"].includes(input.type);
+}
+
+export function nextBrushSize(size, direction) {
+  const step = Math.max(1, Math.round(size * 0.15));
+  return clampBrush(size + direction * step);
+}
 
 function makeCanvas(width, height) {
   const canvas = document.createElement("canvas");
@@ -39,6 +61,17 @@ export default function MaskEditor({ image, mask, onChange, width, height }) {
   const [undoCount, setUndoCount] = useState(0);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
+  const [zoom, setZoom] = useState(1);
+  const [cursor, setCursor] = useState(null);
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const [panning, setPanning] = useState(false);
+  const editorRef = useRef(null);
+  const wrapRef = useRef(null);
+  const hoverRef = useRef(false);
+  const panRef = useRef(null);
+  const spaceRef = useRef(false);
+  const zoomAnchorRef = useRef(null);
+  const actionsRef = useRef({});
   const targetWidth = targetDimension(width);
   const targetHeight = targetDimension(height);
   changeRef.current = onChange;
@@ -269,13 +302,168 @@ export default function MaskEditor({ image, mask, onChange, width, height }) {
     }
   }
 
+  function changeZoom(next, anchor) {
+    const wrap = wrapRef.current;
+    const value = clampZoom(Math.round(next * 100) / 100);
+    if (!wrap || value === zoom) return;
+    const rect = wrap.getBoundingClientRect();
+    const point = anchor
+      ? { x: anchor.clientX - rect.left, y: anchor.clientY - rect.top }
+      : { x: wrap.clientWidth / 2, y: wrap.clientHeight / 2 };
+    zoomAnchorRef.current = {
+      point,
+      ratio: value / zoom,
+      left: wrap.scrollLeft,
+      top: wrap.scrollTop,
+    };
+    setZoom(value);
+  }
+
+  // Keep the image point under the cursor (or the centre) fixed while zooming.
+  useLayoutEffect(() => {
+    const anchor = zoomAnchorRef.current;
+    const wrap = wrapRef.current;
+    zoomAnchorRef.current = null;
+    if (!anchor || !wrap) return;
+    wrap.scrollLeft = (anchor.left + anchor.point.x) * anchor.ratio - anchor.point.x;
+    wrap.scrollTop = (anchor.top + anchor.point.y) * anchor.ratio - anchor.point.y;
+    setCursor(null);
+  }, [zoom]);
+
+  actionsRef.current = { brush, zoom, undoCount, ready, undo, changeZoom };
+
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return undefined;
+    const wheel = (event) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const { zoom: current, changeZoom: apply } = actionsRef.current;
+      apply(current * Math.exp(-event.deltaY * 0.0025), event);
+    };
+    wrap.addEventListener("wheel", wheel, { passive: false });
+    return () => wrap.removeEventListener("wheel", wheel);
+  }, []);
+
+  useEffect(() => {
+    const active = (event) => {
+      const editor = editorRef.current;
+      if (!editor) return false;
+      if (!hoverRef.current && !editor.contains(document.activeElement)) return false;
+      const dialog = document.querySelector("dialog[open]");
+      if (dialog && !dialog.contains(editor)) return false;
+      return maskShortcutAllowed(event.target);
+    };
+    const down = (event) => {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+      if (!active(event)) return;
+      const { brush: size, undoCount: undoable, ready: canEdit, undo: runUndo } = actionsRef.current;
+      const modifier = event.ctrlKey || event.metaKey;
+      const key = event.key.toLowerCase();
+      if (modifier && !event.altKey && !event.shiftKey && key === "z") {
+        event.preventDefault();
+        if (undoable && canEdit) runUndo();
+        return;
+      }
+      if (modifier || event.altKey) return;
+      if (event.key === "[" || event.key === "]") {
+        event.preventDefault();
+        setBrush(nextBrushSize(size, event.key === "]" ? 1 : -1));
+      } else if (key === "b") {
+        event.preventDefault();
+        setErasing(false);
+      } else if (key === "e") {
+        event.preventDefault();
+        setErasing(true);
+      } else if (event.code === "Space" || event.key === " ") {
+        if (!hoverRef.current && !spaceRef.current) return;
+        if (event.target.closest?.('input[type="range"]')) return;
+        event.preventDefault();
+        if (!spaceRef.current) {
+          spaceRef.current = true;
+          setSpaceHeld(true);
+        }
+      }
+    };
+    const up = (event) => {
+      if ((event.code === "Space" || event.key === " ") && spaceRef.current) {
+        event.preventDefault();
+        spaceRef.current = false;
+        setSpaceHeld(false);
+      }
+    };
+    const reset = () => {
+      spaceRef.current = false;
+      setSpaceHeld(false);
+    };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", reset);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", reset);
+    };
+  }, []);
+
+  function trackCursor(event) {
+    if (event.pointerType && event.pointerType !== "mouse" && event.pointerType !== "pen") {
+      setCursor(null);
+      return;
+    }
+    const rect = canvasRef.current.getBoundingClientRect();
+    setCursor({
+      x: event.clientX - rect.left,
+      y: event.clientY - rect.top,
+      ratio: rect.width / targetWidth,
+    });
+  }
+
+  function startPan(event) {
+    const wrap = wrapRef.current;
+    if (!wrap) return false;
+    const middle = event.pointerType === "mouse" && event.button === 1;
+    if (!middle && !(spaceHeld && event.button === 0)) return false;
+    event.preventDefault();
+    wrap.setPointerCapture(event.pointerId);
+    panRef.current = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      left: wrap.scrollLeft,
+      top: wrap.scrollTop,
+    };
+    setPanning(true);
+    return true;
+  }
+
+  function movePan(event) {
+    const pan = panRef.current;
+    const wrap = wrapRef.current;
+    if (!pan || pan.id !== event.pointerId || !wrap) return false;
+    wrap.scrollLeft = pan.left - (event.clientX - pan.x);
+    wrap.scrollTop = pan.top - (event.clientY - pan.y);
+    return true;
+  }
+
+  function endPan(event) {
+    if (panRef.current?.id !== event.pointerId) return;
+    panRef.current = null;
+    setPanning(false);
+  }
+
+  const cursorSize = cursor ? Math.max(2, brush * cursor.ratio) : 0;
+  const zoomPercent = Math.round(zoom * 100);
+
   return (
-    <div className="mask-editor">
+    <div className="mask-editor" ref={editorRef}>
       <div className="mask-toolbar" aria-label="蒙版工具">
         <button
           type="button"
           className={`mask-tool${!erasing ? " active" : ""}`}
           aria-pressed={!erasing}
+          title="画笔（B）"
+          aria-keyshortcuts="B"
           onClick={() => setErasing(false)}
         >
           <Paintbrush size={15} />
@@ -285,6 +473,8 @@ export default function MaskEditor({ image, mask, onChange, width, height }) {
           type="button"
           className={`mask-tool${erasing ? " active" : ""}`}
           aria-pressed={erasing}
+          title="橡皮（E）"
+          aria-keyshortcuts="E"
           onClick={() => setErasing(true)}
         >
           <Eraser size={15} />
@@ -295,7 +485,8 @@ export default function MaskEditor({ image, mask, onChange, width, height }) {
           className="mask-tool"
           disabled={!ready || !undoCount}
           onClick={undo}
-          title="撤销最近一次修改"
+          title="撤销最近一次修改（Ctrl+Z）"
+          aria-keyshortcuts="Control+Z"
         >
           <RotateCcw size={15} />
           撤销
@@ -324,20 +515,81 @@ export default function MaskEditor({ image, mask, onChange, width, height }) {
         <input
           id={sizeId}
           type="range"
-          min="1"
-          max="256"
+          min={MIN_BRUSH}
+          max={MAX_BRUSH}
           value={brush}
+          aria-keyshortcuts="[ ]"
+          title="[ 缩小 · ] 放大"
           onChange={(event) => setBrush(Number(event.target.value))}
         />
         <output htmlFor={sizeId}>{brush} px</output>
+        <div className="mask-zoom-control" role="group" aria-label="蒙版画布缩放">
+          <button
+            type="button"
+            className="mask-tool"
+            aria-label="缩小蒙版画布"
+            title="缩小（Ctrl+滚轮）"
+            disabled={zoom <= MIN_ZOOM}
+            onClick={() => changeZoom(zoom / 1.5)}
+          >
+            <ZoomOut size={14} />
+          </button>
+          <output aria-label="蒙版画布缩放比例">{zoomPercent}%</output>
+          <button
+            type="button"
+            className="mask-tool"
+            aria-label="放大蒙版画布"
+            title="放大（Ctrl+滚轮）"
+            disabled={zoom >= MAX_ZOOM}
+            onClick={() => changeZoom(zoom * 1.5)}
+          >
+            <ZoomIn size={14} />
+          </button>
+          <button
+            type="button"
+            className="mask-tool"
+            disabled={zoom === MIN_ZOOM}
+            onClick={() => changeZoom(MIN_ZOOM)}
+          >
+            适应
+          </button>
+        </div>
       </div>
       <div
-        className="mask-canvas-wrap"
+        ref={wrapRef}
+        className={`mask-canvas-wrap${zoom > 1 ? " is-zoomed" : ""}${spaceHeld ? " is-space-pan" : ""}${panning ? " is-panning" : ""}`}
         style={{
           position: "relative",
           aspectRatio: `${targetWidth} / ${targetHeight}`,
         }}
+        onPointerEnter={() => {
+          hoverRef.current = true;
+        }}
+        onPointerLeave={() => {
+          hoverRef.current = false;
+          setCursor(null);
+        }}
+        onPointerDownCapture={(event) => {
+          if (startPan(event)) event.stopPropagation();
+        }}
+        onPointerMove={(event) => {
+          if (movePan(event)) setCursor(null);
+        }}
+        onPointerUp={endPan}
+        onPointerCancel={endPan}
+        onLostPointerCapture={endPan}
+        onAuxClick={(event) => {
+          if (event.button === 1) event.preventDefault();
+        }}
       >
+        <div
+          className="mask-canvas-stage"
+          style={{
+            position: "relative",
+            width: `${zoom * 100}%`,
+            aspectRatio: `${targetWidth} / ${targetHeight}`,
+          }}
+        >
         <canvas
           ref={canvasRef}
           width={targetWidth}
@@ -349,14 +601,31 @@ export default function MaskEditor({ image, mask, onChange, width, height }) {
             width: "100%",
             height: "100%",
             touchAction: "none",
-            cursor: ready ? "crosshair" : "default",
+            cursor: !ready ? "default" : spaceHeld || panning ? undefined : cursor ? "none" : "crosshair",
           }}
           onPointerDown={startStroke}
-          onPointerMove={moveStroke}
+          onPointerMove={(event) => {
+            trackCursor(event);
+            moveStroke(event);
+          }}
+          onPointerLeave={() => setCursor(null)}
           onPointerUp={finishStroke}
           onPointerCancel={finishStroke}
           onLostPointerCapture={finishStroke}
         />
+        {ready && cursor && !spaceHeld && !panning && (
+          <span
+            className={`mask-brush-cursor${erasing ? " is-eraser" : ""}`}
+            aria-hidden="true"
+            style={{
+              left: cursor.x,
+              top: cursor.y,
+              width: cursorSize,
+              height: cursorSize,
+            }}
+          />
+        )}
+        </div>
         {!image && (
           <span
             className="mask-placeholder"
@@ -378,6 +647,7 @@ export default function MaskEditor({ image, mask, onChange, width, height }) {
       </p>
       <p className="field-help">
         支持鼠标、触控笔和触屏绘制；撤销保留最近 {MAX_UNDO_STEPS} 步。
+        快捷键（鼠标在画布上或焦点在蒙版工具内）：[ / ] 调笔刷，B 画笔，E 橡皮，Ctrl+Z 撤销，Ctrl+滚轮缩放，按住空格或中键拖动平移。
       </p>
       {error && (
         <p className="field-error" role="alert">

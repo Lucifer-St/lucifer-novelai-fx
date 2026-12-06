@@ -185,6 +185,7 @@ export default function App() {
     [jsonOpen, setJsonOpen] = useState(false),
     [viewScale,setViewScale] = useState(null),
     [imageInteraction,setImageInteraction] = useState('pointer'),
+    [sourceCompare,setSourceCompare] = useState(false),
     [viewerFocused,setViewerFocused] = useState(false),
     [elapsed, setElapsed] = useState(0),
     [toolImage, setToolImage] = useState(""),
@@ -664,10 +665,10 @@ export default function App() {
       setError(e.message);
     }
   }
-  async function useImage(kind) {
+  async function useImage(kind, entry = selected, imageIndex = index) {
     try {
-      if (!selected?.images?.[index]) return;
-      const r = await fetch(selected.images[index].url);
+      if (!entry?.images?.[imageIndex]) return;
+      const r = await fetch(entry.images[imageIndex].url);
       if (!r.ok) throw Error("读取图像失败");
       const blob = await r.blob();
       const data = await new Promise((resolve, reject) => {
@@ -690,8 +691,42 @@ export default function App() {
         }));
         setPage("studio");
       }
+      return true;
     } catch (e) {
       setError(e.message);
+      return false;
+    }
+  }
+  // History quick actions only prepare local editor inputs or the clipboard; none of them submits generation.
+  async function historyQuickAction(entry, action) {
+    const imageIndex = Math.max(0, entry.images?.findIndex(image => !image.deletedAt) ?? 0);
+    const image = entry.images?.[imageIndex];
+    try {
+      if (action === 'img2img') {
+        if (!image) return;
+        if (!(await useImage('img2img', entry, imageIndex))) return;
+        if (narrowWorkbench) setMobile('canvas');
+        setNotice('已设为图生图底图，尚未提交生成。');
+      } else if (action === 'precise') {
+        if (!image) return;
+        const target = preciseReferenceTarget();
+        const response = await fetch(image.url);
+        if (!response.ok) throw Error('读取历史图片失败。');
+        const blob = await response.blob();
+        const picture = await readImageFile(new File([blob], image.name || 'history.png', {type: blob.type || 'image/png'}));
+        await appendImportedReference(picture, target);
+      } else if (action === 'seed') {
+        if (!entry.requestUrl) throw Error('这条记录没有保存请求参数，无法读取 Seed。');
+        const response = await fetch(entry.requestUrl);
+        if (!response.ok) throw Error('无法读取保存的请求');
+        const data = await response.json();
+        const seed = stateFromPayload(data.payload || data).seed;
+        if (!Number.isFinite(Number(seed)) || Number(seed) < 0) throw Error('这条记录没有保存实际 Seed。');
+        await navigator.clipboard.writeText(String(seed));
+        setNotice(`已复制 Seed ${seed}${entry.images?.filter(i=>!i.deletedAt).length>1?'（该次请求的起始 Seed）':''}。`);
+      }
+    } catch (e) {
+      setError(e.name === 'NotAllowedError' ? '浏览器拒绝了剪贴板写入，Seed 未复制。' : e.message);
     }
   }
   function chooseModel(model) {
@@ -848,6 +883,8 @@ export default function App() {
     }catch(e){setError(e.message);}
   }
   const activeImage = viewPending||selected?.images?.[index]?.deletedAt ? null : selected?.images?.[index];
+  // Split compare only for results produced by an image mode, against the source currently in the editor.
+  const sourceCompareAvailable = Boolean(activeImage&&state.mode!=="generate"&&state.source&&['img2img','infill'].includes(selected?.action));
   const currentQuote=quoteAnlas(preview,anlas?.calibrations||[],{policy:anlas?.pricingPolicy||'opus'});
   let totalQuote=currentQuote.amount;
   let batchReason='';
@@ -1148,7 +1185,7 @@ export default function App() {
                 <div>
                   {state.mode!=="generate"&&<><button onClick={()=>exitImageMode()} aria-label={state.mode==='infill'?'退出局部重绘，返回文生图':'退出图生图，返回文生图'}>退出{state.mode==='infill'?'局部重绘':'图生图'}</button><button onClick={()=>{setViewPending(false);setShowComparison(false);setViewSource(viewPending?true:!viewSource);followResults.current=false;}}>{viewSource&&!viewPending?'查看结果':'编辑输入图'}</button></>}
                   {comparison.record&&<button onClick={()=>setShowComparison(v=>!v)}>{showComparison?'查看单图':'查看对照'}</button>}
-                  <ImageViewControls interaction={imageInteraction} onInteraction={setImageInteraction} viewer={imageViewer} scale={viewScale} enabled={Boolean(activeImage&&!editingPositions&&!(comparison.record&&showComparison)&&!(state.mode!=="generate"&&viewSource))} focused={viewerFocused} onFocus={()=>{setMobile('canvas');setViewerFocused(value=>!value);}}/>
+                  <ImageViewControls interaction={imageInteraction} onInteraction={setImageInteraction} viewer={imageViewer} scale={viewScale} enabled={Boolean(activeImage&&!editingPositions&&!(comparison.record&&showComparison)&&!(state.mode!=="generate"&&viewSource))} focused={viewerFocused} onFocus={()=>{setMobile('canvas');setViewerFocused(value=>!value);}} compareAvailable={sourceCompareAvailable} comparing={sourceCompare&&sourceCompareAvailable} onCompare={()=>setSourceCompare(value=>!value)}/>
                 </div>
               </div>
               {editingPositions?<div className="canvas position-mode"><CharacterPositionCanvas grid={isV45(requestModel(editState))} key={comparison.config.enabled?comparison.variant:"A"} width={editState.width} height={editState.height} characters={editState.characters} selectedId={positionCharacter} onSelect={setPositionCharacter} onMove={moveCharacter} onFinish={()=>setEditingPositions(false)}/></div>:comparison.record&&showComparison?<ComparisonBoard comparison={comparison} onSelect={r=>{followResults.current=false;setViewPending(false);setSelected(r);setIndex(0);setShowComparison(false);}} onSave={saveResult}/>:<div
@@ -1202,7 +1239,7 @@ export default function App() {
                     )}
                   </div>
                 ) : activeImage ? (
-                  <ImageViewport interaction={imageInteraction} onImageDragStart={startResultImageDrag} onImageDragEnd={endResultImageDrag} key={`${selected.id}:${index}:${activeImage.url}`} ref={imageViewer} src={activeImage.url} alt={`生成结果 ${index+1}`} onScaleChange={setViewScale}/>
+                  <ImageViewport interaction={imageInteraction} onImageDragStart={startResultImageDrag} onImageDragEnd={endResultImageDrag} key={`${selected.id}:${index}:${activeImage.url}`} ref={imageViewer} src={activeImage.url} alt={`生成结果 ${index+1}`} onScaleChange={setViewScale} compareSrc={sourceCompare&&sourceCompareAvailable?state.source:''} compareLabel="当前源图"/>
                 ) : (
                   <div className="empty-canvas">
                     <div className="empty-corners">
@@ -1406,8 +1443,9 @@ export default function App() {
               </div></>}
               {!androidLayout&&<div id="inspector-history" className="inspector-history-content" hidden={settingsHidden||inspectorTab!=='history'} role="tabpanel" aria-label="历史侧边栏">
                 <HistorySidebar history={history} phase={historyPhase} error={historyError} nextCursor={historyNextCursor} loadingMore={historyLoadingMore} scrollRef={historyStripRef} selectedId={selected?.id} pending={pending} viewPending={viewPending} elapsed={elapsed} appearance={appearance} pendingAppearance={pendingAppearance} onRefresh={refreshHistory} onOlder={loadOlderHistory} onSearch={()=>setFeature({type:'generated-library'})}
-                  onPending={()=>{setEditingPositions(false);followResults.current=true;setViewPending(true);setShowComparison(false);imageViewer.current?.fit();if(narrowWorkbench)setMobile('canvas');}}
-                  onSelect={h=>{followResults.current=false;setViewPending(false);setShowComparison(false);setViewSource(false);setEditingPositions(false);setSelected(h);setIndex(Math.max(0,h.images?.findIndex(image=>!image.deletedAt)||0));imageViewer.current?.fit();if(narrowWorkbench)setMobile('canvas');}}/>
+                  onPending={(how)=>{setEditingPositions(false);followResults.current=true;setViewPending(true);setShowComparison(false);imageViewer.current?.fit();if(narrowWorkbench&&!how?.keyboard)setMobile('canvas');}}
+                  onSelect={(h,how)=>{followResults.current=false;setViewPending(false);setShowComparison(false);setViewSource(false);setEditingPositions(false);setSelected(h);setIndex(Math.max(0,h.images?.findIndex(image=>!image.deletedAt)||0));imageViewer.current?.fit();if(narrowWorkbench&&!how?.keyboard)setMobile('canvas');}}
+                  onQuickAction={historyQuickAction} preciseAvailable={supportsPreciseReference(editState.model,editState.mode)&&(editState.precise?.length||0)<MAX_PRECISE_REFERENCES}/>
               </div>
               }
               {!settingsHidden&&inspectorTab!=='history'&&<ThemeDockDecoration skin={appearance.workbenchSkin} side="right"/>}

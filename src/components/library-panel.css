@@ -1,0 +1,10 @@
+/* Card / preset library: frequently-used category pills with counts and clearer text previews (2026-12-06). */
+.card-library .category-pills{gap:6px;margin-bottom:16px}
+.card-library .category-pills>button{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 12px;min-height:28px}
+.card-library .category-pills>button .category-count{min-width:16px;padding:0 5px;border-radius:999px;font-size:10px;line-height:16px;text-align:center;background:color-mix(in srgb,var(--fx-muted,#7f95b2) 14%,transparent);color:inherit;font-variant-numeric:tabular-nums}
+.card-library .category-pills>button.selected .category-count{background:color-mix(in srgb,var(--fx-accent,#367bd9) 18%,transparent)}
+.card-library .category-pills>button.category-more{border-style:dashed}
+.card-library .library-card-open p.library-card-preview{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;min-height:0;margin:2px 0 0;padding:0 9px;border-block:7px solid transparent;background-clip:border-box;border-radius:6px;background:color-mix(in srgb,var(--fx-tint,#eef4fb) 70%,transparent);border-left:2px solid color-mix(in srgb,var(--fx-accent,#367bd9) 45%,var(--fx-line,#dce7f3));color:var(--fx-text,#405f85);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;line-height:1.65;overflow-wrap:anywhere;white-space:pre-wrap;text-align:left}
+.card-library .library-card-open p.library-card-preview.is-notes{font-family:inherit;color:var(--fx-muted,#8495ac);border-left-color:var(--fx-line,#dce7f3)}
+.card-library .library-card-open .library-card-meta{font-size:10px;color:var(--fx-muted,#8a9fb9);font-variant-numeric:tabular-nums}
+/* Vertical breathing room lives in transparent borders so -webkit-line-clamp clips the 5th line at the padding edge instead of letting it peek into the padding. */

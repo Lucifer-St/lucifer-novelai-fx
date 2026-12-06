@@ -1,6 +1,10 @@
 import {RELEASE_CONFIG} from '../../shared/release-config.mjs';
 import {isAndroid} from './platform.mjs';
-const WINDOWS_NOTES={version:RELEASE_CONFIG.version,title:'更新说明',date:'2026-12-05',features:[
+const WINDOWS_NOTES={version:RELEASE_CONFIG.version,title:'更新说明',date:'2026-12-06',features:[
+ {title:'生成图库，把空间留给图片',description:'搜索和收藏留在顶栏，按 Seed、模型或日期筛选时再展开「筛选」。点缩略图可看参数和编辑标签，勾选图片后可批量导出或删除；两图对比移到了网格上方。'},
+ {title:'从历史图片接着创作',description:'用方向键翻图，悬停缩略图即可设为图生图底图、添加精准参考或复制起始 Seed。「仅已保存」筛选已载入的历史。卡片库分类显示数量，正文保留权重括号，最多预览四行。'},
+ {title:'画布平移、源图对比与蒙版细涂',description:'按住空格拖动画布，Ctrl + 滚轮缩放。图生图和局部重绘结果可与当前源图分屏对比。绘制蒙版时用 [ / ] 调笔刷，B / E 切换画笔和橡皮，Ctrl + Z 撤销，最高可放大到 800%。'},
+ {title:'提示词键盘反馈和小窗布局',description:'Ctrl + ↑ / ↓ 调权重时会短暂显示新值。快捷卡片里按 Esc 先清空搜索，再按一次关闭。暗色皮肤弹窗跟随主题，窄窗口的顶栏按钮和标签建议也更易操作。'},
  {title:'D 站搜索历史',description:'D 站搜索区新增左右箭头，可返回上一次搜索结果，也可前进到下一次，恢复当时的筛选和页码。从历史位置发起新搜索后，会清空前进记录。'},
  {title:'重置参数',description:'工作台顶栏可一键将提示词、角色、参考图与生成参数重置为当前模型默认值，并可撤销。对照任务进行中会禁用重置；撤销时会保护后来编辑的 B/C 参数。'},
  {title:'D 站标签搜索',description:'点击标签可直接搜索或加入搜索框。输入 white background 等词组会自动补下划线，多个标签可用逗号分隔。Enter 搜索，Tab 补全。词库已更新至 210,971 条。'},

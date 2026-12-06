@@ -1,0 +1,20 @@
+/* Mask editor: skin-aware tools, zoomable canvas viewport and true-size brush cursor (2026-12-06). */
+.mask-editor .mask-tool{display:inline-flex;align-items:center;gap:4px;color:var(--fx-muted,#6d86a8);background:var(--fx-field,#fff);border:1px solid var(--fx-line,#d5e2f3)}
+.mask-editor .mask-tool:hover:not(:disabled){border-color:color-mix(in srgb,var(--fx-accent,#2679de) 45%,var(--fx-line,#d5e2f3));color:var(--fx-accent,#2679de)}
+.mask-editor .mask-tool.active{background:var(--fx-tint,#e7f2ff);color:var(--fx-accent,#2679de);border-color:color-mix(in srgb,var(--fx-accent,#2679de) 50%,var(--fx-line,#d5e2f3))}
+.mask-editor .mask-brush-control{flex-wrap:wrap;color:var(--fx-muted,#7a91b0)}
+.mask-editor .mask-brush-control output{min-width:44px;font-variant-numeric:tabular-nums;color:var(--fx-text,#385677)}
+.mask-zoom-control{display:inline-flex;align-items:center;gap:3px;margin-left:auto}
+.mask-zoom-control .mask-tool{min-height:26px;padding:3px 7px}
+.mask-zoom-control output{min-width:42px;text-align:center}
+.mask-editor .mask-canvas-wrap{border-color:var(--fx-line,#d5e2f3);background:var(--fx-canvas,#111);overscroll-behavior:contain}
+.mask-editor .mask-canvas-wrap.is-zoomed{overflow:auto;scrollbar-width:thin}
+.mask-editor .mask-canvas-wrap.is-space-pan,.mask-editor .mask-canvas-wrap.is-space-pan canvas{cursor:grab}
+.mask-editor .mask-canvas-wrap.is-panning,.mask-editor .mask-canvas-wrap.is-panning canvas{cursor:grabbing}
+.mask-editor .mask-canvas-wrap canvas{height:100%}
+.mask-canvas-stage{flex:none}
+.mask-brush-cursor{position:absolute;z-index:2;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;border:1.5px solid #fff;box-shadow:0 0 0 1px #10121bcc,inset 0 0 0 1px #10121b99;background:color-mix(in srgb,#ba9aff 18%,transparent)}
+.mask-brush-cursor.is-eraser{border-style:dashed;background:transparent}
+.mask-brush-cursor::after{content:"";position:absolute;left:50%;top:50%;width:2px;height:2px;margin:-1px 0 0 -1px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #10121b}
+.mask-editor .field-help{color:var(--fx-muted,#7a91b0)}
+@media(max-width:600px){.mask-zoom-control{margin-left:0}}

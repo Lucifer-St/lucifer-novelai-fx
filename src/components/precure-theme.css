@@ -20,7 +20,6 @@
 :is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .right-panel{padding:0;border-top:0;border-radius:0 0 9px 9px;overflow:visible;box-shadow:none}
 :is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .right-panel>.inspector-heading{margin:0;padding:10px 15px 11px;border:1px solid var(--fx-line);border-bottom:0;border-radius:12px 12px 0 0;min-height:47px;background:var(--fx-panel)}
 :is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .right-panel>.inspector-settings-content{margin:0 15px 14px;padding-top:4px;position:relative;z-index:2}
-:is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .right-panel>.grok-sidebar-slot{margin:0 15px 14px;position:relative;z-index:2}
 :is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .right-panel.collapsed-inspector{padding:0 5px;overflow:hidden;border-top:1px solid var(--fx-line);border-radius:9px}
 :is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .collapsed-inspector>.inspector-heading{padding:9px 3px;border:0;min-height:45px}
 :is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .right-panel input[type=range]::-webkit-slider-thumb{background:#348bfa}
@@ -32,12 +31,14 @@
 :is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .right-panel .segment{margin-bottom:16px}
 :is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .right-panel .field{margin-bottom:12px}
 :is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .right-panel section{padding-bottom:12px;margin-bottom:13px}
-:is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .right-panel section .dimensions .field{margin-bottom:12px}
+:is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .right-panel section .dimensions{margin-bottom:12px}
+:is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .right-panel section .dimensions .field{margin-bottom:0}
 :is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .left-scroll{padding:0 16px 7px;position:relative}
 :is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .left-scroll>.tabs{margin-top:0;margin-bottom:11px;padding-top:0}
 :is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .tabs>button{padding:10px 2px;font-weight:600}
 :is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .left-panel .prompt-editor{border-radius:6px;box-shadow:0 2px 5px #74669105}
-/* Artwork keeps its proportions; the shared content scroller owns editing. */
+/* Keep the accepted header at full scale while letting it scroll away for
+   editing. A fixed header plus a nested scroller cropped the enlarged prompt. */
 @media(min-width:901px){
  .app .left-panel>.precure-dock-decoration.left{position:relative;left:0;bottom:auto;flex:none;margin-top:-20px}
 }
@@ -92,6 +93,14 @@
 [data-workbench-skin=precure-days] .precure-dock-decoration .precure-pen{mix-blend-mode:multiply}
 :is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .right-panel .field>label{margin-bottom:6px}
 :is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .right-panel .field{margin-bottom:10px}
+@media(min-width:1461px) and (max-width:1640px){
+ :is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .topbar{padding:0 14px;gap:6px}
+ :is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .topbar .brand{font-size:19px;gap:7px}
+ :is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .topbar nav button{padding:5px 8px;min-height:32px;font-size:11.5px}
+ :is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .topbar .feature-nav{gap:2px}
+ :is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .topbar .feature-nav button{padding:5px 6px;font-size:11px}
+ :is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .topbar>button{padding:5px 8px;font-size:11px}
+}
 @media(min-width:901px) and (max-width:1460px){
  :is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .topbar{height:auto;min-height:86px;flex-wrap:wrap;padding-block:7px;row-gap:4px}
  :is([data-workbench-skin=precure-scrapbook],[data-workbench-skin=precure-days]) .topbar>.feature-nav{order:10;flex:0 0 100%;justify-content:flex-start}

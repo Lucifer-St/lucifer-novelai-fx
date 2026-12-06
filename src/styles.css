@@ -1466,6 +1466,9 @@ details[open] summary {
   color: #e8d3a2;
 }
 
-.right-panel section .dimensions .field {
+.right-panel section .dimensions {
   margin-bottom: 17px;
+}
+.right-panel section .dimensions .field {
+  margin-bottom: 0;
 }

@@ -82,3 +82,59 @@
     display: none;
   }
 }
+
+/* Prompt editor focus and control feedback (FX UI polish 2026-12-05).
+   Outlines paint above children, so the transparent textarea and its
+   weight mirror keep their own painting order; nothing covers the text. */
+.prompt-editor:has(> [role="tabpanel"] .weighted-prompt-input > textarea:focus) {
+  outline: 2px solid color-mix(in srgb, var(--fx-accent, #3484ee) 62%, transparent);
+  outline-offset: -2px;
+}
+/* Tabs sit at the clipped top edge of the editor; keep every skin's ring inside it.
+   Only the offset is overridden — skins keep their own ring colour and width. */
+.app .studio .prompt-editor .prompt-mode-tabs button:focus-visible,
+.prompt-mode-tabs button:focus-visible {
+  outline-offset: -2px;
+}
+:where(.prompt-mode-tabs) button:not([aria-selected="true"]):not(:disabled):hover {
+  color: var(--fx-accent, #247bee);
+}
+.prompt-editor-footer > .prompt-clear:active:not(:disabled) {
+  transform: translateY(-50%) scale(0.9);
+}
+.prompt-weight-note {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  right: 12px;
+  max-width: calc(100% - 24px);
+  padding: 2px 9px;
+  border: 1px solid color-mix(in srgb, var(--fx-accent, #3484ee) 35%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fx-panel, #fff) 92%, transparent);
+  color: var(--fx-text, #304563);
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  user-select: none;
+  box-shadow: 0 2px 8px #2b4c7a1a;
+  opacity: 0;
+}
+.prompt-weight-note.visible {
+  opacity: 1;
+}
+.prompt-weight-note.tone-weak { border-color: #64a9f5; }
+.prompt-weight-note.tone-strong { border-color: #e0a449; }
+.prompt-weight-note.tone-neutral { border-color: #62bb87; }
+@media (prefers-reduced-motion: no-preference) {
+  .prompt-editor-footer > .prompt-clear { transition: transform 80ms ease-out, opacity 120ms, background-color 120ms; }
+  .prompt-weight-note { transition: opacity 160ms ease-out; }
+  .prompt-weight-note.visible { transition: opacity 90ms ease-out; }
+}
+@media (forced-colors: active) {
+  .prompt-editor:has(> [role="tabpanel"] .weighted-prompt-input > textarea:focus) { outline-color: Highlight; }
+  .prompt-weight-note { border-color: CanvasText; background: Canvas; color: CanvasText; }
+}

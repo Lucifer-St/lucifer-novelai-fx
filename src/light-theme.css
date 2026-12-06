@@ -65,24 +65,25 @@ small,
   background: #fff;
 }
 .topbar {
-  height: 72px;
-  padding: 0 24px;
-  background: rgba(255, 255, 255, 0.98);
-  border-color: #e4ebf5;
-  gap: 12px;
-  box-shadow: 0 3px 15px #39619a04;
+  height: 62px;
+  padding: 0 20px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  border-color: #e2ebf6;
+  gap: 10px;
+  box-shadow: 0 1px 0 #e8eff8, 0 4px 16px rgba(36, 66, 112, 0.04);
   z-index: 10;
 }
 .brand {
   font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 650;
-  color: #233a60;
-  letter-spacing: -0.6px;
-  gap: 11px;
+  color: #1f365c;
+  letter-spacing: -0.5px;
+  gap: 10px;
 }
 .brand em {
-  color: #233a60;
+  color: #246fd4;
 }
 .brand svg {
   color: #2a71ca;
@@ -91,42 +92,67 @@ small,
   display: none;
 }
 .topbar nav {
-  margin-left: 10px;
+  margin-left: 6px;
+  background: #f2f6fd;
+  border: 1px solid #e1ebf7;
+  border-radius: 9px;
+  padding: 3px;
+  gap: 2px;
 }
 .topbar nav button {
-  color: #6a7d97;
-  padding: 10px 13px;
-  min-height: 40px;
-  font-size: 13px;
+  color: #607592;
+  padding: 5px 11px;
+  min-height: 32px;
+  font-size: 12.5px;
+  font-weight: 500;
+  border-radius: 6px;
   background: transparent;
 }
 .topbar nav .active {
-  background: #eef5ff;
-  color: #2678e8;
+  background: #fff;
+  color: #1d6ee0;
+  box-shadow: 0 1px 3px rgba(32, 68, 122, 0.1), 0 0 0 1px rgba(40, 127, 241, 0.12);
 }
 .topbar .connection {
   font-size: 11px;
-  color: #7589a4;
+  color: #627896;
+  background: #f5f9ff;
+  border: 1px solid #e1ebf7;
+  border-radius: 999px;
+  padding: 3px 4px 3px 10px;
+  gap: 6px;
 }
 .dot.connected {
-  background: #57ad96;
+  background: #46a88c;
+  box-shadow: 0 0 0 3px rgba(70, 168, 140, 0.2);
 }
 .topbar .image-import-button {
-  border: 1px solid #dce7f7;
-  min-height: 36px;
+  border: 1px solid #cde0f8;
+  min-height: 34px;
   font-size: 12px;
-  padding: 8px 12px;
-  background: #fff;
+  font-weight: 500;
+  padding: 6px 11px;
+  border-radius: 8px;
+  background: #f7fbff;
+  color: #2568be;
+}
+.topbar .image-import-button:hover {
+  background: #ebf4ff;
+  border-color: #9dc2f2;
+  color: #185ab5;
 }
 .topbar .settings-toggle {
   border: 1px solid #dce7f7;
-  min-height: 36px;
+  min-height: 34px;
   font-size: 12px;
   gap: 8px;
-  padding: 8px 11px;
+  padding: 6px 11px;
+  border-radius: 8px;
 }
 .topbar > button {
-  color: #617da4;
+  color: #5b7496;
+  min-height: 34px;
+  border-radius: 8px;
 }
 .banner {
   border-color: #e2e9f1;
@@ -145,15 +171,15 @@ small,
 .studio {
   grid-template-columns: minmax(390px, 480px) minmax(280px, 1fr) 296px;
   gap: 12px;
-  padding: 14px 16px 16px;
-  background: linear-gradient(145deg, #fbfdff, #f5f9fe);
+  padding: 12px 16px 14px;
+  background: linear-gradient(155deg, #f7faff 0%, #edf4fc 100%);
   transition: grid-template-columns 0.2s;
 }
 .left-panel {
-  border: 1px solid #dfe8f4;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.98);
-  box-shadow: 0 6px 25px #31548604;
+  border: 1px solid #dbe6f4;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.99);
+  box-shadow: 0 1px 2px rgba(31, 61, 108, 0.04), 0 8px 24px rgba(31, 61, 108, 0.045);
   overflow: hidden;
 }
 .model-block {
@@ -324,20 +350,21 @@ small,
   color: #6d88aa;
 }
 .generate-dock {
-  padding: 12px 18px 14px;
+  padding: 11px 18px 13px;
   background: #fff;
-  border-top: 0;
+  border-top: 1px solid #eaf0f8;
 }
 .primary {
   background: #2f86f6;
   color: #fff;
   border: 1px solid #2f86f6;
-  box-shadow: 0 5px 15px #2f86f61a;
+  box-shadow: 0 4px 14px rgba(47, 134, 246, 0.22);
 }
 .primary:hover {
   background: #2176e6;
   color: #fff;
   border-color: #2176e6;
+  box-shadow: 0 6px 18px rgba(33, 118, 230, 0.28);
 }
 .generate {
   height: 51px;
@@ -366,26 +393,32 @@ small,
   padding: 0;
   min-width: 0;
   background: transparent;
-  border-radius: 12px;
+  border-radius: 13px;
   overflow: hidden;
   gap: 0;
 }
 .canvas-toolbar {
-  height: 45px;
-  padding: 0 12px;
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid #dfe8f4;
-  border-bottom: 0;
-  border-radius: 12px 12px 0 0;
-  color: #7088ad;
+  height: 44px;
+  padding: 0 14px;
+  background: rgba(255, 255, 255, 0.98);
+  border: 1px solid #dbe6f4;
+  border-bottom: 1px solid #e9f0f9;
+  border-radius: 13px 13px 0 0;
+  color: #5f789b;
+}
+.canvas-toolbar .canvas-heading {
+  font-weight: 600;
+  font-size: 12.5px;
+  color: #364f70;
 }
 .canvas-toolbar button {
-  color: #718db6;
+  color: #607da6;
   background: transparent;
 }
 .canvas {
-  border-color: #dfe8f4;
-  border-radius: 0 0 10px 10px;
+  border-color: #dbe6f4;
+  border-top: 0;
+  border-radius: 0 0 13px 13px;
   background-color: #f6f9ff;
   background-image:
     linear-gradient(145deg, #ffffffd1, #ffffffb3),
@@ -400,12 +433,12 @@ small,
   background: transparent;
 }
 .empty-corners {
-  padding: 28px 30px;
-  background: #ffffffd6;
-  border: 1px solid #ffffffd9;
-  box-shadow: 0 8px 40px #43629b13;
-  border-radius: 12px;
-  backdrop-filter: blur(12px);
+  padding: 28px 32px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  box-shadow: 0 14px 40px rgba(42, 74, 126, 0.11), 0 2px 6px rgba(42, 74, 126, 0.05);
+  border-radius: 16px;
+  backdrop-filter: blur(14px);
   color: #4d729f;
   max-width: 90%;
 }
@@ -466,6 +499,9 @@ small,
   color: #98a9bf;
   font-size: 10px;
 }
+.history-actions { display: flex; align-items: center; gap: 6px; }
+.history-panel.is-collapsed .section-label { margin-bottom: 0; }
+.history-strip[hidden] { display: none; }
 .history-panel button:not(.history-item) {
   background: transparent;
   color: #7593bb;
@@ -496,52 +532,79 @@ small,
   padding: 10px 0;
 }
 .result-actions {
-  padding: 8px 2px 0;
-  gap: 5px;
+  margin-top: 8px;
+  padding: 7px 10px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #dbe6f4;
+  border-radius: 11px;
+  gap: 6px;
 }
 .result-actions button,
 .result-actions a {
   background: #fff;
-  color: #6683aa;
-  border-color: #d9e5f4;
-  font-size: 10px;
+  color: #547299;
+  border-color: #d8e5f5;
+  font-size: 11px;
+  border-radius: 7px;
+  padding: 5px 9px;
+}
+.result-actions [data-character-role="save"] {
+  background: #eef5ff;
+  border-color: #bad4f7;
+  color: #1d6ad4;
+  font-weight: 550;
 }
 .right-panel {
-  border: 1px solid #dfe8f4;
-  border-radius: 12px;
-  padding: 16px;
+  border: 1px solid #dbe6f4;
+  border-radius: 13px;
+  padding: 14px 15px;
   background: #fff;
+  box-shadow: 0 1px 2px rgba(31, 61, 108, 0.04), 0 8px 24px rgba(31, 61, 108, 0.045);
   overflow-y: auto;
 }
 .inspector-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 0 0 13px;
+  margin: 0 0 11px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid #edf2f9;
+}
+.collapsed-inspector .inspector-heading {
+  border-bottom: 0;
+  padding-bottom: 0;
 }
 .inspector-heading h3 {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #47607f;
+  color: #3f5878;
 }
 .inspector-heading > button {
-  padding: 4px;
-  border: 0;
-  min-height: 25px;
-  color: #8fa5c1;
+  padding: 5px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  min-height: 28px;
+  min-width: 28px;
+  color: #7d94b3;
+}
+.inspector-heading > button:hover {
+  border-color: #dbe6f5;
 }
 .right-panel .segment {
-  margin-bottom: 20px;
-  background: #f5f8fd;
-  border-color: #e8eef7;
+  margin-bottom: 14px;
+  background: #f2f6fd;
+  border-color: #e3ecf8;
+  border-radius: 9px;
   padding: 3px;
-  gap: 4px;
+  gap: 3px;
 }
 .segment button {
   background: transparent;
-  color: #7b8ea8;
+  color: #6b809d;
+  border-radius: 6px;
+  font-weight: 500;
 }
 .segment .selected,
 .selected,
@@ -553,40 +616,65 @@ small,
 }
 .right-panel .segment .selected {
   background: #fff;
-  color: #237ef2;
-  box-shadow: 0 2px 5px #3f6e9510;
+  color: #1f74e8;
+  box-shadow: 0 1px 4px rgba(42, 78, 128, 0.11);
 }
 .right-panel section {
-  border-color: #e5edf6;
-  margin-bottom: 18px;
+  border-color: #e7eff8;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
 }
 .right-panel .field {
-  margin-bottom: 17px;
+  margin-bottom: 13px;
 }
 .right-panel input:not([type="range"]):not([type="checkbox"]),
 .right-panel select {
   font-size: 12px;
-  min-height: 36px;
+  min-height: 35px;
   background: #fff;
-  border-color: #dce7f5;
+  border-color: #d8e4f3;
+  border-radius: 8px;
 }
 .right-panel .slider-label input[type="number"] {
   min-height: 28px;
 }
 .right-panel .section-label h3 {
-  color: #4c6588;
-  font-size: 12px;
+  color: #364f70;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 .right-panel .section-label > span {
-  color: #8da2be;
-  font-size: 10px;
+  color: #6983a6;
+  background: #f2f6fd;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
 }
 .field > label,
 .slider-label > label {
   font-size: 12px;
 }
 .dimensions {
-  gap: 8px;
+  gap: 7px;
+}
+.right-panel .dimensions > button {
+  margin-bottom: 0;
+  margin-top: 0;
+  min-height: 30px;
+  width: 30px;
+  padding: 5px;
+  border: 1px solid #e1eaf6;
+  border-radius: 7px;
+  background: #f6f9fe;
+  color: #627ea3;
+}
+.right-panel .seed-row button {
+  height: 35px;
+  width: 35px;
+  margin-bottom: 13px;
+  padding: 6px;
+  border-radius: 8px;
 }
 .fixed-schedule {
   color: #7d93b1;
@@ -611,10 +699,10 @@ details[open] summary {
 .parameter-explanation {
   padding: 10px 12px;
   font-size: 11px;
-  color: #627f9d;
+  color: var(--fx-muted, #627f9d);
   line-height: 1.8;
-  background: #f2f7fe;
-  border: 1px solid #e6eef9;
+  background: var(--fx-tint, #f2f7fe);
+  border: 1px solid var(--fx-line, #e6eef9);
   border-radius: 7px;
   margin-bottom: 13px;
 }
@@ -633,24 +721,36 @@ details[open] summary {
   border-color: #d8e6f6;
 }
 .statusbar {
-  min-height: 34px;
-  height: 34px;
-  background: #fff;
-  color: #95a4b9;
-  border-top: 1px solid #e5edf7;
-  padding: 0 20px;
-  gap: 20px;
+  min-height: 36px;
+  height: 36px;
+  background: #fafcff;
+  color: #8598b2;
+  border-top: 1px solid #e2ebf6;
+  padding: 0 18px;
+  gap: 16px;
 }
 .save-directory {
   display: flex;
   align-items: center;
-  gap: 7px;
-  color: #8096b2;
-  font-size: 10px;
+  gap: 6px;
+  color: #7288a6;
+  font-size: 10.5px;
 }
 .save-directory strong {
-  font-weight: 550;
-  color: #527599;
+  font-weight: 600;
+  color: #3f628a;
+}
+.statusbar .folder-shortcut {
+  min-height: 24px;
+  padding: 2px 7px;
+  font-size: 10.5px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+}
+.statusbar .folder-shortcut:hover {
+  border-color: #d6e4f6;
+  background: #eef5ff;
 }
 .statusbar > a {
   color: #8095b0;
