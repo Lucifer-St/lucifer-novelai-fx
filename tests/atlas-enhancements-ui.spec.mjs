@@ -60,7 +60,8 @@ async function setup(page){
    return route.fulfill({
     status:200,
     contentType:'text/html; charset=utf-8',
-    body:`<!doctype html><html><body>Atlas fixture<script>
+    body:`<!doctype html><html><body>Atlas fixture<button id="picture">打开例图</button><script>
+      document.querySelector('#picture').onclick=()=>parent.postMessage({type:'lucifer-atlas-image-state',open:true},'*');
       parent.postMessage({type:'lucifer-atlas-ready'},'*');
       addEventListener('message',e=>{
         if(e.data?.type==='lucifer-atlas-entry-request'){
@@ -112,6 +113,8 @@ test('atlas toolbar sends current entry image to precise reference without closi
  await page.getByRole('button',{name:'法典图鉴',exact:true}).click();
  const dialog=page.getByRole('dialog',{name:'法典图鉴',exact:true});
  await expect(dialog).toBeVisible();
+ await expect(dialog.getByRole('button',{name:'设为参考图',exact:true})).toHaveCount(0);
+ await dialog.frameLocator('iframe').getByRole('button',{name:'打开例图'}).click();
  await expect(dialog.getByRole('button',{name:'设为参考图',exact:true})).toBeEnabled();
  await dialog.getByRole('button',{name:'设为参考图',exact:true}).click();
  await expect(dialog.locator('.atlas-note')).toContainText('已设为精准参考：Fixture Entry');

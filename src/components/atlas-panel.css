@@ -1,4 +1,8 @@
-.feature-dialog.atlas-dialog{position:fixed;inset:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0;border:0;display:flex;flex-direction:column;overflow:hidden}
+.feature-dialog.atlas-dialog[open]{display:flex;flex-direction:column;overflow:hidden}
+.feature-dialog.atlas-dialog[data-size="window"]{height:min(80dvh,calc(65dvh + 112px));margin:auto}
+.atlas-window-controls{display:flex;align-items:center;gap:6px}
+.atlas-window-controls button{display:inline-flex;align-items:center;gap:4px}
+.feature-dialog.atlas-dialog[data-size="full"]{position:fixed;inset:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0;border:0;display:flex;flex-direction:column;overflow:hidden}
 .atlas-dialog>.feature-dialog-header{padding:6px 14px;flex:none}
 .atlas-dialog>.feature-dialog-header h2{font-size:15px}
 .atlas-dialog>.feature-loading{flex:1}
@@ -8,7 +12,6 @@
 .atlas-mod .atlas-toolbar h3{font-size:16px;white-space:nowrap}
 .atlas-mod .atlas-toolbar button,.atlas-mod .atlas-toolbar a{font-size:12px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .atlas-mod .atlas-note{font-size:12px;color:#3f9a72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.atlas-mod .atlas-toggle.on{border-color:#d9a92c;color:#b07d00;background:#fff6dc}
 .atlas-mod .atlas-error{flex:none;padding:4px 10px;margin:0 0 6px;cursor:pointer}
 .atlas-mod iframe{flex:1;width:100%;height:auto!important;min-height:0!important;border-radius:8px}
 .atlas-viewer{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;background:#0a0f1cf2;color:#e3ebf7}

@@ -19,48 +19,47 @@ export function atlasParts(favoritesRevision=0){
  if(typeof target==='string'&&target.endsWith('/media.json')&&response.ok){const media=await response.json();return new Response(JSON.stringify({...media,localFallback:false}),{headers:{'Content-Type':'application/json'}});}return response;};
  for(const method of ['pushState','replaceState']){const native=history[method].bind(history);history[method]=(state,title)=>{try{native(state,title)}catch{}};}
  if(typeof window.open==='function'){const atlasHosts=['novelai.quicktagcloud.com','assets.quicktagcloud.com'],nativeOpen=window.open.bind(window);window.open=(u,...rest)=>{try{const t=new URL(String(u),document.baseURI),p=t.pathname.toLowerCase();if(atlasHosts.includes(t.hostname)&&['.png','.jpg','.jpeg','.webp'].some(x=>p.endsWith(x))){parent.postMessage({type:'lucifer-atlas-view-original',url:t.href},'*');return null;}}catch{}return nativeOpen(u,...rest);};}
- const notifyCopy=text=>{try{if(typeof dispatchEvent==='function'&&typeof CustomEvent==='function')dispatchEvent(new CustomEvent('lucifer-atlas-copied',{detail:String(text??'')}));}catch{}};
- try{const clip=typeof navigator!=='undefined'?navigator.clipboard:null;if(clip&&typeof clip.writeText==='function'){const w=clip.writeText.bind(clip);Object.defineProperty(clip,'writeText',{configurable:true,value:async t=>{const r=await w(t);notifyCopy(t);return r;}});}}catch{}
- if(typeof document.execCommand==='function'){const nativeExec=document.execCommand.bind(document);document.execCommand=(cmd,...a)=>{const ok=nativeExec(cmd,...a);if(ok&&String(cmd).toLowerCase()==='copy'){const el=document.activeElement;notifyCopy(el&&'value' in el?el.value:'');}return ok;};}
 })();
 </script>`;
  const bridge=`<script type="module">
 import {state} from '${ATLAS_ORIGIN}/assets/app/state.js';
 import {imageItemUrl,entryImages} from '${ATLAS_ORIGIN}/assets/app/media.js';
 import {entryImageCanUseOriginal} from '${ATLAS_ORIGIN}/assets/app/original-capability.js';
-import {isFav,toggleFav} from '${ATLAS_ORIGIN}/assets/app/favorites.js';
 import {entryPromptText} from '${ATLAS_ORIGIN}/assets/app/copy.js';
-let lastCard=null,copyFav=false;
+let lastCard=null;
 const lbOpen=()=>document.documentElement.classList.contains('lightbox-open');
 const abs=u=>u?new URL(u,document.baseURI).href:'';
-addEventListener('click',ev=>{const n=ev.target&&ev.target.closest?ev.target.closest('[data-index]'):null;if(n&&n.querySelector('.fav-btn')){const entry=state.list[Number(n.dataset.index)];if(entry)lastCard={entry,node:n,at:Date.now()};return;}if(!lbOpen()&&lastCard)lastCard={...lastCard,at:0};},true);
+addEventListener('click',ev=>{
+ const card=ev.target.closest?.('[data-index]');
+ if(card?.querySelector('.fav-btn'))lastCard=state.list[Number(card.dataset.index)]||null;
+},true);
+function reportImageState(){
+ const box=state.lightbox;
+ const open=Boolean(lbOpen()&&box?.entry&&box.images?.[box.index]);
+ parent.postMessage({type:'lucifer-atlas-image-state',open},'*');
+}
+const observer=new MutationObserver(reportImageState);
+observer.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+const image=document.getElementById('lightboxImg');
+if(image)observer.observe(image,{attributes:true,attributeFilter:['src']});
+reportImageState();
 const current=()=>{if(lbOpen()){const box=state.lightbox,entry=box&&box.entry,item=box&&box.images?box.images[box.index]:null;if(entry)return {entry,item,from:'lightbox'};}
- if(lastCard){const item=entryImages(lastCard.entry)[0];return {entry:lastCard.entry,item,from:'card'};}return null;};
+ if(lastCard){const item=entryImages(lastCard)[0];return {entry:lastCard,item,from:'card'};}return null;};
 addEventListener('message',event=>{
  if(event.source!==parent)return;
- if(event.data?.type==='lucifer-atlas-open-favorites'){let n=0;const go=()=>{const cb=document.querySelector('#onlyFav');if(!cb||!state.codex){if(++n<40)setTimeout(go,250);return;}if(state.favoritesView)return;cb.checked=true;cb.dispatchEvent(new Event('change',{bubbles:true}));};go();return;}
- if(event.data?.type==='lucifer-atlas-config'){copyFav=Boolean(event.data.copyFav);document.documentElement.classList.toggle('lucifer-copyfav',copyFav);return;}
  if(typeof event.data?.id!=='string')return;
  const type=event.data.type;
  if(type==='lucifer-atlas-import-request'){const reply={type:'lucifer-atlas-import-result',id:event.data.id};
-  try{const cur=current();if(!cur||!cur.item)throw Error('请先在图鉴里点一下或点开一张例图，再导入原图。');
+  try{const cur=current();if(cur?.from!=='lightbox'||!cur.item)throw Error('请先在图鉴里点一下或点开一张例图，再导入原图。');
    if(!entryImageCanUseOriginal(cur.entry,cur.item))throw Error('这张例图未提供原图，无法读取完整生成参数。');
    reply.url=abs(imageItemUrl('original',cur.entry,cur.item));}catch(e){reply.error=e.message;}
   parent.postMessage(reply,event.origin);return;}
  if(type==='lucifer-atlas-entry-request'){const reply={type:'lucifer-atlas-entry-result',id:event.data.id};
-  try{const cur=current();if(!cur)throw Error('请先在图鉴里点一下或点开一张例图。');const en=cur.entry;
+  try{const cur=current();if(!cur||(event.data.imageOnly&&cur.from!=='lightbox'))throw Error('请先在图鉴里点一下或点开一张例图。');const en=cur.entry;
    reply.title=String(en.title||'');reply.positive=entryPromptText(en,{sdMode:false});reply.negative=String(en.negative||'');
    if(cur.item){reply.thumb=abs(imageItemUrl('image',en,cur.item));if(entryImageCanUseOriginal(en,cur.item))reply.original=abs(imageItemUrl('original',en,cur.item));}
-   reply.faved=isFav(en);reply.from=cur.from;}catch(x){reply.error=x.message;}
+   reply.from=cur.from;}catch(x){reply.error=x.message;}
   parent.postMessage(reply,event.origin);}
-});
-addEventListener('lucifer-atlas-copied',async ev=>{
- if(!copyFav)return;const text=String(ev.detail||'').trim();if(!text||text.startsWith('http'))return;
- const lb=lbOpen();let entry=null,btn=null;
- if(lb){entry=state.lightbox&&state.lightbox.entry;btn=document.querySelector('#favoriteLightbox');}
- else if(lastCard&&Date.now()-lastCard.at<5000){entry=lastCard.entry;btn=lastCard.node.querySelector('.fav-btn');}
- if(!entry||isFav(entry))return;
- try{const r=await toggleFav(entry,btn||document.createElement('button'),lb?{deferViewRefresh:true}:{});if(r&&r.ok!==false)parent.postMessage({type:'lucifer-atlas-autofav',title:String(entry.title||'')},'*');}catch{}
 });
 parent.postMessage({type:'lucifer-atlas-ready'},'*');
 </script>`;

@@ -1,12 +1,11 @@
 import {useEffect,useRef,useState} from 'react';
 import {api} from '../lib/api.mjs';
 import AtlasIcon from './AtlasIcon';
-import {Copy,Download,ExternalLink,Eye,ImagePlus,Maximize2,Plus,RefreshCw,Star,X} from 'lucide-react';
+import {Copy,Download,ExternalLink,Eye,ImagePlus,Maximize2,Plus,RefreshCw,X} from 'lucide-react';
 import {ATLAS_URL} from '../lib/atlas-embed.mjs';
 import './atlas-panel.css';
 export {ATLAS_URL};
 
-const COPY_FAV_KEY='lucifer-atlas-copyfav';
 
 async function blobToPng(blob){
  const bitmap=await createImageBitmap(blob);
@@ -120,17 +119,12 @@ function AtlasImageViewer({view,onClose,onImport,onCollect,onUseReference}){
 
 export default function AtlasPanel({active,onCollect,onImport,onUseReference}){
  const [revision,setRevision]=useState(0),[error,setError]=useState(''),[busy,setBusy]=useState(false),[refBusy,setRefBusy]=useState(false),[ready,setReady]=useState(false);
+ const [imageOpen,setImageOpen]=useState(false);
  const frame=useRef(null),pending=useRef(null),controller=useRef(null),activeRef=useRef(active);activeRef.current=active;
  const saves=useRef(Promise.resolve()),snapshot=useRef(null),[storageError,setStorageError]=useState(''),[refreshing,setRefreshing]=useState(false);
  const [networkError,setNetworkError]=useState(''),resources=useRef(new Set());
  const [viewer,setViewer]=useState(null),viewerAbort=useRef(null),entryRequests=useRef(new Map());
- const [copyFav,setCopyFav]=useState(()=>{try{return localStorage.getItem(COPY_FAV_KEY)!=='0';}catch{return true;}});
  const [note,setNote]=useState(''),openViewerRef=useRef(null),readyRef=useRef(ready);readyRef.current=ready;
-
- useEffect(()=>{
-  try{localStorage.setItem(COPY_FAV_KEY,copyFav?'1':'0');}catch{}
-  if(ready)frame.current?.contentWindow?.postMessage({type:'lucifer-atlas-config',copyFav},'*');
- },[copyFav,ready]);
 
  useEffect(()=>{if(!note)return;const timer=setTimeout(()=>setNote(''),3000);return()=>clearTimeout(timer);},[note]);
 
@@ -156,21 +150,21 @@ export default function AtlasPanel({active,onCollect,onImport,onUseReference}){
  }
  openViewerRef.current=openViewer;
 
- function requestEntry(type){
+ function requestEntry(type,imageOnly=false){
   return new Promise((resolve,reject)=>{
    const cw=frame.current?.contentWindow;
    if(!cw||!readyRef.current)return reject(Error('图鉴页面尚未连接完成，请稍等或点刷新。'));
    const id=crypto.randomUUID();
    const timer=setTimeout(()=>{entryRequests.current.delete(id);reject(Error('图鉴没有响应，可点刷新后重试。'));},8000);
    entryRequests.current.set(id,{resolve,reject,timer});
-   cw.postMessage({type,id},'*');
+   cw.postMessage({type,id,imageOnly},'*');
   });
  }
 
  async function viewCurrent(){
   setError('');
   try{
-   const entry=await requestEntry('lucifer-atlas-entry-request');
+   const entry=await requestEntry('lucifer-atlas-entry-request',true);
    const src=entry.original||entry.thumb;
    if(!src)throw Error('这条词条没有配图。');
    void openViewer(src,{title:entry.title,label:`${entry.title||'例图'}${entry.original?'':'（缩略图，原站未提供原图）'}`,original:Boolean(entry.original),entry});
@@ -202,7 +196,7 @@ export default function AtlasPanel({active,onCollect,onImport,onUseReference}){
   setError('');
   setRefBusy(true);
   try{
-   const entry=await requestEntry('lucifer-atlas-entry-request');
+   const entry=await requestEntry('lucifer-atlas-entry-request',true);
    const src=entry.original||entry.thumb;
    if(!src)throw Error('这条词条没有配图。');
    const response=await fetch(`/api/atlas/image?${new URLSearchParams({url:src})}`);
@@ -229,7 +223,7 @@ export default function AtlasPanel({active,onCollect,onImport,onUseReference}){
   finally{setRefreshing(false);}
  }
 
- useEffect(()=>{setReady(false);setError('');},[revision]);
+ useEffect(()=>{setImageOpen(false);setReady(false);setError('');},[revision]);
  useEffect(()=>{setNetworkError('');return()=>{for(const request of resources.current)request.abort();resources.current.clear();};},[revision]);
  useEffect(()=>{if(ready)return;const timer=setTimeout(()=>setNetworkError('图鉴页面尚未连接完成。可点击右侧刷新重试，或在原站查看；这不代表生图服务离线。'),35000);return()=>clearTimeout(timer);},[ready,revision]);
  function cancel(){if(pending.current){clearTimeout(pending.current.timer);pending.current=null;}controller.current?.abort();controller.current=null;setBusy(false);}
@@ -237,9 +231,9 @@ export default function AtlasPanel({active,onCollect,onImport,onUseReference}){
 
  useEffect(()=>{async function receive(event){
   if(event.source!==frame.current?.contentWindow||event.origin!=='null')return;
+  if(event.data?.type==='lucifer-atlas-image-state'){setImageOpen(event.data.open===true);return;}
   if(event.data?.type==='lucifer-atlas-view-original'&&typeof event.data.url==='string'){openViewerRef.current?.(event.data.url,{title:'',label:'原图',original:true});return;}
   if(event.data?.type==='lucifer-atlas-entry-result'){const task=entryRequests.current.get(event.data.id);if(task){entryRequests.current.delete(event.data.id);clearTimeout(task.timer);event.data.error?task.reject(Error(event.data.error)):task.resolve(event.data);}return;}
-  if(event.data?.type==='lucifer-atlas-autofav'){setNote(`已同步收藏：${event.data.title||'该词条'}`);return;}
   if(event.data?.type==='lucifer-atlas-storage-change'){persist(event.data.operation).then(result=>{if(result?.stale)setRevision(v=>v+1);}).catch(()=>{});return;}
   if(event.data?.type==='lucifer-atlas-storage-snapshot'&&snapshot.current?.id===event.data.id){const task=snapshot.current;clearTimeout(task.timer);snapshot.current=null;task.resolve({action:'replace',items:event.data.items,favoritesRevision:event.data.favoritesRevision});return;}
   if(event.data?.type==='lucifer-atlas-resource-request'){
@@ -264,12 +258,12 @@ export default function AtlasPanel({active,onCollect,onImport,onUseReference}){
      <h3><AtlasIcon size={18}/>法典图鉴</h3>
      {note&&<span className="atlas-note" role="status">{note}</span>}
     </div>
-    <button type="button" disabled={!ready} onClick={()=>frame.current?.contentWindow?.postMessage({type:'lucifer-atlas-open-favorites'},'*')} title="在图鉴内切换到收藏视图"><Star size={14}/>收藏墙</button>
+    {ready&&imageOpen&&<>
     <button type="button" disabled={!ready||!active} onClick={viewCurrent} title="在应用内全屏查看原图（滚轮缩放、拖动平移）"><Eye size={14}/>查看原图</button>
     <button type="button" className="primary" disabled={!ready||busy||!active} onClick={requestImport}><ImagePlus size={14}/>{busy?'正在读取原图…':'导入当前原图'}</button>
     <button type="button" disabled={!ready||refBusy||!active||!onUseReference} onClick={useCurrentAsReference} title="把当前例图加入工作台「精准参考」（保留当前提示词与尺寸，不关闭图鉴）"><ImagePlus size={14}/>{refBusy?'加入参考中…':'设为参考图'}</button>
+    </>}
     <button type="button" disabled={!ready} onClick={collectCurrent} title="把当前词条的正向/负面提示词存成工作台卡片"><Plus size={14}/>收藏为卡片</button>
-    <button type="button" className={`atlas-toggle${copyFav?' on':''}`} aria-pressed={copyFav} onClick={()=>setCopyFav(v=>!v)} title="开启后：在图鉴里复制提示词会自动加入原站收藏（★）"><Star size={14}/>{copyFav?'复制即收藏：开':'复制即收藏：关'}</button>
     <a className="button" href={ATLAS_URL} target="_blank" rel="noreferrer" title="在浏览器打开原站"><ExternalLink size={14}/>原站</a>
     <button type="button" aria-label="刷新法典图鉴" title="重新加载图鉴" disabled={refreshing} onClick={refresh}><RefreshCw size={16}/></button>
    </div>

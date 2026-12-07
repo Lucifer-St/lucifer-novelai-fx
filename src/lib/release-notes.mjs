@@ -1,6 +1,9 @@
 import {RELEASE_CONFIG} from '../../shared/release-config.mjs';
 import {isAndroid} from './platform.mjs';
 const WINDOWS_NOTES={version:RELEASE_CONFIG.version,title:'更新说明',date:'2026-12-06',features:[
+ {title:'图鉴窗口与全屏',description:'法典图鉴默认在窗口中打开。右上角可切换全屏或窗口，下次打开沿用上次的选择。'},
+ {title:'手动收藏',description:'复制提示词只复制文字，点星标才会收藏。图鉴内用原有星标进出收藏，工作台仍可从「★ 我的收藏」直接打开收藏面板。'},
+ {title:'按需显示图片操作',description:'只有打开放大的例图后，才显示「查看原图」「导入当前原图」「设为参考图」。关图后自动收起。'},
  {title:'独立法典收藏',description:'从顶栏「法典图鉴」旁打开「★ 我的收藏」，按法典、文件夹或关键词找图。收藏先从本地显示，再补齐负面词、角色词和多张配图。'},
  {title:'原图与精准参考',description:'可在应用内放大原图、解析生成参数、复制提示词或存为卡片，也可直接设为精准参考，保留当前提示词与生成尺寸。'},
  {title:'感谢贡献者',description:'感谢 @chicaiy 提出并实现 PR #7，为法典图鉴带来了独立收藏面板和原图工具。'},
