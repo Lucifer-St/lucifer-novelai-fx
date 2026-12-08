@@ -40,3 +40,12 @@ test('anonymous two-tag rankings preserve both tags and rating, sort before pagi
  assert.equal((await run('favorites','1',posts)).posts[0].id,1);
  await assert.rejects(run('score','1',Array(200).fill(posts[0])),e=>e.code==='danbooru_tag_limit');
 });
+test('whitespace and both comma styles keep independent tags even if their compound exists',async()=>{
+ const {normalizePhrases,formatDanbooruInput}=await import('../src/lib/danbooru-phrases.mjs');
+ const names=new Set(['school','uniform','school_uniform','en_ciel_rena','brown_hair','white_background','sunna_(zenless_zone_zero)']);
+ for(const input of ['school uniform','school, uniform','school，uniform'])assert.equal(normalizePhrases(input,names),'school uniform');
+ assert.equal(normalizePhrases('school_uniform',names),'school_uniform');
+ assert.equal(normalizePhrases('-school uniform',names),'-school uniform');
+ assert.equal(formatDanbooruInput('school, uniform',names),'school, uniform');
+ assert.equal(normalizePhrases('sunna (zenless zone zero), white background',names),'sunna_(zenless_zone_zero) white_background');
+});

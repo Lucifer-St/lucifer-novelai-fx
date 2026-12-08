@@ -1,5 +1,5 @@
 {
-  "version": "1.20.0",
+  "version": "1.20.1",
   "androidVersion": "1.13.0",
   "gitHistory": false,
   "license": "MIT",
@@ -37,8 +37,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 44732,
-      "sha256": "8ef4824a7e65dc94d28ddf55b652b9a483097f66213aa6f0ab82ed97bb7ea482"
+      "bytes": 45094,
+      "sha256": "f6114fc49261b90fc1aa43789323eecc69a6bba2c29397965aba709be3aba2d3"
     },
     {
       "path": "SECURITY.md",
@@ -623,7 +623,7 @@
     {
       "path": "docs/WINDOWS-QUICKSTART.md",
       "bytes": 10620,
-      "sha256": "624e549b183018fafc7a96f66708aa696bc67e15487b8bcf985351a4f37cfee1"
+      "sha256": "2a4fcd7141d19cacce6fbe892ce9a43978ea5b1a3c90493c9b85ad95272520e0"
     },
     {
       "path": "docs/WINDOWS.md",
@@ -638,12 +638,12 @@
     {
       "path": "package-lock.json",
       "bytes": 105025,
-      "sha256": "acfdea789ffa3f12c347ffda332b25baf6953c2855d45a059dee0dc49473b048"
+      "sha256": "9b737b36b9cabb05f6bc304fffb8c58a084f36701d62d5af44ccace607e18e7c"
     },
     {
       "path": "package.json",
       "bytes": 1249,
-      "sha256": "49c388318b027f83e43c6aff83da2f22a02dfb31ec60c52646ad529f7d250a27"
+      "sha256": "58eb3653cb558750c8893f9cc017464cb92da2c8385c847d10166ef28729934b"
     },
     {
       "path": "playwright.config.mjs",
@@ -1168,7 +1168,7 @@
     {
       "path": "shared/release-config.mjs",
       "bytes": 357,
-      "sha256": "2a91013c771e6385fa7e33a3f2919195adfb6e9647175b898d081a58bf46a981"
+      "sha256": "4f396db44feea39cc2eebdceebffc906ab665b3bd048efb8b96efdb6b6f9d081"
     },
     {
       "path": "shared/schema.json",
@@ -1672,8 +1672,8 @@
     },
     {
       "path": "src/lib/danbooru-phrases.mjs",
-      "bytes": 1271,
-      "sha256": "ce6476075706313cd1c0829974d80c465a43a87e8079497e18313ad39e7d6b35"
+      "bytes": 1599,
+      "sha256": "c1bc509383699fe1b95a7a5bfcd844bbd9f3312862c03d8885a5ec3f07dca8ab"
     },
     {
       "path": "src/lib/danbooru-search.mjs",
@@ -1802,8 +1802,8 @@
     },
     {
       "path": "src/lib/release-notes.mjs",
-      "bytes": 20518,
-      "sha256": "32ec62cd10b4bdba44e67bb505c15dca3610c66574737e0172f183bbfc54afc8"
+      "bytes": 20825,
+      "sha256": "1a819a6b131c4217e26c0baf113cc19fb83352572ec37d23efa45edf28d0fc99"
     },
     {
       "path": "src/lib/request.mjs",
@@ -1997,8 +1997,8 @@
     },
     {
       "path": "tests/danbooru-search-fix.test.mjs",
-      "bytes": 4182,
-      "sha256": "27d10e74ede4a4d017bf54e628c2fcdac51f111ad78c6475bae67328994af6fa"
+      "bytes": 5018,
+      "sha256": "d7478dd78920613e58f064a8fa57ce062b30e4916b74301ec3b6ba70c6639b00"
     },
     {
       "path": "tests/danbooru-ui.spec.mjs",

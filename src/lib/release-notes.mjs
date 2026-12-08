@@ -1,6 +1,7 @@
 import {RELEASE_CONFIG} from '../../shared/release-config.mjs';
 import {isAndroid} from './platform.mjs';
 const WINDOWS_NOTES={version:RELEASE_CONFIG.version,title:'更新说明',date:'2026-12-07',features:[
+ {title:'多标签搜索修复',description:'修复 D 站把两个有效标签误拼成一个词的问题。school uniform、school, uniform 和 school，uniform 都按两个条件搜索；输入 school_uniform 搜索单个标签。white background 等已收录的多词标签仍可自动补下划线。'},
  {title:'D 站图片收藏',description:'D 站搜索和已收藏列表支持一键收藏、加入精准参考。来自 D 站的精准参考也能点星，移除参考图后仍可按帖子找回。收藏保存在当前浏览器。'},
  {title:'保留搜索分隔符',description:'搜索框保留输入的中英文逗号，Tab 只补全当前标签。提交时仍按独立标签向 D 站查询。'},
  {title:'双标签排序',description:'双标签按评分或收藏排序遇到匿名限制时，少于 200 条的完整结果可精确排序；达到上限会提示缩小范围或切换最新上传。'},

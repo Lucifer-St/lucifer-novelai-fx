@@ -6,7 +6,14 @@ export function normalizePhrases(value,names) {
     const tags = [];
     for (let start=0; start<words.length;) {
       let end=words.length;
-      while (end>start+1 && !names.has(words.slice(start,end).join('_').replace(/^[-~]/,'').toLowerCase())) end--;
+      while(end>start+1){
+        const span=words.slice(start,end);
+        const compound=span.join('_').replace(/^[-~]/,'').toLowerCase();
+        // Native whitespace means AND whenever every word already names a tag.
+        const independent=span.every(word=>names.has(word.replace(/^[-~]/,'').toLowerCase()));
+        if(!independent && !span.slice(1).some(word=>/^[-~]/.test(word)) && names.has(compound))break;
+        end--;
+      }
       tags.push(words.slice(start,end).join('_'));
       start=end;
     }
