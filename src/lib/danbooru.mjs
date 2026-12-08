@@ -9,7 +9,7 @@ export function danbooruPageSize(width,{columns=0,minTile=145,gap=12}={}){
  return count*Math.max(2,Math.ceil(12/count));
 }
 export const danbooruImageUrl=url=>url?'/api/danbooru/image?'+new URLSearchParams({url}):'';
-export function initialDanbooruPreferences(storage){try{const p=JSON.parse(storage.getItem(DANBOORU_PREFS));return {...DANBOORU_DEFAULTS,q:typeof p?.q==='string'?p.q.slice(0,240):'',rating:Object.hasOwn(DANBOORU_RATINGS,p?.rating)?p.rating:'g',sort:['latest','score','favorites'].includes(p?.sort)?p.sort:'latest',period:['all','today','week','month'].includes(p?.period)?p.period:'all'};}catch{return {...DANBOORU_DEFAULTS};}}
+export function initialDanbooruPreferences(storage){try{const p=JSON.parse(storage.getItem(DANBOORU_PREFS));return {...DANBOORU_DEFAULTS,...(typeof p?.displayQ==='string'?{displayQ:p.displayQ.slice(0,240)}:{}),q:typeof p?.q==='string'?p.q.slice(0,240):'',rating:Object.hasOwn(DANBOORU_RATINGS,p?.rating)?p.rating:'g',sort:['latest','score','favorites'].includes(p?.sort)?p.sort:'latest',period:['all','today','week','month'].includes(p?.period)?p.period:'all'};}catch{return {...DANBOORU_DEFAULTS};}}
 export function danbooruTagKey(group,tag){return group+'\0'+tag;}
 export function initialTagSelection(post){return new Set(DANBOORU_GROUPS.filter(([g])=>g!=='meta').flatMap(([g])=>(post.tags[g]||[]).map(t=>danbooruTagKey(g,t))));}
 export function selectedDanbooruTags(post,selection,novelai=true){return [...new Set(DANBOORU_GROUPS.flatMap(([g])=>(post.tags[g]||[]).filter(t=>selection.has(danbooruTagKey(g,t))).map(t=>novelai?(g==='artist'?'artist:':'')+t.replace(/_/g,' '):t)))].join(', ');}

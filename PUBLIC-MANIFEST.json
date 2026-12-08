@@ -1,5 +1,5 @@
 {
-  "version": "1.19.1",
+  "version": "1.20.0",
   "androidVersion": "1.13.0",
   "gitHistory": false,
   "license": "MIT",
@@ -37,8 +37,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 44158,
-      "sha256": "9e7a7f80c7631b5ca04a33c462a3baee255c59f668008b50d79e4ff70d98c39e"
+      "bytes": 44732,
+      "sha256": "8ef4824a7e65dc94d28ddf55b652b9a483097f66213aa6f0ab82ed97bb7ea482"
     },
     {
       "path": "SECURITY.md",
@@ -623,7 +623,7 @@
     {
       "path": "docs/WINDOWS-QUICKSTART.md",
       "bytes": 10620,
-      "sha256": "30b19d73b47443ba07bf213c9abc97be2770801eefa8429220a4fa1a91231560"
+      "sha256": "624e549b183018fafc7a96f66708aa696bc67e15487b8bcf985351a4f37cfee1"
     },
     {
       "path": "docs/WINDOWS.md",
@@ -638,12 +638,12 @@
     {
       "path": "package-lock.json",
       "bytes": 105025,
-      "sha256": "0dcb4d078ddbc101d730db9993f8ab225af73ffe1caac0bea3edc25cd3390ad4"
+      "sha256": "acfdea789ffa3f12c347ffda332b25baf6953c2855d45a059dee0dc49473b048"
     },
     {
       "path": "package.json",
       "bytes": 1249,
-      "sha256": "6782092b6c5b1c853cb5171d033cf8a008e8e8208fa46cba463ca406a672ddc9"
+      "sha256": "49c388318b027f83e43c6aff83da2f22a02dfb31ec60c52646ad529f7d250a27"
     },
     {
       "path": "playwright.config.mjs",
@@ -1067,8 +1067,8 @@
     },
     {
       "path": "server/danbooru.mjs",
-      "bytes": 11429,
-      "sha256": "365c5e9ca7391ab859f2d020eacc3467b5bb4ebca8343df44b007b425b605b2f"
+      "bytes": 12493,
+      "sha256": "d7c85b32a1e03af1ce5d7081c875d65c16e73c17d9df0d7c6494dbdfd2c99226"
     },
     {
       "path": "server/desktop-files.mjs",
@@ -1168,7 +1168,7 @@
     {
       "path": "shared/release-config.mjs",
       "bytes": 357,
-      "sha256": "244323afbce06005b19d399fa1840506a34624ceee198f501b4067db049ab7bb"
+      "sha256": "2a91013c771e6385fa7e33a3f2919195adfb6e9647175b898d081a58bf46a981"
     },
     {
       "path": "shared/schema.json",
@@ -1177,8 +1177,8 @@
     },
     {
       "path": "src/App.jsx",
-      "bytes": 98092,
-      "sha256": "8ffa280eb0c94d5910dfa3c4257e65b95dcaa0abc45ad0bff17d8c34cd227c92"
+      "bytes": 98168,
+      "sha256": "4bced69788c6fbeb2b17029e07642c387c12806af402d6b6d56297dc47b9148a"
     },
     {
       "path": "src/appearance.css",
@@ -1261,14 +1261,19 @@
       "sha256": "9a125551a2083bf99c9a404e5e24f3b5e5fc621caf38356bc59eac5237dbac01"
     },
     {
+      "path": "src/components/DanFavoriteButton.jsx",
+      "bytes": 2392,
+      "sha256": "9dc30ff20cc54de9643400865cb3af8975205dddb876ebcccd267ed7dd385775"
+    },
+    {
       "path": "src/components/DanbooruImageViewer.jsx",
       "bytes": 6071,
       "sha256": "2f3d6cc06f8eb559744a331f824bfbeae941871cf94732f1ac3aef23dd82443c"
     },
     {
       "path": "src/components/DanbooruPanel.jsx",
-      "bytes": 20573,
-      "sha256": "a460015808db873c3c5d74dbe6c9abd9aa8222984365641c33bd2ade61374149"
+      "bytes": 22322,
+      "sha256": "eb8f06d19958d519c58b6d908c7edcbdd47493a8177a0f8b1c15dfc1f9a572ab"
     },
     {
       "path": "src/components/DanbooruSearch.jsx",
@@ -1402,8 +1407,8 @@
     },
     {
       "path": "src/components/ReferencePanel.jsx",
-      "bytes": 5634,
-      "sha256": "9024a8c5232c45eba6d43f601bed46aea0f20ecd0395783faa13bf8a8ca01f88"
+      "bytes": 5840,
+      "sha256": "661ac5450d900b3eba54ac720ef24482058faea9b8d01220857b5dcb4d29f01c"
     },
     {
       "path": "src/components/ReleaseCenter.jsx",
@@ -1457,8 +1462,8 @@
     },
     {
       "path": "src/components/V5PreciseReference.jsx",
-      "bytes": 4398,
-      "sha256": "3ca059dda399d41c8bb4f9ae1cb8782996a2b9b5ddc7c3c5c4022b08565fb1cc"
+      "bytes": 4537,
+      "sha256": "7992dfa7606758cd984e80099c52ed37dcabc3fbfc44be410831cdcb1c1d757a"
     },
     {
       "path": "src/components/WeightedPromptInput.jsx",
@@ -1557,8 +1562,8 @@
     },
     {
       "path": "src/danbooru.css",
-      "bytes": 14660,
-      "sha256": "1df224cbcf42fa4cc1d50c389da2233878288ca82a727a848ac8c649ae7db880"
+      "bytes": 15492,
+      "sha256": "d6cbc784a8940c97dc2f4151de5e01416fc6f0fc9807989d2e0e603ab396b86d"
     },
     {
       "path": "src/features.css",
@@ -1667,8 +1672,8 @@
     },
     {
       "path": "src/lib/danbooru-phrases.mjs",
-      "bytes": 626,
-      "sha256": "9c33db2820492dc7da57715c315fab62d12898dde5e7a882d7777a553a32ea51"
+      "bytes": 1271,
+      "sha256": "ce6476075706313cd1c0829974d80c465a43a87e8079497e18313ad39e7d6b35"
     },
     {
       "path": "src/lib/danbooru-search.mjs",
@@ -1677,8 +1682,8 @@
     },
     {
       "path": "src/lib/danbooru.mjs",
-      "bytes": 1862,
-      "sha256": "d34ad04d9db4881cbd0d5446c5763175290d85e194c21605deb39126d7754e80"
+      "bytes": 1935,
+      "sha256": "8a509319d34153e14d6e5eee4ccda82891aa09f0e5741c4c47d9d8db3f55f59b"
     },
     {
       "path": "src/lib/dimensions.mjs",
@@ -1797,8 +1802,8 @@
     },
     {
       "path": "src/lib/release-notes.mjs",
-      "bytes": 19917,
-      "sha256": "7ef378340b57666bb4c23fd4f3dae97c31f211d1d6506161fa826b8285f978ba"
+      "bytes": 20518,
+      "sha256": "32ec62cd10b4bdba44e67bb505c15dca3610c66574737e0172f183bbfc54afc8"
     },
     {
       "path": "src/lib/request.mjs",
@@ -1987,13 +1992,13 @@
     },
     {
       "path": "tests/danbooru-search-fix-ui.spec.mjs",
-      "bytes": 9341,
-      "sha256": "763f30d63c28d23eff76c742e1bc8b26ca21d098d85bef8e035e6a2a41d821c4"
+      "bytes": 9306,
+      "sha256": "f67933b1f38e7def5efee4125896eebb92c5af3f32d19d2e44c5f8374ad41096"
     },
     {
       "path": "tests/danbooru-search-fix.test.mjs",
-      "bytes": 3078,
-      "sha256": "5c4864f3dc38e71803fade4a7d253d976bce31061ad2c5e15994dcca35040ebc"
+      "bytes": 4182,
+      "sha256": "27d10e74ede4a4d017bf54e628c2fcdac51f111ad78c6475bae67328994af6fa"
     },
     {
       "path": "tests/danbooru-ui.spec.mjs",

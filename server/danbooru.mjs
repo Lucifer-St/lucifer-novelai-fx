@@ -79,18 +79,35 @@ export function createDanbooru({fetchImpl=fetch,now=Date.now}={}){
   lastStarted=now();
   const run=(async()=>{
    try{
-    let rows;const candidates=danbooruCandidateUrls(search);
-    for(const candidate of candidates){
+    let rows,completeSet=false;const candidates=danbooruCandidateUrls(search);
+    while(candidates.length){
+    const candidate=candidates.shift();
     const response=await fetchImpl(candidate,{method:'GET',headers:{Accept:'application/json','User-Agent':'LuciferNovelAIFX/2.8 (anonymous local reference browser)'},credentials:'omit',redirect:'error',signal:AbortSignal.timeout(10000)});
-    if(!response.ok){const status=response.status,detail=[422,500,504].includes(status)?await readErrorDetail(response):null;if(status===422&&detail?.error==='PostQuery::TagLimitError')throw new FeatureError(search.sort==='latest'?'Danbooru 当前匿名检索最多支持 2 项计数条件，请减少普通标签；内容等级和上传时间不占此额度。':'Danbooru 当前匿名检索最多支持 2 项计数条件；评分／收藏排序占 1 项，通常只能再加 1 个普通标签。可改用最新上传，或减少标签。','danbooru_tag_limit',422);if(status===422)throw new FeatureError('Danbooru 未接受这组搜索语法。请检查标签及条件，或在原站查看。','danbooru_invalid_query',422);if([500,504].includes(status)&&(detail?.error==='ActiveRecord::QueryCanceled'||detail?.message==='The database timed out running your query.'))throw new FeatureError('Danbooru 原站数据库查询超时。不限时间的收藏／评分排序可能范围过大，请缩小上传时间、增加标签，或改按最新排序。','danbooru_query_timeout',504);throw new FeatureError(status===429?'Danbooru 暂时限流，请稍后重试。':status===401||status===403?'Danbooru 限制了当前匿名访问，可在原站查看。':`Danbooru 返回 HTTP ${status}，可稍后重试或在原站查看。`,'danbooru_upstream',status===429?429:502);}
+    if(!response.ok){const status=response.status,detail=[422,500,504].includes(status)?await readErrorDetail(response):null;if(status===422&&detail?.error==='PostQuery::TagLimitError'&&!completeSet&&search.sort!=='latest'&&/^[\w()'-]+ [\w()'-]+$/u.test(search.q)){
+     // Fetch both tags together. Rank locally only if this is the complete result set.
+     const url=new URL(search.url);
+     url.searchParams.set('tags',search.query.split(' ').filter(term=>!term.startsWith('order:')).join(' '));
+     url.searchParams.set('page','1');url.searchParams.set('limit','200');
+     candidates.splice(0,candidates.length);
+     candidates.push(url);
+     completeSet=true;
+     continue;
+    }
+    if(status===422&&detail?.error==='PostQuery::TagLimitError')throw new FeatureError(search.sort==='latest'?'Danbooru 当前匿名检索最多支持 2 项计数条件，请减少普通标签；内容等级和上传时间不占此额度。':'Danbooru 当前匿名检索最多支持 2 项计数条件；评分／收藏排序占 1 项，通常只能再加 1 个普通标签。可改用最新上传，或减少标签。','danbooru_tag_limit',422);if(status===422)throw new FeatureError('Danbooru 未接受这组搜索语法。请检查标签及条件，或在原站查看。','danbooru_invalid_query',422);if([500,504].includes(status)&&(detail?.error==='ActiveRecord::QueryCanceled'||detail?.message==='The database timed out running your query.'))throw new FeatureError('Danbooru 原站数据库查询超时。不限时间的收藏／评分排序可能范围过大，请缩小上传时间、增加标签，或改按最新排序。','danbooru_query_timeout',504);throw new FeatureError(status===429?'Danbooru 暂时限流，请稍后重试。':status===401||status===403?'Danbooru 限制了当前匿名访问，可在原站查看。':`Danbooru 返回 HTTP ${status}，可稍后重试或在原站查看。`,'danbooru_upstream',status===429?429:502);}
     if(Number(response.headers.get('content-length'))>MAX_BYTES)throw new FeatureError('图库响应过大，请缩小搜索范围。','danbooru_response_too_large',502);
     const chunks=[];let size=0;for await(const chunk of response.body){size+=chunk.length;if(size>MAX_BYTES)throw new FeatureError('图库响应过大，请缩小搜索范围。','danbooru_response_too_large',502);chunks.push(Buffer.from(chunk));}
     try{rows=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{throw new FeatureError('Danbooru 没有返回有效的图库数据，可在原站查看。','danbooru_bad_response',502);}
     if(!Array.isArray(rows))throw new FeatureError('Danbooru 没有返回图片列表。','danbooru_bad_response',502);
     if(rows.length>=search.pageSize)break;
     }
-    const posts=rows.slice(0,search.pageSize).map(normalizeDanbooruPost).filter(p=>p&&(search.rating==='all'||p.rating===search.rating));
-    const value={posts,page:search.page,pageSize:search.pageSize,hasMore:rows.length>=search.pageSize,query:search.query,sourceUrl:search.sourceUrl,ranking:'exact',cached:false};
+    if(completeSet){
+    if(rows.length>=200)throw new FeatureError('匹配达到 200 张，匿名双标签搜索无法确认完整排名。请缩小上传时间，或改按最新上传。','danbooru_tag_limit',422);
+    const metric=search.sort==='score'?'score':'fav_count';
+    rows.sort((a,b)=>b[metric]-a[metric]||b.id-a.id);
+    rows=rows.slice((search.page-1)*search.pageSize);
+   }
+   const posts=rows.slice(0,search.pageSize).map(normalizeDanbooruPost).filter(p=>p&&(search.rating==='all'||p.rating===search.rating));
+    const value={posts,page:search.page,pageSize:search.pageSize,hasMore:completeSet?rows.length>search.pageSize:rows.length>=search.pageSize,query:search.query,sourceUrl:search.sourceUrl,ranking:'exact',cached:false};
     cache.set(key,{at:now(),value});while(cache.size>32)cache.delete(cache.keys().next().value);return value;
    }catch(e){if(e instanceof FeatureError)throw e;throw new FeatureError(publicNetworkMessage(e,'Danbooru'),'danbooru_connection',502);}
   })();pending.set(key,run);try{return await run;}finally{pending.delete(key);}

@@ -1,3 +1,4 @@
+import {DanFavoriteButton} from './DanFavoriteButton';
 import {useRef,useState} from 'react';
 import {Plus,Trash2} from 'lucide-react';
 import ImageInput from './ImageInput';
@@ -16,11 +17,11 @@ export default function ReferencePanel({state:s,setState}){
  const update=(id,patch)=>setState(old=>({...old,[field]:(old[field]||[]).map(ref=>ref.id===id?{...ref,...patch}:ref)}));
  async function imageChanged(ref,image){
   const token=crypto.randomUUID();sequence.current.set(ref.id,token);setError('');
-  if(!image){update(ref.id,{image:'',originalImage:'',encoding:'',encodingRequestId:null});return;}
+  if(!image){update(ref.id,{danbooruPost:undefined,name:'',image:'',originalImage:'',encoding:'',encodingRequestId:null});return;}
   setWorking(ref.id);
   try{
    const prepared=mode==='precise'?await preparePreciseReference(image):{dataURL:image};
-   if(sequence.current.get(ref.id)===token)update(ref.id,{image:prepared.dataURL,originalImage:image,encoding:'',encodingRequestId:null});
+   if(sequence.current.get(ref.id)===token)update(ref.id,{danbooruPost:undefined,name:'',image:prepared.dataURL,originalImage:image,encoding:'',encodingRequestId:null});
   }catch(e){setError(e.message);}finally{setWorking('');}
  }
  async function encode(ref){
@@ -38,7 +39,7 @@ export default function ReferencePanel({state:s,setState}){
   {mode==='off'?<p className="hint">参考图已关闭。已添加的图片保留在本机，可随时重新启用。</p>:<>
    <p className="hint">{mode==='precise'?'每张参考图每次生成另计 5 Anlas；多个角色参考会混合特征。':'编码通常另计 2 Anlas；修改信息量或模型需要重新编码。超过 4 张参考图还有附加费。'} 与{mode==='precise'?' Vibe Transfer':' Precise Reference'}互斥；网关实际费用以其账单为准。</p>
    {refs.map((ref,i)=><div className="reference-card" key={ref.id}>
-    <div className="section-label"><strong>参考图 {i+1}</strong><button type="button" aria-label={`删除参考图 ${i+1}`} onClick={()=>{sequence.current.set(ref.id,'removed');setState(old=>({...old,[field]:(old[field]||[]).filter(item=>item.id!==ref.id)}));}}><Trash2 size={15}/></button></div>
+    <div className="section-label"><strong>参考图 {i+1}</strong>{mode==="precise"&&<DanFavoriteButton post={ref.danbooruPost} referenceName={ref.name}/>}<button type="button" aria-label={`删除参考图 ${i+1}`} onClick={()=>{sequence.current.set(ref.id,'removed');setState(old=>({...old,[field]:(old[field]||[]).filter(item=>item.id!==ref.id)}));}}><Trash2 size={15}/></button></div>
     <ImageInput label={`${mode==='precise'?'Precise':'Vibe'} 参考图 ${i+1}`} value={ref.originalImage||ref.image} onChange={image=>imageChanged(ref,image)} help={mode==='precise'?'本机准备黑色留边副本；上传不会开启图生图，也不会提交生成。':'图片只在点击编码时发送；编码和生成是两个独立操作。'}/>
     {mode==='precise'?<>
      <Select label={`参考图 ${i+1} 类型`} value={ref.type||'character'} options={[{value:'character',label:'角色'},{value:'style',label:'风格'},{value:'character&style',label:'角色与风格'}]} onChange={type=>update(ref.id,{type})}/>

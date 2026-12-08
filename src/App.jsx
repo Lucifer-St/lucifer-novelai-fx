@@ -377,9 +377,10 @@ export default function App() {
     if((precise?.length||0)>=MAX_PRECISE_REFERENCES)throw Error('精准参考已满，请先移除一张。');
     return target;
   }
-  async function appendImportedReference(picture,target){
+  async function appendImportedReference(picture,target,danbooruPost){
     const model=target.state.model;
     const reference=await createPreciseReference(picture.dataURL,{name:picture.name,v5:!isV45(model)});
+    if(danbooruPost)reference.danbooruPost=danbooruPost;
     const latest=preciseReferenceTarget();
     if(latest.state.model!==model||latest.variant!==target.variant)throw Error('编辑目标已切换，请在当前方案重新导入。');
     latest.apply(state=>({
@@ -403,7 +404,7 @@ export default function App() {
     if(!response.ok)throw Error('读取 D 站原图失败，请稍后再试。');
     const blob=await response.blob();
     const picture=await readImageFile(new File([blob],`Danbooru #${post.id}`,{type:blob.type}));
-    await appendImportedReference(picture,target);
+    await appendImportedReference(picture,target,post);
   }
   async function useAtlasReference(file){
     const target=preciseReferenceTarget();

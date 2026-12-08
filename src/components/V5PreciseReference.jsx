@@ -1,3 +1,4 @@
+import {DanFavoriteButton} from './DanFavoriteButton';
 import {useRef,useState} from 'react';
 import {ChevronDown,ScanFace,Trash2} from 'lucide-react';
 import {createPreciseReference} from '../lib/image.mjs';
@@ -60,6 +61,7 @@ export default function V5PreciseReference({state,setState}){
             <header>
               <img src={ref.originalImage||ref.image} alt="" />
               <div><strong>{label}</strong><small title={ref.name}>{ref.name||'已导入图片'}</small></div>
+              <DanFavoriteButton post={ref.danbooruPost} referenceName={ref.name}/>
               <label className="v5-precise-enable" title={`启用${label}`}>
                 <input type="checkbox" aria-label={`启用${label}`} checked={ref.enabled!==false} onChange={e=>edit(ref.id,{enabled:e.target.checked})}/>
               </label>

@@ -1,6 +1,9 @@
 import {RELEASE_CONFIG} from '../../shared/release-config.mjs';
 import {isAndroid} from './platform.mjs';
-const WINDOWS_NOTES={version:RELEASE_CONFIG.version,title:'更新说明',date:'2026-12-06',features:[
+const WINDOWS_NOTES={version:RELEASE_CONFIG.version,title:'更新说明',date:'2026-12-07',features:[
+ {title:'D 站图片收藏',description:'D 站搜索和已收藏列表支持一键收藏、加入精准参考。来自 D 站的精准参考也能点星，移除参考图后仍可按帖子找回。收藏保存在当前浏览器。'},
+ {title:'保留搜索分隔符',description:'搜索框保留输入的中英文逗号，Tab 只补全当前标签。提交时仍按独立标签向 D 站查询。'},
+ {title:'双标签排序',description:'双标签按评分或收藏排序遇到匿名限制时，少于 200 条的完整结果可精确排序；达到上限会提示缩小范围或切换最新上传。'},
  {title:'图鉴窗口与全屏',description:'法典图鉴默认在窗口中打开。右上角可切换全屏或窗口，下次打开沿用上次的选择。'},
  {title:'手动收藏',description:'复制提示词只复制文字，点星标才会收藏。图鉴内用原有星标进出收藏，工作台仍可从「★ 我的收藏」直接打开收藏面板。'},
  {title:'按需显示图片操作',description:'只有打开放大的例图后，才显示「查看原图」「导入当前原图」「设为参考图」。关图后自动收起。'},
