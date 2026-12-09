@@ -14,10 +14,11 @@ export async function createOwnedStage(buildRoot,stamp){
  const root=path.resolve(buildRoot);
  await mkdir(root,{recursive:true});
  if((await lstat(root)).isSymbolicLink())throw Error('Build root must not be a link');
- const stage=path.join(root,`windows-${stamp}-${randomUUID().slice(0,8)}`),owner=randomUUID();
+ const canonicalRoot=await realpath(root);
+ const stage=path.join(canonicalRoot,`windows-${stamp}-${randomUUID().slice(0,8)}`),owner=randomUUID();
  await mkdir(stage); // Never reuse a previous run's directory.
  await writeFile(path.join(stage,STAGE_OWNER_FILE),owner,{flag:'wx'});
- return{stage,owner,buildRoot:await realpath(root)};
+ return{stage,owner,buildRoot:canonicalRoot};
 }
 
 export function verifyWindowsArchive(bytes,manifest){
@@ -70,11 +71,21 @@ async function verifyOwnedStage({stage,owner,buildRoot},manifest){
  if(expected.size)throw Error('Missing stage content; retain diagnostics');
 }
 
+async function canonicalOutputPath(file){
+ try{return await realpath(file);}
+ catch(error){
+  const parent=path.dirname(file);
+  if(error.code!=='ENOENT'||parent===file)throw error;
+  return path.join(await canonicalOutputPath(parent),path.basename(file));
+ }
+}
+
 export async function publishWindowsPackage({ownedStage,manifest,bytes,zip,receiptPath,backupDir,keepStage=false}){
  zip=path.resolve(zip);receiptPath=path.resolve(receiptPath);backupDir=path.resolve(backupDir);
- if(path.relative(zip,receiptPath)==='')throw Error('Archive and receipt paths must be different');
- if([zip,receiptPath,backupDir].some(p=>inside(ownedStage.stage,p)||p===ownedStage.stage))throw Error('Durable output must be outside the temporary stage');
  await verifyOwnedStage(ownedStage,manifest);
+ const [archiveTarget,receiptTarget,backupTarget]=await Promise.all([zip,receiptPath,backupDir].map(canonicalOutputPath));
+ if(path.relative(archiveTarget,receiptTarget)==='')throw Error('Archive and receipt paths must be different');
+ if([archiveTarget,receiptTarget,backupTarget].some(p=>inside(ownedStage.stage,p)||path.relative(ownedStage.stage,p)===''))throw Error('Durable output must be outside the temporary stage');
  const digest=verifyWindowsArchive(bytes,manifest);
  await mkdir(path.dirname(zip),{recursive:true});
  const pending=`${zip}.${randomUUID()}.tmp`;
