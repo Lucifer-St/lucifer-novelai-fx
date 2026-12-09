@@ -3,9 +3,12 @@ import {normalizePhrases,formatDanbooruInput} from '../lib/danbooru-phrases.mjs'
 import {normalizeDanbooruSearch,danbooruSearchTags} from '../lib/danbooru-search.mjs';
 import DanbooruSearch from './DanbooruSearch';
 import {copyText} from '../lib/platform.mjs';
-import {Fragment,useEffect,useRef,useState} from 'react';
-import {Search,ExternalLink,Copy,Bookmark,ChevronLeft,ChevronRight,Image as ImageIcon,Star} from 'lucide-react';
+import {Fragment,useEffect,useMemo,useRef,useState} from 'react';
+import {Search,ExternalLink,Copy,Bookmark,ChevronLeft,ChevronRight,Image as ImageIcon,Star,Sparkles} from 'lucide-react';
 import {DANBOORU_PREFS,DANBOORU_RATINGS,DANBOORU_GROUPS,initialDanbooruPreferences,initialTagSelection,danbooruTagKey,selectedDanbooruTags,danbooruImageUrl,danbooruPageSize,parseDanbooruPage} from '../lib/danbooru.mjs';
+import {filterCandidatesByThreshold,mergeDanbooruWithTagger} from '../lib/tagger-core.mjs';
+import TaggerControls from './TaggerControls';
+import LocalImageTagger from './LocalImageTagger';
 import '../danbooru.css';
 import DanbooruImageViewer from './DanbooruImageViewer';
 import {createThumbnailQueue} from '../lib/thumbnail-queue.mjs';
@@ -27,7 +30,12 @@ function originalUrl(params,pageSize){return 'https://danbooru.donmai.us/posts?'
 
 export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=true,refreshRevision=0}){
  const favorites=useDanFavorites();
- const [savedView,setSavedView]=useState(false);
+ const [viewTab,setViewTab]=useState('search');
+ const savedView=viewTab==='saved',localTaggerView=viewTab==='local';
+ const [taggerByPost,setTaggerByPost]=useState({});
+ const [taggerMode,setTaggerMode]=useState('original');
+ const [taggerGenTh,setTaggerGenTh]=useState(0.35);
+ const [taggerCharTh,setTaggerCharTh]=useState(0.85);
  const [params,setParams]=useState(()=>initialDanbooruPreferences(localStorage)),[query,setQuery]=useState(params.displayQ??params.q),[data,setData]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState('');
  const [selected,setSelected]=useState(null),[selection,setSelection]=useState(new Set()),[novelai,setNovelai]=useState(true),[notice,setNotice]=useState(''),[tagFilter,setTagFilter]=useState('');
  const [viewImage,setViewImage]=useState(null),[errorCode,setErrorCode]=useState('');
@@ -50,7 +58,7 @@ export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=
  useEffect(()=>{let done=false;const measure=()=>{const size=measurePageSize();if(!done&&size){done=true;setPageSize(size);observer.disconnect();}};const observer=new ResizeObserver(measure);observer.observe(layoutRef.current);measure();return()=>observer.disconnect();},[]);
  const thumbnailQueue=useRef(null);if(!thumbnailQueue.current)thumbnailQueue.current=createThumbnailQueue(4);
  useEffect(()=>{
-  if(!active||!pageSize||savedView)return;
+  if(!active||!pageSize||viewTab!=='search')return;
   const {displayQ,...filters}=params;
   const key=new URLSearchParams({...filters,pageSize}).toString(),revision=refreshRevision+':'+retryRevision;
   try{localStorage.setItem(DANBOORU_PREFS,JSON.stringify({version:1,...params,page:1}));}catch{}
@@ -71,7 +79,7 @@ export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=
   }catch(e){if(!controller.signal.aborted){setError(e instanceof TypeError?'无法连接应用本机服务。请确认应用仍在运行，再手动重试。':e.message);setErrorCode(e.code||'');}}
   finally{if(!controller.signal.aborted){setLoading(false);completed.current={key,revision};forcePending.current=false;}}})();
   return()=>controller.abort();
- },[params,pageSize,active,refreshRevision,retryRevision,savedView]);
+ },[params,pageSize,active,refreshRevision,retryRevision,viewTab]);
  function jumpPage(event){event.preventDefault();const page=parseDanbooruPage(pageInput);if(page===null){setPageError('请输入 1–1000 之间的整数页码。');return;}setPageError('');setPageInput(String(page));setParams(previous=>previous.page===page?previous:{...previous,page});}
  const [action,setAction]=useState(null);
  const [history,setHistory]=useState({back:[],forward:[]});
@@ -94,7 +102,7 @@ export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=
    pendingScroll.current=null;
   }
  },[data,loading]);
- function search(patch={},input=query){setSavedView(false);if(/[\p{Script=Han}]/u.test(input)){setError('中文用于本地标签联想，请先在候选中选择英文标签，再点击搜索。');setErrorCode('danbooru_chinese_query');return;}const normalized=normalizeDanbooruSearch(normalizePhrases(input,tagNames));setError('');setErrorCode('');const displayQ=formatDanbooruInput(input,tagNames);const next={...params,q:normalized,displayQ,page:1,...patch};
+ function search(patch={},input=query){setViewTab('search');if(/[\p{Script=Han}]/u.test(input)){setError('中文用于本地标签联想，请先在候选中选择英文标签，再点击搜索。');setErrorCode('danbooru_chinese_query');return;}const normalized=normalizeDanbooruSearch(normalizePhrases(input,tagNames));setError('');setErrorCode('');const displayQ=formatDanbooruInput(input,tagNames);const next={...params,q:normalized,displayQ,page:1,...patch};
   const changed=['q','rating','period','sort'].some(key=>params[key]!==next[key]);
   if(!changed && params.page===1 && error)setRetryRevision(n=>n+1);
   if(changed){
@@ -103,15 +111,40 @@ export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=
   }
   pendingScroll.current=null;
   setQuery(displayQ);setPageSize(measurePageSize()||pageSize);setParams(next);}
- function open(post){setAction(null);setSelected(post);setSelection(initialTagSelection(post));setTagFilter('');setNotice('');}
+ const activeTaggerResult=selected?taggerByPost[selected.id]||null:null;
+ const activeTaggerMode=activeTaggerResult?taggerMode:'original';
+ const predictedBundle=useMemo(()=>activeTaggerResult?filterCandidatesByThreshold(activeTaggerResult.candidates,{generalThreshold:taggerGenTh,characterThreshold:taggerCharTh}):null,[activeTaggerResult,taggerGenTh,taggerCharTh]);
+ const mergedView=useMemo(()=>selected?(predictedBundle?mergeDanbooruWithTagger(selected.tags,predictedBundle.tags,activeTaggerMode):{tags:selected.tags,addedKeys:new Set()}):null,[selected,predictedBundle,activeTaggerMode]);
+ const effectivePost=useMemo(()=>selected?{...selected,tags:mergedView.tags}:null,[selected,mergedView]);
+ function syncTaggerAddedSelection(nextPost,addedKeys,mode){
+  if(mode==='tagger'){
+   setSelection(initialTagSelection(nextPost));
+  }else if(mode==='merged'){
+   setSelection(old=>{const next=new Set(old);for(const key of addedKeys)next.add(key);return next;});
+  }
+ }
+ function open(post){
+  setAction(null);setSelected(post);setTagFilter('');setNotice('');
+  const cached=taggerByPost[post.id];
+  if(cached){
+   setTaggerMode('merged');
+   const pred=filterCandidatesByThreshold(cached.candidates,{generalThreshold:taggerGenTh,characterThreshold:taggerCharTh});
+   const merged=mergeDanbooruWithTagger(post.tags,pred.tags,'merged');
+   setSelection(initialTagSelection({...post,tags:merged.tags}));
+  }else{
+   setTaggerMode('original');
+   setSelection(initialTagSelection(post));
+  }
+ }
  function toggle(group,tag){const key=danbooruTagKey(group,tag);setSelection(old=>{const next=new Set(old);next.has(key)?next.delete(key):next.add(key);return next;});setNotice('');}
- function groupSelection(group,on){setSelection(old=>{const next=new Set(old);for(const tag of selected.tags[group]||[]){const key=danbooruTagKey(group,tag);on?next.add(key):next.delete(key);}return next;});setNotice('');}
- const text=selected?selectedDanbooruTags(selected,selection,novelai):'';
+ function groupSelection(group,on){setSelection(old=>{const next=new Set(old);for(const tag of effectivePost.tags[group]||[]){const key=danbooruTagKey(group,tag);on?next.add(key):next.delete(key);}return next;});setNotice('');}
+ const text=effectivePost?selectedDanbooruTags(effectivePost,selection,novelai):'';
  useEffect(()=>setManualCopy(null),[text,selected]);
  async function copy(value){try{await copyText(value);setNotice('已复制到剪贴板。');}catch{setManualCopy(value);setNotice('剪贴板不可用，已选中待复制文本，请按 Ctrl+C。');requestAnimationFrame(()=>{outputRef.current?.focus();outputRef.current?.select();});}}
  return <div className={`danbooru-workspace${selected?' has-selection':''}`}>
   <div className="danbooru-heading"><div><p className="danbooru-eyebrow">DANBOORU / REFERENCE LIBRARY</p><h3>看图，挑选灵感与标签。</h3></div><a className="button" href={data?.sourceUrl||originalUrl(params,pageSize)} target="_blank" rel="noreferrer"><ExternalLink size={14}/>在原站打开</a></div>
-  <div className="dan-fav-tabs"><button aria-pressed={!savedView} onClick={()=>{setSavedView(false);setSelected(null)}}>搜索图片</button><button aria-pressed={savedView} onClick={()=>{setSavedView(true);setSelected(null)}}><Star size={14}/>已收藏 · {favorites.length}</button></div>
+  <div className="dan-fav-tabs"><button aria-pressed={viewTab==='search'} onClick={()=>{setViewTab('search');setSelected(null)}}>搜索图片</button><button aria-pressed={savedView} onClick={()=>{setViewTab('saved');setSelected(null)}}><Star size={14}/>已收藏 · {favorites.length}</button><button aria-pressed={localTaggerView} onClick={()=>{setViewTab('local');setSelected(null)}}><Sparkles size={14}/>本地图片反推</button></div>
+  {localTaggerView?<LocalImageTagger onCollect={onCollect}/>:<>
   {!savedView&&<><form className="danbooru-filters" onSubmit={e=>{e.preventDefault();search();}}>
    <div className="danbooru-search-row"><nav className="danbooru-search-history" aria-label="搜索历史"><button type="button" aria-label="上一次搜索结果" title="上一次搜索结果" disabled={!history.back.length} onClick={()=>navigateHistory('back')}><ChevronLeft size={16} aria-hidden="true"/></button><button type="button" aria-label="下一次搜索结果" title="下一次搜索结果" disabled={!history.forward.length} onClick={()=>navigateHistory('forward')}><ChevronRight size={16} aria-hidden="true"/></button>  </nav><DanbooruSearch value={query} onChange={setQuery} active={active}/></div>
    <label>排序<select aria-label="Danbooru 排序" value={params.sort} onChange={e=>search({sort:e.target.value})}><option value="latest">最新上传</option><option value="score">热门 · 评分最高</option><option value="favorites">收藏最多</option></select></label>
@@ -148,14 +181,54 @@ export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=
     </div>}
     {referenceStatus?.id===selected.id&&<p className={referenceStatus.error?'field-error':'danbooru-copy-notice'}
       role={referenceStatus.error?'alert':'status'}>{referenceStatus.text}</p>}
-    <div className="danbooru-tag-toolbar"><strong>选择要复制的标签</strong><button onClick={()=>setSelection(new Set(DANBOORU_GROUPS.flatMap(([g])=>(selected.tags[g]||[]).map(t=>danbooruTagKey(g,t)))))}>全选</button><button onClick={()=>setSelection(new Set())}>清空</button></div>
+    <TaggerControls
+     imageSource={danbooruImageUrl(selected.preview||selected.original||selected.thumbnail)}
+     result={activeTaggerResult}
+     mode={activeTaggerMode}
+     onModeChange={nextMode=>{
+      setTaggerMode(nextMode);
+      if(predictedBundle){
+       const nextMerged=mergeDanbooruWithTagger(selected.tags,predictedBundle.tags,nextMode);
+       syncTaggerAddedSelection({...selected,tags:nextMerged.tags},nextMerged.addedKeys,nextMode);
+      }
+     }}
+     generalThreshold={taggerGenTh}
+     characterThreshold={taggerCharTh}
+     onGeneralThresholdChange={val=>{
+      setTaggerGenTh(val);
+      if(activeTaggerResult&&activeTaggerMode!=='original'){
+       const nextPred=filterCandidatesByThreshold(activeTaggerResult.candidates,{generalThreshold:val,characterThreshold:taggerCharTh});
+       const nextMerged=mergeDanbooruWithTagger(selected.tags,nextPred.tags,activeTaggerMode);
+       syncTaggerAddedSelection({...selected,tags:nextMerged.tags},nextMerged.addedKeys,activeTaggerMode);
+      }
+     }}
+     onCharacterThresholdChange={val=>{
+      setTaggerCharTh(val);
+      if(activeTaggerResult&&activeTaggerMode!=='original'){
+       const nextPred=filterCandidatesByThreshold(activeTaggerResult.candidates,{generalThreshold:taggerGenTh,characterThreshold:val});
+       const nextMerged=mergeDanbooruWithTagger(selected.tags,nextPred.tags,activeTaggerMode);
+       syncTaggerAddedSelection({...selected,tags:nextMerged.tags},nextMerged.addedKeys,activeTaggerMode);
+      }
+     }}
+     addedCount={mergedView?.addedKeys?.size||0}
+     onResult={(out,model)=>{
+      const gTh=model?.defaultGeneralThreshold??taggerGenTh;
+      const cTh=model?.defaultCharacterThreshold??taggerCharTh;
+      setTaggerByPost(prev=>({...prev,[selected.id]:out}));
+      setTaggerGenTh(gTh);setTaggerCharTh(cTh);setTaggerMode('merged');
+      const nextPred=filterCandidatesByThreshold(out.candidates,{generalThreshold:gTh,characterThreshold:cTh});
+      const nextMerged=mergeDanbooruWithTagger(selected.tags,nextPred.tags,'merged');
+      syncTaggerAddedSelection({...selected,tags:nextMerged.tags},nextMerged.addedKeys,'merged');
+     }}
+    />
+    <div className="danbooru-tag-toolbar"><strong>选择要复制的标签</strong><button onClick={()=>setSelection(new Set(DANBOORU_GROUPS.flatMap(([g])=>(effectivePost.tags[g]||[]).map(t=>danbooruTagKey(g,t)))))}>全选</button><button onClick={()=>setSelection(new Set())}>清空</button></div>
     <input className="danbooru-tag-filter" aria-label="筛选当前图片标签" placeholder="在本图标签中筛选…" value={tagFilter} onChange={e=>setTagFilter(e.target.value)}/>
-    <div data-danbooru-scroll className="danbooru-tag-groups">{DANBOORU_GROUPS.map(([group,label])=>{const tags=selected.tags[group]||[],visible=tags.filter(t=>t.replace(/_/g,' ').toLowerCase().includes(tagFilter.replace(/_/g,' ').toLowerCase()));if(!tags.length)return null;const count=tags.filter(t=>selection.has(danbooruTagKey(group,t))).length;return <section key={group} className={'danbooru-tag-group group-'+group} aria-label={`${label}标签`}><div><strong>{label} <small>{count}/{tags.length}</small></strong><button onClick={()=>groupSelection(group,count!==tags.length)}>{count===tags.length?'取消整组':'选择整组'}</button></div><div className="danbooru-tag-chips">{visible.map(tag=><Fragment key={tag}><button aria-pressed={selection.has(danbooruTagKey(group,tag))} title={tag} aria-expanded={action?.tag===tag} onClick={()=>setAction(action?.tag===tag?null:{group,tag})}>{tag.replace(/_/g,' ')}</button>{action?.group===group&&action.tag===tag&&<div className="tag-actions" role="group" aria-label="标签操作">
+    <div data-danbooru-scroll className="danbooru-tag-groups">{DANBOORU_GROUPS.map(([group,label])=>{const tags=effectivePost.tags[group]||[],visible=tags.filter(t=>t.replace(/_/g,' ').toLowerCase().includes(tagFilter.replace(/_/g,' ').toLowerCase()));if(!tags.length)return null;const count=tags.filter(t=>selection.has(danbooruTagKey(group,t))).length;return <section key={group} className={'danbooru-tag-group group-'+group} aria-label={`${label}标签`}><div><strong>{label} <small>{count}/{tags.length}</small></strong><button onClick={()=>groupSelection(group,count!==tags.length)}>{count===tags.length?'取消整组':'选择整组'}</button></div><div className="danbooru-tag-chips">{visible.map(tag=>{const key=danbooruTagKey(group,tag),isAdded=mergedView?.addedKeys?.has(key),score=predictedBundle?.scores?.[tag],pct=score!==undefined?`${Math.round(score*100)}%`:'';return <Fragment key={tag}><button aria-pressed={selection.has(key)} title={pct?`${tag} · 反推 ${pct}`:tag} aria-expanded={action?.tag===tag} onClick={()=>setAction(action?.tag===tag?null:{group,tag})}>{isAdded&&activeTaggerMode==='merged'&&<span className="tagger-added-mark" aria-hidden="true">+</span>}{tag.replace(/_/g,' ')}{pct&&activeTaggerMode!=='original'&&<span className="tagger-score-pill" aria-hidden="true">{pct}</span>}</button>{action?.group===group&&action.tag===tag&&<div className="tag-actions" role="group" aria-label="标签操作">
     <strong>{action.tag}</strong>
     <button onClick={()=>{search({},action.tag);setAction(null);setSelected(null);}}>搜索此标签</button>
     <button onClick={()=>{const parts=normalizePhrases(query,tagNames).split(/\s+/).filter(Boolean);if(!parts.includes(action.tag))setQuery(query.trim()?query.trim().replace(/[,，]$/,'')+', '+action.tag:action.tag);setAction(null);setSelected(null);}}>加入搜索框</button>
     <button onClick={()=>{toggle(group,action.tag);setAction(null);}}>{selection.has(danbooruTagKey(group,action.tag))?'取消勾选':'勾选复制'}</button>
-    <button onClick={()=>setAction(null)}>收起</button></div>}</Fragment>)}{!visible.length&&<small>本组无匹配标签</small>}</div></section>;})}</div>
+    <button onClick={()=>setAction(null)}>收起</button></div>}</Fragment>;})}{!visible.length&&<small>本组无匹配标签</small>}</div></section>;})}</div>
     <label className="danbooru-format"><input type="checkbox" checked={novelai} onChange={e=>setNovelai(e.target.checked)}/>NovelAI 格式：下划线转空格，画师加 artist:</label>
     <textarea ref={outputRef} aria-label="待复制标签" readOnly value={manualCopy??text} rows={3}/>
     <div className="danbooru-copy-actions"><button className="primary" disabled={!text} onClick={()=>copy(text)}><Copy size={14}/>复制所选标签</button><button disabled={!text||!onCollect} onClick={()=>onCollect({kind:'favorite',title:`Danbooru #${selected.id}`,category:'其他',text,notes:`来自 Danbooru #${selected.id}；评级 ${selected.rating.toUpperCase()}。标签由原站提供，未验证 NovelAI 效果。`,sourceUrl:selected.pageUrl,cover:'',payload:null})}><Bookmark size={14}/>存为卡片</button><button disabled={!selected.rawTags} onClick={()=>copy(selected.rawTags)}>复制全部原始 Tag</button></div>
@@ -166,6 +239,7 @@ export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=
     </nav>}
    </aside>}
   </div>
+  </>}
   {viewImage&&<DanbooruImageViewer active={active} post={viewImage} onClose={()=>setViewImage(null)}/>}
  </div>;
 }

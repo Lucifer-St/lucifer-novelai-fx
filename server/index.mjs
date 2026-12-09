@@ -19,12 +19,14 @@ import {createConfiguration,mapProviderRequest,normalizeProfile,OFFICIAL} from '
 import {recoverInterruptedUsage} from './interrupted-usage.mjs';
 import {stripImageMetadata} from './image-privacy.mjs';
 import {summarizeUsage} from '../src/lib/opus-usage.mjs';
+import { createReadStream } from "node:fs";
 import { readFile, writeFile, mkdir, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import { unzipSync } from "fflate";
 import {createFeatures} from './features.mjs';
+import {createTaggerStore} from './tagger.mjs';
 import {createLocalStore,FeatureError} from './local-store.mjs';
 import {createGenerationJobs} from './generation-jobs.mjs';
 import {createGatewayTransport,fetchWithConnectionRetry,isRetryablePreSendFailure,GENERATION_TIMEOUT_MS,GATEWAY_CONNECT_TIMEOUT_MS} from './gateway-transport.mjs';
@@ -59,6 +61,7 @@ const MIME = {
   ".svg": "image/svg+xml",
   ".ico": "image/x-icon",
   ".zip": "application/zip",
+  ".wasm": "application/wasm",
   ".sse": "text/plain; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",
   ".bin": "application/octet-stream",
@@ -399,6 +402,8 @@ export function createStudioServer(options = {}) {
       if(!result.images?.length)throw new RequestError(502,'missing_comparison_image','请求结束但未取得图片；已停止后续对照任务。',{billingUnknown:true});
       return result;
     })});
+  let taggerStore;
+  const tagger=()=>taggerStore??=createTaggerStore({dataDir,appRoot:PROJECT,fetchImpl});
   const generationJobs=createGenerationJobs({directory:path.join(dataDir,'generation-jobs'),timeoutMs:options.generationJobTimeoutMs||timeoutMs,isBusy:()=>storageChanging||generationBusy||!!features.comparisons.active,
     authorizeBatch:async()=>{if((await features.anlas.get()).pricingPolicy==='paid')throw new RequestError(400,'opus_unavailable','当前计数规则是付费 / 额度用尽，不能提交 Opus 逐张模式。');},
     run:(payload,job)=>generationLease(()=>callGateway('/v1/images/generations',{
@@ -1447,6 +1452,23 @@ export function createStudioServer(options = {}) {
         try{const image=await features.danbooruImage(url.searchParams.get('url'),controller.signal);if(!res.destroyed){res.writeHead(200,{'Content-Type':image.contentType,'Content-Length':image.bytes.length,'Cache-Control':'private, max-age=120','Content-Security-Policy':"default-src 'none'"});res.end(image.bytes);}}
         catch(e){throw new RequestError(e.status||502,e.code||'danbooru_image_error',e.message);}
         finally{res.off('close',closed);}
+      } else if(/^\/api\/tagger(?:\/|$)/.test(url.pathname)){
+        try{
+          const store=tagger();
+          if(url.pathname==='/api/tagger/models'&&req.method==='GET'){json(res,200,await store.status());}
+          else if(url.pathname==='/api/tagger/download'&&req.method==='POST'){const body=await readJson(req,4096);json(res,202,await store.startDownload(body));}
+          else if(url.pathname==='/api/tagger/cancel'&&req.method==='POST'){json(res,200,await store.cancelDownload());}
+          else if(/^\/api\/tagger\/models\/[a-z0-9-]+$/.test(url.pathname)&&req.method==='DELETE'){json(res,200,await store.removeModel(url.pathname.split('/')[4]));}
+          else if(/^\/api\/tagger\/files\/[a-z0-9-]+\/[^/]+$/.test(url.pathname)&&req.method==='GET'){
+            const [,,,,id,filename]=url.pathname.split('/');
+            const file=await store.openModelFile(id,decodeURIComponent(filename));
+            res.writeHead(200,{'Content-Type':file.contentType,'Content-Length':file.size,'Cache-Control':'private, max-age=31536000, immutable','Content-Security-Policy':"default-src 'none'"});
+            const stream=createReadStream(file.filePath);
+            stream.on('error',()=>{if(!res.destroyed)res.destroy();});
+            res.once('close',()=>stream.destroy());
+            stream.pipe(res);
+          }else throw new RequestError(404,'tagger_not_found','反推接口不存在。');
+        }catch(e){throw new RequestError(e.status||400,e.code||'tagger_error',e.message);}
       } else if (/^\/api\/(?:library|comparisons|anlas|artists|danbooru)(?:\/|$)/.test(url.pathname)) {
         const body=['POST','PUT'].includes(req.method)?await readJson(req,128*1024*1024):undefined;
         if(url.pathname==='/api/comparisons'&&req.method==='POST'&&(generationBusy||generationJobs.active))throw new RequestError(409,'generation_busy','当前图片生成尚未完成。');
@@ -1621,7 +1643,7 @@ export function createStudioServer(options = {}) {
           "Content-Length": bytes.length,
           "Cache-Control": "no-cache",
           "Content-Security-Policy":
-            "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-src 'self' https://novelai.quicktagcloud.com; object-src 'none'; frame-ancestors 'none'; base-uri 'self'",
+            "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; font-src 'self'; frame-src 'self' https://novelai.quicktagcloud.com; object-src 'none'; frame-ancestors 'none'; base-uri 'self'",
         });
         res.end(req.method === "HEAD" ? undefined : bytes);
       } else

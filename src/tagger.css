@@ -1,0 +1,39 @@
+.tagger-collapsed-row{margin:8px 0 4px}
+.tagger-open-btn{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:5px 10px;border-radius:6px;border:1px solid color-mix(in srgb,var(--fx-accent,#3989ed) 42%,transparent);background:color-mix(in srgb,var(--fx-accent,#3989ed) 8%,transparent);color:var(--fx-accent,inherit);cursor:pointer}
+.tagger-open-btn:hover{background:color-mix(in srgb,var(--fx-accent,#3989ed) 16%,transparent)}
+.tagger-box{margin:10px 0;padding:10px 11px;border-radius:8px;border:1px solid color-mix(in srgb,var(--fx-accent,#3989ed) 28%,transparent);background:color-mix(in srgb,var(--fx-accent,#3989ed) 5%,transparent)}
+.tagger-box-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:12px}
+.tagger-box-header strong{display:inline-flex;align-items:center;gap:5px;color:var(--fx-accent,inherit)}
+.tagger-header-actions{display:inline-flex;align-items:center;gap:5px}
+.tagger-header-actions button{font-size:10px;padding:3px 7px;min-height:24px}
+.tagger-hint{margin:0 0 8px;font-size:10.5px;line-height:1.5;opacity:.72}
+.tagger-model-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.tagger-model-row select{flex:1 1 170px;min-width:0;height:32px;font-size:11px}
+.tagger-model-row button{display:inline-flex;align-items:center;gap:4px;height:32px;font-size:11px;padding:0 10px;white-space:nowrap}
+.tagger-model-desc{display:block;margin-top:5px;font-size:10.5px;opacity:.72;line-height:1.45}
+.tagger-progress{margin-top:8px}
+.tagger-progress-bar{height:6px;border-radius:999px;background:color-mix(in srgb,currentColor 12%,transparent);overflow:hidden;margin-bottom:4px}
+.tagger-progress-bar span{display:block;height:100%;background:var(--fx-accent,#3989ed);transition:width .25s ease}
+.tagger-progress small{font-size:10.5px;opacity:.8}
+.tagger-status{margin:7px 0 0;font-size:11px;color:var(--fx-accent,#3989ed)}
+.tagger-error{margin:7px 0 0;font-size:11px;color:#c75460}
+.tagger-result-bar{margin-top:9px;padding-top:8px;border-top:1px dashed color-mix(in srgb,currentColor 16%,transparent);display:grid;gap:7px}
+.tagger-meta-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:10.5px}
+.tagger-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--fx-accent,#3989ed) 14%,transparent);color:var(--fx-accent,inherit)}
+.tagger-added-badge{padding:2px 7px;border-radius:999px;background:color-mix(in srgb,#2f9488 18%,transparent);color:#2f9488;font-weight:500}
+.tagger-mode-tabs{display:inline-flex;flex-wrap:wrap;gap:5px}
+.tagger-mode-tabs button{font-size:10.5px;padding:3px 8px;min-height:25px;border-radius:5px}
+.tagger-mode-tabs button[aria-pressed=true]{background:color-mix(in srgb,var(--fx-accent,#3989ed) 16%,transparent)!important;border-color:color-mix(in srgb,var(--fx-accent,#3989ed) 58%,transparent)!important;color:var(--fx-accent,inherit)!important}
+.tagger-sliders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:10.5px}
+.tagger-sliders label{display:grid;gap:3px}
+.tagger-sliders input[type=range]{width:100%;margin:0}
+.tagger-score-pill{font-size:9.5px;opacity:.68;margin-left:3px}
+.tagger-added-mark{font-size:10px;color:#2f9488;font-weight:700;margin-right:2px}
+.local-tagger-layout{display:grid;grid-template-columns:minmax(260px,.95fr) minmax(320px,1.05fr);gap:18px;align-items:start}
+.local-tagger-dropzone{border:1px dashed color-mix(in srgb,currentColor 24%,transparent);border-radius:10px;padding:12px;min-height:280px;display:grid;place-items:center;background:color-mix(in srgb,currentColor 2%,transparent)}
+.local-tagger-empty{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:32px 16px;border:0!important;background:transparent!important;color:inherit;cursor:pointer;font-size:13px}
+.local-tagger-empty small{font-size:11px;opacity:.68}
+.local-tagger-preview{display:grid;gap:10px;justify-items:center;width:100%}
+.local-tagger-preview img{max-width:100%;max-height:52dvh;object-fit:contain;border-radius:6px}
+.local-tagger-panel{min-width:0;border:1px solid color-mix(in srgb,currentColor 16%,transparent);border-radius:10px;padding:14px}
+@media(max-width:900px){.local-tagger-layout{grid-template-columns:minmax(0,1fr)}.tagger-sliders{grid-template-columns:minmax(0,1fr)}}
