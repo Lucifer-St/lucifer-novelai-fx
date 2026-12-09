@@ -58,7 +58,7 @@ test('detail groups, NovelAI formatting, copying raw tags and card collection re
 });
 test('original loads only on zoom; viewer pans, zooms, fits, supports native dragging and closes only itself',async({page})=>{
  const c=await setup(page);await open(page);await page.getByRole('button',{name:'查看图片 #100',exact:true}).click();expect(c.requests.some(x=>decodeURIComponent(x).includes('/original/'))).toBe(false);await page.getByLabel('放大查看图片 #100').click();const viewer=page.getByRole('dialog',{name:'原图查看 #100'});await expect(viewer.getByText('原图 · 1280 × 1920',{exact:true})).toBeVisible();expect(c.requests.some(x=>new URL(x).searchParams.get('url')===post.original)).toBe(true);
- await viewer.getByRole('button',{name:'100%',exact:true}).click();await expect(page.getByLabel('图片缩放比例')).toHaveText('100%');await page.getByLabel('放大图片',{exact:true}).click();await expect(page.getByLabel('图片缩放比例')).toHaveText('125%');const stage=page.getByLabel('可缩放图片画布'),box=await stage.boundingBox();await page.mouse.move(box.x+box.width*.5,box.y+box.height*.5);await page.mouse.wheel(0,-100);await expect(page.getByLabel('图片缩放比例')).toHaveText('140%');
+ await viewer.getByRole('button',{name:'100%',exact:true}).click();await expect(viewer.getByLabel('图片缩放比例')).toHaveText('100%');await viewer.getByLabel('放大图片',{exact:true}).click();await expect(viewer.getByLabel('图片缩放比例')).toHaveText('125%');const stage=viewer.getByLabel('可缩放图片画布'),box=await stage.boundingBox();await page.mouse.move(box.x+box.width*.5,box.y+box.height*.5);await page.mouse.wheel(0,-100);await expect(viewer.getByLabel('图片缩放比例')).toHaveText('140%');
  const img=viewer.getByRole('img',{name:'Danbooru 原图 #100',exact:true});const before=await img.evaluate(e=>e.style.transform);await page.mouse.down();await page.mouse.move(box.x+box.width*.5+70,box.y+box.height*.5+50);await page.mouse.up();expect(await img.evaluate(e=>e.style.transform)).not.toBe(before);await viewer.getByRole('button',{name:'拖出图片',exact:true}).click();await expect(img).toHaveAttribute('draggable','true');const transferred=await img.evaluate(el=>{const dt=new DataTransfer();el.dispatchEvent(new DragEvent('dragstart',{bubbles:true,dataTransfer:dt}));return [...dt.files].map(f=>({name:f.name,type:f.type,size:f.size}));});expect(transferred).toHaveLength(1);expect(transferred[0].size).toBeGreaterThan(0);await viewer.getByRole('button',{name:'适应画面',exact:true}).click();await page.screenshot({path:evidence+'/viewer-desktop.png'});
  await page.keyboard.press('Escape');await expect(viewer).toHaveCount(0);await expect(page.getByRole('dialog',{name:'D站图库',exact:true})).toBeVisible();expect(c.calls.some(x=>x.method==='POST')).toBe(false);expect(c.errors).toEqual([]);
 });
@@ -146,4 +146,35 @@ test('page jump preserves selected details; an explicit return cannot be undone 
  await page.getByLabel('跳转页码').fill('8');await page.getByRole('button',{name:'跳转',exact:true}).click();await expect(page.getByRole('button',{name:'查看图片 #800',exact:true})).toBeVisible();await expect(page.getByRole('complementary',{name:'图片详情'})).toContainText('#100');
  await page.getByRole('button',{name:'查看图片 #800',exact:true}).click();await expect(page.getByRole('complementary',{name:'图片详情'})).toContainText('#800');
  let held;await page.route('**/api/danbooru/posts?**',r=>{held=r;});await page.getByRole('button',{name:'下一页',exact:true}).click();await expect.poll(()=>!!held).toBe(true);await expect(page.getByRole('complementary',{name:'图片详情'})).toContainText('#800');await page.getByLabel('返回图库列表').click();await held.fulfill({json:{posts:[{...post,id:900}],page:9,hasMore:true}});await expect(page.getByRole('button',{name:'查看图片 #900',exact:true})).toBeVisible();await expect(page.getByRole('complementary',{name:'图片详情'})).toHaveCount(0);expect(c.errors).toEqual([]);
+});
+
+test('switching tag group layout keeps subgroup preferences across images and reloads',async({page})=>{
+ const c=await setup(page);
+ const detail=page.getByLabel('图片详情',{exact:true});
+ const output=detail.getByLabel('待复制标签');
+ const choose=async id=>{
+  const back=detail.getByLabel('返回图库列表');
+  if(await back.isVisible())await back.click();
+  await page.getByRole('button',{name:`查看图片 #${id}`,exact:true}).click();
+  await expect(detail).toBeVisible();
+ };
+ await open(page);
+ await choose(100);
+ await detail.getByRole('button',{name:/^场景氛围/}).click();
+ await expect(output).not.toHaveValue(/blue sky/);
+ await detail.getByRole('button',{name:'智能分类：开'}).click();
+ await expect(output).not.toHaveValue(/blue sky/);
+ await choose(101);
+ await expect(output).not.toHaveValue(/blue sky/);
+ await page.reload({waitUntil:'domcontentloaded'});
+ await open(page);
+ await choose(101);
+ await expect(detail.getByRole('button',{name:'智能分类：关'})).toBeVisible();
+ await expect(output).not.toHaveValue(/blue sky/);
+ await detail.getByRole('button',{name:'blue sky',exact:true}).click();
+ await detail.getByRole('button',{name:'勾选复制',exact:true}).click();
+ await detail.getByRole('button',{name:'智能分类：关'}).click();
+ await choose(100);
+ await expect(output).toHaveValue(/blue sky/);
+ await expect(c.errors).toEqual([]);
 });
