@@ -21,3 +21,9 @@
 .pending-image:has(>.generation-progress-detail) .loading-layout-portrait .loading-character-art{max-height:clamp(180px,calc(100cqh - 240px),520px)}
 .loading-card-compact:is(.loading-layout-scene,.loading-layout-portrait) .loading-character-art{mask-image:none}
 @media(max-width:900px){.pending-image .loading-layout-scene .loading-character-art{max-height:260px}.pending-image .loading-layout-portrait .loading-character-art{max-height:clamp(210px,calc(100cqh - 185px),390px)}}
+.workbench-skin-groups{display:flex;flex-direction:column;gap:14px}
+.workbench-skin-group-title{margin:0 0 8px;font-size:11.5px;font-weight:600;color:var(--fx-muted,#6e829e);letter-spacing:.3px}
+.workbench-skin-badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.skin-badge{font-style:normal;font-size:9.5px;line-height:1.2;padding:2px 6px;border-radius:999px;border:1px solid var(--fx-line,#d8e3f2);background:var(--fx-tint,#f3f7fe);color:var(--fx-muted,#647b99)}
+.skin-badge.is-dark{background:color-mix(in srgb,#2b3348 85%,var(--fx-panel,#fff));color:#d8e3f5;border-color:#44506d}
+.skin-badge.is-char{background:color-mix(in srgb,var(--fx-accent,#287ff1) 13%,var(--fx-panel,#fff));color:var(--fx-accent,#2570d8);border-color:color-mix(in srgb,var(--fx-accent,#287ff1) 34%,var(--fx-line,#d8e3f2))}

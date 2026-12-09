@@ -1,0 +1,19 @@
+.result-recipe-anchor{position:relative;display:inline-flex}
+.result-recipe-toggle.is-open{background:var(--fx-tint,#eef5ff);border-color:color-mix(in srgb,var(--fx-accent,#287ff1) 50%,var(--fx-line,#dce6f3));color:var(--fx-accent,#1d6ee0)}
+.result-recipe-popover{position:absolute;bottom:calc(100% + 8px);left:0;z-index:45;width:min(460px,calc(100vw - 36px));max-height:min(62dvh,460px);overflow:auto;padding:12px 14px;border:1px solid var(--fx-line,#d6e2f2);border-radius:11px;background:var(--fx-panel,#fff);color:var(--fx-text,#2f4767);box-shadow:0 16px 42px rgba(14,28,50,.22);display:flex;flex-direction:column;gap:10px}
+.result-recipe-popover>header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--fx-line,#e5edf7)}
+.result-recipe-popover>header>strong{font-size:13px}
+.result-recipe-popover>header>button{min-height:24px;min-width:24px;padding:2px;border:0;background:transparent;color:var(--fx-muted,#7a90ad)}
+.result-recipe-chips{display:flex;flex-wrap:wrap;gap:6px}
+.result-recipe-chips>span{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:3px 7px;border-radius:6px;background:var(--fx-field,var(--fx-canvas,#f3f7fe));border:1px solid var(--fx-line,#dfe9f6);color:var(--fx-text,#354f72);font-variant-numeric:tabular-nums}
+.result-recipe-chips>span>b{font-weight:500;color:var(--fx-muted,#748aa8);font-size:10px}
+.result-recipe-chips code{font-size:11px;user-select:all}
+.result-recipe-actions{display:flex;flex-wrap:wrap;gap:6px}
+.result-recipe-actions>button{font-size:11.5px;min-height:28px;padding:4px 9px}
+.result-recipe-prompts{display:flex;flex-direction:column;gap:8px}
+.result-recipe-prompts>div>small{font-size:10.5px;color:var(--fx-muted,#7389a6);margin-bottom:3px}
+.result-recipe-prompts>div>p{margin:0;padding:7px 9px;border-radius:7px;border:1px solid var(--fx-line,#e3ecf7);background:var(--fx-field,#f7faff);color:var(--fx-text,#2e4665);font-size:11.5px;line-height:1.55;max-height:120px;overflow:auto;white-space:pre-wrap;word-break:break-word;user-select:text}
+.result-recipe-prompts>div>p+p{margin-top:4px}
+@media(max-width:900px){
+  .result-recipe-popover{left:auto;right:0;width:min(360px,calc(100vw - 24px))}
+}

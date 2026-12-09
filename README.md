@@ -2,7 +2,7 @@
 
 **面向 NovelAI Diffusion V5 Full / Curated 与 V4.5 Full / Curated 的 Windows / Android 中文创作工作台。** 本项目为个人维护的非官方前端，与 NovelAI 官方无隶属关系；仅在你明确点击生成时，才会向自行配置的官方接口或兼容网关提交生图请求。
 
-[下载最新版](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) · [直接下载 v1.21.0 Windows x64](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.21.0/Lucifer-NovelAI-FX-Share-1.21.0-Windows-x64.zip) · [核对 SHA-256](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.21.0/SHA256SUMS-1.21.0.txt) · [完整更新日志](./docs/CHANGELOG.md) · [报告 Bug](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=bug_report.yml) · [提出改进](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=feature_request.yml)
+[下载最新版](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) · [直接下载 v1.22.0 Windows x64](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.22.0/Lucifer-NovelAI-FX-Share-1.22.0-Windows-x64.zip) · [核对 SHA-256](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.22.0/SHA256SUMS-1.22.0.txt) · [完整更新日志](./docs/CHANGELOG.md) · [报告 Bug](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=bug_report.yml) · [提出改进](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=feature_request.yml)
 
 > **Android 客户端（独立发布）：** [下载 Android 1.13.0 APK](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/android-v1.13.0/Lucifer-NovelAI-FX-Share-1.13.0-Android.apk) · [校验值](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/android-v1.13.0/SHA256SUMS-Android-1.13.0.txt) · [安装说明](./docs/ANDROID-SOURCE.md) · [Android 更新记录](./docs/ANDROID-UPGRADE.md)。沿用原签名，可直接覆盖 1.1.1（切勿先卸载）；Windows 与 Android 两个平台分别发布。
 
@@ -70,21 +70,20 @@ FX 使用你自己的 NovelAI 账号或兼容网关额度，把长提示词、�
 
 </details>
 
-## 最新更新（v1.21.0 · 2026-12-09）
+## 最新更新（v1.22.0 · 2026-12-09）
 
-- **修图工坊 v2 与专业调色（Camera Raw 风格）**：新增本地修图弹窗，提供实时 RGB 直方图、9 套一键风格滤镜、分组调色（含白/黑色阶、自然饱和度、去朦胧）与可折叠专业套件（RGB 色调曲线、8 色 HSL 混色器、高光/阴影分离色调），连同裁剪旋转、可擦除马赛克、矢量标注与文字层；滚轮光标缩放、中键拖动，支持分屏拖动对比与按住对比原图。
-- **参数点选微调与数值直输**：所有修图参数平时保持静默清爽，点选当前参数行后自动展开「◀ 步进 / ↺ 一键还原 / ▶ 步进」微调钮，点击数字即可直接输入精确数值。
-- **局部重绘工作台升级**：局部重绘整合进修图工坊，支持直接在工坊内改写重绘正负 Prompt、调用本地卡片抽屉、应用修手/修脚/修脸等一键预设与蒙版扩张/羽化，主画布改用紧凑蒙版预览卡。
-- **画质增强内置化**：将「增强」迁入修图工坊独立标签页，提供多档强度预设、1×–2× 64 像素对齐尺寸与 Opus 免费面积提示，仍需主动触发，绝不自动计费。
-- **脱敏导出与不覆盖另存**：默认剥离 PNG 隐写与隐藏参数，新增不覆盖原图的另存接口直接写入当前保存目录；完整适配 11 套皮肤与 390px 窄屏。
+- **V4.5 / V5 精准参考统一与跨模型保留**：V4.5 与 V5 共用右侧顶部「精准参考」卡片系统，上传一次自动准备双模型预处理副本，在 V4.5 / V5 间切模型保留参考图与启用状态；V4.5 独有 Vibe Transfer 收纳于下方折叠卡并保持互斥。
+- **暗色皮肤穿帮修复与顶栏减负**：消除 Lemmtear / ExS-TiA Magica 暗色下卡片架与标签联想发白，校准 ExS-TiA Magica 紫夜色系，修复精准参考 5 列按钮错位；将低频工具与「快捷键速查」收进顶栏右侧「更多」菜单，11 套皮肤新增分组与浅暗/角色装饰标签。
+- **画布配方速览、提示词整理与 Opus 1MP 比例速算**：主画布新增「配方速览 + 一键锁 Seed」；提示词栏新增本机 Token 估算与一键整理（清理逗号 / 去重 / SD 转 NAI / 括号转数值，全支持 `Ctrl+Z`）；尺寸区新增 Opus 1MP 比例速算胶囊。
+- **多角色效率与全局快捷键**：角色支持自定义备注名、上下排序与一键复制；新增 `Ctrl/⌘+S` 保存当前结果、`Alt+←/→` 翻历史与 `?` 打开快捷键速查。
 
-> 历史版本 `v1.3.0 – v1.20.1` 的全部更新说明已迁至 **[完整更新日志（docs/CHANGELOG.md）](./docs/CHANGELOG.md)**，也可在 [GitHub Releases](https://github.com/Lucifer-St/lucifer-novelai-fx/releases) 查阅各版本校验值与下载包。
+> 历史版本 `v1.3.0 – v1.21.0` 的全部更新说明（含 v1.21.0 修图工坊 v2 与 Camera Raw 调色套件）已归档至 **[完整更新日志（docs/CHANGELOG.md）](./docs/CHANGELOG.md)**，也可在 [GitHub Releases](https://github.com/Lucifer-St/lucifer-novelai-fx/releases) 查阅各版本校验值与下载包。
 
 ## Windows 安装与启动
 
 支持 **Windows 10 / 11 x64**（便携包内置 Node.js，无需另装运行环境）：
 
-1. 在 [Releases](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) 下载 `Lucifer-NovelAI-FX-Share-1.21.0-Windows-x64.zip` 与 `SHA256SUMS-1.21.0.txt` 并核对哈希。
+1. 在 [Releases](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) 下载 `Lucifer-NovelAI-FX-Share-1.22.0-Windows-x64.zip` 与 `SHA256SUMS-1.22.0.txt` 并核对哈希。
 2. 完整解压到普通可写目录（切勿在 ZIP 预览窗内直接运行），双击 **`启动 Lucifer FX.exe`**。
 3. 首次进入后填写自己的 NovelAI 官方 Token 或兼容网关地址，先点击只读连接检查，再从单张普通尺寸开始；需要完整角色/对照/高级控制时点击「展开完整功能」。
 

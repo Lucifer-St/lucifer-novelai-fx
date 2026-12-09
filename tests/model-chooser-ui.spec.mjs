@@ -42,15 +42,15 @@ for(const {id:skin} of WORKBENCH_SKINS){
    await page.setViewportSize({width,height:width===1024?720:width===390?844:1000});
    if(width===390)await page.getByRole('button',{name:'提示词',exact:true}).click();
    await expect(model).toBeVisible();
-   await expect(model.locator('option')).toHaveCount(3);
-   expect(await model.locator('option').evaluateAll(options=>options.map(option=>option.value))).toEqual(MODEL_IDS);
+   await expect(model.locator('option')).toHaveCount(MODEL_IDS.length);
+   expect(new Set(await model.locator('option').evaluateAll(options=>options.map(option=>option.value)))).toEqual(new Set(MODEL_IDS));
    await model.click();
    await model.press('Escape');
    await model.selectOption(full);
    await expect(model).toHaveValue(full);
    await expect(page.getByLabel('正面提示词',{exact:true})).toHaveValue(prompt);
    if(width===390)await page.locator('.mobile-tabs').getByRole('button',{name:'参数',exact:true}).click();
-   await expect(page.getByRole('group',{name:'V4.5 设置栏目'}).getByRole('button',{name:'参考图',exact:true})).toBeVisible();
+   await expect(page.locator('.v5-precise.reference-panel')).toBeVisible();
    if(width===390)await page.locator('.mobile-tabs').getByRole('button',{name:'提示词',exact:true}).click();
    await model.scrollIntoViewIfNeeded();
    const bounds=await model.boundingBox();
@@ -62,7 +62,7 @@ for(const {id:skin} of WORKBENCH_SKINS){
    await model.selectOption(v5);
    await expect(model).toHaveValue(v5);
    if(width===390)await page.locator('.mobile-tabs').getByRole('button',{name:'参数',exact:true}).click();
-   await expect(page.getByRole('group',{name:'V4.5 设置栏目'})).toHaveCount(0);
+   await expect(page.locator('.v5-precise.reference-panel')).toHaveCount(0);
    if(width===390)await page.locator('.mobile-tabs').getByRole('button',{name:'提示词',exact:true}).click();
    await expect(page.getByLabel('正面提示词',{exact:true})).toHaveValue(prompt);
   }
@@ -74,7 +74,7 @@ for(const {id:skin} of WORKBENCH_SKINS){
   await expect(model).toHaveValue(full);
   await expect(page.getByLabel('正面提示词',{exact:true})).toHaveValue(prompt);
   await page.locator('.mobile-tabs').getByRole('button',{name:'参数',exact:true}).click();
-  await expect(page.getByRole('group',{name:'V4.5 设置栏目'}).getByRole('button',{name:'参考图',exact:true})).toBeVisible();
+  await expect(page.locator('.v5-precise.reference-panel')).toBeVisible();
   await page.locator('.mobile-tabs').getByRole('button',{name:'提示词',exact:true}).click();
   expect(ctx.errors).toEqual([]);
   expect(ctx.writes).toEqual([]);

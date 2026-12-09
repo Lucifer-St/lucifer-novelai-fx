@@ -3,10 +3,11 @@ import {isV45,modelSpec,isMediumEffort,requestModel,snapCharacterCoordinate} fro
 import {characterField,promptElementId} from '../lib/prompt-targets.mjs';
 import TagSuggestionSlot from './TagSuggestionSlot';
 import PromptCardStrip from './PromptCardStrip';
-import { useState } from "react";
-import { Plus, Trash2, GripVertical, Move, ChevronDown, ChevronRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Plus, Trash2, Move, ChevronDown, ChevronRight, ArrowUp, ArrowDown, Copy, Sparkles } from "lucide-react";
 import { Toggle, NumberField } from "./Fields";
 import {applyNegativePreset,negativePresets,qualityPresets,splitNegativePreset} from '../lib/official-presets.mjs';
+import {bracketsToNumericWeights,cleanPromptText,convertSdToNovelAI,dedupePromptTags,estimatePromptTokens} from '../lib/prompt-tools.mjs';
 import WeightedPromptInput from "./WeightedPromptInput";
 import "../prompt-layout.css";
 export default function PromptPanel({ state: s, update, tab, setTab,cardSelection,savingCard,onSaveCard,onRemoveCard,onCardLibrary,onEditCard,onPickCard,libraryRevision,onReplacePromptRange,suggestionMode,onPosition,appearanceKey="classic", active=true, layout={mode:"classic",characters:{}}, onToggleMain, onToggleCharacter, onToggleField }) {
@@ -16,16 +17,50 @@ export default function PromptPanel({ state: s, update, tab, setTab,cardSelectio
   const roleMode=id=>medium?'prompt':(characterModes[id]||'prompt');
   const [characterModes,setCharacterModes]=useState({});
   const [composingField,setComposingField]=useState(null);
-  function clearPrompt(field){
+  const [toolsField,setToolsField]=useState(null);
+  const toolsHost=useRef(null);
+  useEffect(()=>{
+    if(!toolsField)return;
+    const onPointer=event=>{if(toolsHost.current&&!toolsHost.current.contains(event.target))setToolsField(null);};
+    const onKey=event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();setToolsField(null);}};
+    document.addEventListener('pointerdown',onPointer,true);
+    document.addEventListener('keydown',onKey,true);
+    return()=>{document.removeEventListener('pointerdown',onPointer,true);document.removeEventListener('keydown',onKey,true);};
+  },[toolsField]);
+  function replaceFieldText(field,nextText){
     const input=document.getElementById(promptElementId(field));
-    if(!input||input.disabled||input.readOnly||!input.value||composingField===field)return;
+    if(!input||input.disabled||input.readOnly||composingField===field)return;
     const before=input.value;
-    onReplacePromptRange?.(field,{before,start:0,end:before.length,inserted:''});
+    if(nextText===before)return;
+    onReplacePromptRange?.(field,{before,start:0,end:before.length,inserted:nextText});
     input.focus({preventScroll:true});input.setSelectionRange(0,before.length);
     // Keep this as one native edit, including the existing card-range undo path.
-    if(!document.execCommand('insertText',false,'')){input.setRangeText('',0,before.length,'start');update(field,'','deleteContentBackward');}
+    if(!document.execCommand('insertText',false,nextText)){input.setRangeText(nextText,0,before.length,'end');update(field,nextText,nextText?'insertText':'deleteContentBackward');}
   }
-  const fieldActions=(field,label,text)=><><small>{text.length} 字符</small><button type="button" className="prompt-clear" aria-label={`清空${label}`} title={`清空${label}（Ctrl/⌘+Z 可撤销）`} disabled={!text||composingField===field} onMouseDown={e=>e.preventDefault()} onClick={()=>clearPrompt(field)}><Trash2 size={14}/></button></>;
+  function clearPrompt(field){
+    const input=document.getElementById(promptElementId(field));
+    if(!input||!input.value)return;
+    replaceFieldText(field,'');
+  }
+  const fieldActions=(field,label,text)=>{
+    const tok=estimatePromptTokens(text);
+    const open=toolsField===field;
+    return <>
+      <small className={`prompt-metrics${tok.level!=='ok'?' token-'+tok.level:''}`} title={`约 ${tok.tokens} / ${tok.budget} token（本机估算，仅供防截断参考）`}>
+        {text.length}字·~{tok.tokens}t
+      </small>
+      <div className="prompt-tools-anchor" ref={open?toolsHost:null}>
+        <button type="button" className={`prompt-tools-button${open?' is-open':''}`} aria-label={`整理${label}`} aria-haspopup="menu" aria-expanded={open} title={`整理${label}（清理逗号、去重、转换权重；可撤销）`} disabled={!text||composingField===field} onMouseDown={e=>e.preventDefault()} onClick={()=>setToolsField(v=>v===field?null:field)}><Sparkles size={13}/></button>
+        {open&&<div className="prompt-tools-menu" role="menu" aria-label={`${label}整理工具`}>
+          <button type="button" role="menuitem" onMouseDown={e=>e.preventDefault()} onClick={()=>{setToolsField(null);replaceFieldText(field,cleanPromptText(text));}}>清理逗号与空格</button>
+          <button type="button" role="menuitem" onMouseDown={e=>e.preventDefault()} onClick={()=>{setToolsField(null);replaceFieldText(field,dedupePromptTags(text));}}>去除重复标签</button>
+          <button type="button" role="menuitem" onMouseDown={e=>e.preventDefault()} onClick={()=>{setToolsField(null);replaceFieldText(field,convertSdToNovelAI(text));}}>SD 权重转 NovelAI</button>
+          <button type="button" role="menuitem" onMouseDown={e=>e.preventDefault()} onClick={()=>{setToolsField(null);replaceFieldText(field,bracketsToNumericWeights(text));}}>{'{} / [] 转数值::权重'}</button>
+        </div>}
+      </div>
+      <button type="button" className="prompt-clear" aria-label={`清空${label}`} title={`清空${label}（Ctrl/⌘+Z 可撤销）`} disabled={!text||composingField===field} onMouseDown={e=>e.preventDefault()} onClick={()=>clearPrompt(field)}><Trash2 size={14}/></button>
+    </>;
+  };
   const merged=layout.mode==='merged',mainOpen=!merged||!layout.mainCollapsed;
   const negativePreset=splitNegativePreset(s.negative,s.model).preset;
   const cardStrip = (owner, field, key, label) => <PromptCardStrip key={field} cards={validCards(owner[key+'Cards'],owner[key])} field={field} label={label} selection={cardSelection} saving={savingCard} onSave={onSaveCard} onRemove={onRemoveCard} onLibrary={onCardLibrary} onEdit={onEditCard} onPick={onPickCard} libraryRevision={libraryRevision} active={active&&(!merged?tab==='characters':!layout.characters?.[owner.id])&&!(merged&&layout.fields?.[field])&&(merged||roleMode(owner.id)===key)}/>;
@@ -48,6 +83,27 @@ export default function PromptPanel({ state: s, update, tab, setTab,cardSelectio
       "characters",
       s.characters.map((c) => (c.id === id ? { ...c, [k]: v } : c)),
     );
+  const moveChar = (index, delta) => {
+    const nextIndex = index + delta;
+    if (nextIndex < 0 || nextIndex >= s.characters.length) return;
+    const copy = [...s.characters];
+    const [moved] = copy.splice(index, 1);
+    copy.splice(nextIndex, 0, moved);
+    update("characters", copy);
+  };
+  const duplicateChar = (c, index) => {
+    const max = modelSpec(requestModel(s)).webCapabilities.maxCharacters;
+    if (s.characters.length >= max) return;
+    const copy = [...s.characters];
+    copy.splice(index + 1, 0, {
+      ...c,
+      id: crypto.randomUUID(),
+      name: c.name ? `${c.name} 副本` : "",
+      promptCards: undefined,
+      negativeCards: undefined,
+    });
+    update("characters", copy);
+  };
   return (
     <>
       <div className="tabs" role="tablist" aria-label="提示内容" hidden={merged}>
@@ -187,20 +243,36 @@ export default function PromptPanel({ state: s, update, tab, setTab,cardSelectio
           {s.coords&&<button className="wide character-position-entry" onClick={()=>onPosition(s.characters[0]?.id)}><Move size={15}/>在画布中定位</button>}
           {s.characters.map((c, i) => (
             <section className="character" key={c.id}>
-              <div className="section-label">
-                <strong hidden={merged}><GripVertical size={14} /> 角色 {i + 1}</strong>
+              <div className="section-label character-head-row">
                 <button type="button" className="character-fold-button" hidden={!merged} aria-expanded={!layout.characters?.[c.id]} aria-controls={`character-body-${c.id}`} onClick={()=>onToggleCharacter?.(c.id)}>{layout.characters?.[c.id]?<ChevronRight size={15}/>:<ChevronDown size={15}/>}角色 {i+1}</button>
-                <button
-                  title={`移除角色 ${i + 1}`}
-                  onClick={() =>
-                    update(
-                      "characters",
-                      s.characters.filter((x) => x.id !== c.id),
-                    )
-                  }
-                >
-                  <Trash2 size={14} />
-                </button>
+                <strong hidden={merged} className="character-index-badge">角色 {i + 1}</strong>
+                <input
+                  type="text"
+                  className="character-alias-input"
+                  aria-label={`角色 ${i + 1} 备注名`}
+                  placeholder="备注名（仅本地显示）"
+                  maxLength={28}
+                  value={c.name || ""}
+                  onChange={(e) => charUpdate(c.id, "name", e.target.value)}
+                />
+                <div className="character-head-actions">
+                  <button type="button" title={`上移角色 ${i + 1}`} aria-label={`上移角色 ${i + 1}`} disabled={i === 0} onClick={() => moveChar(i, -1)}><ArrowUp size={13} /></button>
+                  <button type="button" title={`下移角色 ${i + 1}`} aria-label={`下移角色 ${i + 1}`} disabled={i === s.characters.length - 1} onClick={() => moveChar(i, 1)}><ArrowDown size={13} /></button>
+                  <button type="button" title={`复制角色 ${i + 1}`} aria-label={`复制角色 ${i + 1}`} disabled={s.characters.length >= modelSpec(requestModel(s)).webCapabilities.maxCharacters} onClick={() => duplicateChar(c, i)}><Copy size={13} /></button>
+                  <button
+                    type="button"
+                    title={`移除角色 ${i + 1}`}
+                    aria-label={`移除角色 ${i + 1}`}
+                    onClick={() =>
+                      update(
+                        "characters",
+                        s.characters.filter((x) => x.id !== c.id),
+                      )
+                    }
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
               </div>
               <Toggle
                 label={`启用角色 ${i + 1}`}

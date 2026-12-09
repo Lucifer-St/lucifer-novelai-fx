@@ -1,3 +1,6 @@
+import TopbarMoreMenu from './components/TopbarMoreMenu';
+import ResultRecipePopover from './components/ResultRecipePopover';
+import ShortcutHelpDialog from './components/ShortcutHelpDialog';
 import ImageViewport, {ImageViewControls} from './components/ImageViewport';
 import HistorySidebar from './components/HistorySidebar';
 import GenerationCostBadge from './components/GenerationCostBadge';
@@ -285,7 +288,7 @@ export default function App() {
   function positionCharacterOnCanvas(id){update('coords',true);setPositionCharacter(id);setEditingPositions(true);setMobile('canvas');}
   function moveCharacter(id,point){comparison.setEffective(s=>{const pos=isV45(requestModel(s))?Object.fromEntries(Object.entries(point).map(([key,value])=>[key,snapCharacterCoordinate(value)])):point;return {...s,characters:s.characters.map(c=>c.id===id?{...c,...pos}:c)};});}
   function addCharacter(){const max=modelSpec(requestModel(editState)).webCapabilities.maxCharacters;if(editState.characters.length>=max){setError(`当前模型最多支持 ${max} 个角色。`);return;}update('characters',[...editState.characters,{id:crypto.randomUUID(),prompt:'',negative:'',x:.5,y:.5,enabled:true}]);setTab('characters');setMobile('prompt');}
-  function changeModel(id){comparison.disarm();setState(s=>switchModel(s,id));setEditingPositions(false);setNotice('已切换到 '+modelSpec(id).name+'；参考图设置按模型独立保留，未提交生成。');}
+  function changeModel(id){comparison.disarm();setState(s=>recoverParameterState(switchModel(s,id)).state);setEditingPositions(false);setNotice('已切换到 '+modelSpec(id).name+'；精准参考图已保留，未提交生成。');}
   useReferenceDrafts(state,setState,setError);
   useEffect(()=>{if(!editState.coords)setEditingPositions(false);},[editState.coords]);
   useEffect(()=>{setViewSource(true);},[state.mode,state.source]);
@@ -385,7 +388,7 @@ export default function App() {
     const reference=await createPreciseReference(picture.dataURL,{name:picture.name,v5:!isV45(model)});
     if(danbooruPost)reference.danbooruPost=danbooruPost;
     const latest=preciseReferenceTarget();
-    if(latest.state.model!==model||latest.variant!==target.variant)throw Error('编辑目标已切换，请在当前方案重新导入。');
+    if(latest.variant!==target.variant)throw Error('编辑目标已切换，请在当前方案重新导入。');
     latest.apply(state=>({
       ...(state.referenceMode==='precise'?state:changeReferenceMode(state,'precise')),
       precise:[...(state.precise||[]),reference],
@@ -506,11 +509,35 @@ export default function App() {
     );
     return () => clearInterval(t);
   }, [busy,pending?.id]);
+  const shortcutRef = useRef({});
   useEffect(() => {
     const handler = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && page === "studio" && !e.defaultPrevented && !e.isComposing && e.keyCode!==229 && !document.querySelector('dialog[open]')) {
+      const dialogOpen = !!document.querySelector('dialog[open]');
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && page === "studio" && !e.defaultPrevented && !e.isComposing && e.keyCode!==229 && !dialogOpen) {
         e.preventDefault();
         generationRef.current?.();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "s" && page === "studio" && !e.defaultPrevented && !e.isComposing && !dialogOpen) {
+        if (shortcutRef.current.canSave) {
+          e.preventDefault();
+          shortcutRef.current.save?.();
+        }
+        return;
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === "ArrowLeft" || e.key === "ArrowRight") && page === "studio" && !e.defaultPrevented && !e.isComposing && !dialogOpen) {
+        const target = e.target;
+        if (target?.closest?.('input,textarea,select,[contenteditable=""],[contenteditable="true"]')) return;
+        e.preventDefault();
+        shortcutRef.current.stepHistory?.(e.key === "ArrowLeft" ? -1 : 1);
+        return;
+      }
+      if (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.defaultPrevented && !e.isComposing && !dialogOpen) {
+        const target = e.target;
+        if (target?.closest?.('input,textarea,select,[contenteditable=""],[contenteditable="true"]')) return;
+        e.preventDefault();
+        setFeature({ type: "shortcuts" });
+        return;
       }
       if (e.key === "Escape") setJsonOpen(false);
     };
@@ -941,6 +968,25 @@ export default function App() {
     }catch(e){setError(e.message);}
   }
   const activeImage = viewPending||selected?.images?.[index]?.deletedAt ? null : selected?.images?.[index];
+  shortcutRef.current = {
+    canSave: Boolean(activeImage && !savingImage),
+    save: () => saveResult(),
+    stepHistory: (delta) => {
+      if (!history.length) return;
+      const cur = selected ? history.findIndex((h) => h.id === selected.id) : -1;
+      const nextIdx = cur < 0 ? 0 : Math.max(0, Math.min(history.length - 1, cur + delta));
+      const target = history[nextIdx];
+      if (!target || target.id === selected?.id) return;
+      followResults.current = false;
+      setViewPending(false);
+      setShowComparison(false);
+      setViewSource(false);
+      setEditingPositions(false);
+      setSelected(target);
+      setIndex(Math.max(0, target.images?.findIndex((image) => !image.deletedAt) || 0));
+      imageViewer.current?.fit();
+    },
+  };
   // Split compare only for results produced by an image mode, against the source currently in the editor.
   const sourceCompareAvailable = Boolean(activeImage&&state.mode!=="generate"&&state.source&&['img2img','infill'].includes(selected?.action));
   const currentQuote=quoteAnlas(preview,anlas?.calibrations||[],{policy:anlas?.pricingPolicy||'opus'});
@@ -1038,7 +1084,7 @@ export default function App() {
             <SlidersHorizontal size={16} /> 图像工具 / API
           </button>
         </nav>
-        <div className="feature-nav"><button data-character-role="library" onClick={()=>setFeature({type:'library'})}>卡片 / 预设</button><button onClick={()=>setFeature({type:'drafts'})}>草稿</button><button className="atlas-nav" onClick={()=>setFeature({type:'atlas'})}><AtlasIcon size={16}/>法典图鉴</button><button className="atlas-fav-nav" title="我的收藏：大图浏览、复制 tag、解析原图、设为参考图" onClick={()=>setFeature({type:'atlas-favorites'})}>★ 我的收藏</button><button className="danbooru-nav" onClick={()=>setFeature({type:'danbooru'})}><ImageIcon size={15}/>D站图库</button><button onClick={()=>setFeature({type:'glossary',text:translationSource()})} aria-label="中文释义与翻译">中文释义</button><button onClick={()=>setFeature({type:'settings'})} aria-label="应用设置">设置</button><button onClick={()=>setFeature({type:'settings',initialTab:'tutorial'})}>教程</button><button onClick={switchBasic} aria-label="切换新手与完整模式">{basicMode?'展开完整功能':'回到新手模式'}</button><span className="anlas-toolbar"><button title={`累计预估消耗，重启保留；当前请求预计 ${totalQuote??'未知'} Anlas`} onClick={()=>setFeature({type:'anlas'})}>Anlas Σ {anlas?.sessionTotal??'—'}{anlas?.sessionUnknown?' + ?':''}</button><button className="anlas-reset-button" aria-label="重置 Anlas 累计" title="重置累计（需确认）" onClick={()=>setResetAnlas(true)}><RefreshCw size={12}/></button></span></div>
+        <div className="feature-nav"><button data-character-role="library" onClick={()=>setFeature({type:'library'})}>卡片 / 预设</button><button onClick={()=>setFeature({type:'drafts'})}>草稿</button><button className="atlas-nav" onClick={()=>setFeature({type:'atlas'})}><AtlasIcon size={16}/>法典图鉴</button><button className="atlas-fav-nav" title="我的收藏：大图浏览、复制 tag、解析原图、设为参考图" onClick={()=>setFeature({type:'atlas-favorites'})}>★ 我的收藏</button><button className="danbooru-nav" onClick={()=>setFeature({type:'danbooru'})}><ImageIcon size={15}/>D站图库</button><button onClick={()=>setFeature({type:'settings'})} aria-label="应用设置">设置</button><button onClick={()=>setFeature({type:'settings',initialTab:'tutorial'})}>教程</button><button onClick={switchBasic} aria-label="切换新手与完整模式">{basicMode?'展开完整功能':'回到新手模式'}</button><span className="anlas-toolbar"><button title={`累计预估消耗，重启保留；当前请求预计 ${totalQuote??'未知'} Anlas`} onClick={()=>setFeature({type:'anlas'})}>Anlas Σ {anlas?.sessionTotal??'—'}{anlas?.sessionUnknown?' + ?':''}</button><button className="anlas-reset-button" aria-label="重置 Anlas 累计" title="重置累计（需确认）" onClick={()=>setResetAnlas(true)}><RefreshCw size={12}/></button></span></div>
         <button
           className="image-import-button"
           onClick={() => imageImportRef.current.click()}
@@ -1063,25 +1109,24 @@ export default function App() {
         </div>
         <button className="release-center-entry" aria-label="更新 / 反馈" onClick={()=>setReleaseCenterOpen(true)}>{appUpdate.available?`发现新版 ${appUpdate.available.latestVersion}`:'更新 / 反馈'}</button>
         <button aria-label="本次更新说明" title="本次更新说明" onClick={()=>setReleaseOpen(true)}><Mail size={18}/></button>
-        <button className="agent-setup-button" aria-label="Agent / MCP 配置助手" title="Agent / MCP 配置助手" onClick={()=>setFeature({type:'agent'})}><Bot size={18}/></button>
         <button className="skin-button" onClick={()=>setFeature({type:'appearance'})} aria-label="皮肤与加载画面"><ExstiaSkinBadge skin={appearance.workbenchSkin}/><Shirt size={16}/>皮肤</button>
-        {page==='studio'&&<button className="layout-reset" onClick={panelLayout.reset} title="恢复三栏原始比例" aria-label="恢复布局"><RotateCcw size={16}/>恢复布局</button>}
-        {page==='studio'&&<button className="params-reset" disabled={comparisonBusy} onClick={resetParameters} title={comparisonBusy?"对照任务执行中，暂不可重置参数":"重置提示词、角色与全部生图参数（可撤销应用）"} aria-label="重置参数"><RefreshCw size={16}/>重置参数</button>}
-        <button
-          title="导出配方（不包含上传图像）"
-          onClick={async () => {
+        <TopbarMoreMenu
+          page={page}
+          comparisonBusy={comparisonBusy}
+          onGlossary={()=>setFeature({type:'glossary',text:translationSource()})}
+          onAgent={()=>setFeature({type:'agent'})}
+          onShortcuts={()=>setFeature({type:'shortcuts'})}
+          onResetLayout={panelLayout.reset}
+          onResetParams={resetParameters}
+          onExportPreset={async()=>{
             try {
               await downloadJSON(exportPreset(state), "NovelAI-配方.json");
             } catch (e) {
               setError(e.message);
             }
           }}
-        >
-          <Download size={17} />
-        </button>
-        <button title="导入配方" onClick={() => importRef.current.click()}>
-          <Upload size={17} />
-        </button>
+          onImportPreset={()=>importRef.current.click()}
+        />
         <input
           ref={importRef}
           type="file"
@@ -1367,9 +1412,19 @@ export default function App() {
                     </>
                   ) : null}
                   {selected.requestUrl && (
-                    <><button onClick={() => restore(selected)}>
-                      <RotateCcw size={14} /> 复用参数
-                    </button><button onClick={()=>resultAction('preset')}>存为完整预设</button></>
+                    <>
+                      <ResultRecipePopover
+                        selected={selected}
+                        onLockSeed={seed=>{update('seed',Number(seed));setNotice(`已锁定 Seed：${seed}（其他参数未改动）。`);}}
+                        onCreateB={()=>resultAction('B')}
+                        onNotice={setNotice}
+                        onError={setError}
+                      />
+                      <button onClick={() => restore(selected)}>
+                        <RotateCcw size={14} /> 复用参数
+                      </button>
+                      <button onClick={()=>resultAction('preset')}>存为完整预设</button>
+                    </>
                   )}
                   {selected.rawUrl && (
                     <a href={selected.rawUrl} download>
@@ -1554,7 +1609,8 @@ export default function App() {
       {releaseOpen&&<ReleaseNotesDialog release={RELEASE_NOTES} onClose={closeReleaseNotes}/>}
       <AtlasWorkspace open={feature?.type==='atlas'} onClose={()=>setFeature(null)} onCollect={seed=>setFeature({type:'library',seed})} onImport={file=>{setFeature(null);return inspectImage(file);}} onUseReference={useAtlasReference}/>
       <DanbooruWorkspace open={feature?.type==='danbooru'} onClose={()=>setFeature(null)} onCollect={seed=>setFeature({type:'library',seed})} onUseReference={useDanbooruReference}/>
-      {feature&&feature.type!=='atlas'&&feature.type!=='danbooru'&&<FeatureDialog title={feature.type==='generated-library'?'生成图库':feature.type==='agent'?'Agent / MCP 配置助手':feature.type==='settings'?'应用设置与教程':feature.type==='glossary'?'中文释义':feature.type==='appearance'?'皮肤与加载画面':feature.type==='anlas'?'Anlas 记录与估算':feature.type==='danbooru'?'D站图库':feature.type==='atlas'?'法典图鉴':feature.type==='atlas-favorites'?'我的收藏':feature.type==='drafts'?'创作草稿':'卡片 / 完整预设'} onClose={()=>setFeature(null)} error={error} onClearError={()=>setError('')}><Suspense fallback={<div className="feature-loading">正在打开面板…</div>}>
+      {feature&&feature.type!=='atlas'&&feature.type!=='danbooru'&&<FeatureDialog title={feature.type==='generated-library'?'生成图库':feature.type==='shortcuts'?'快捷键速查':feature.type==='agent'?'Agent / MCP 配置助手':feature.type==='settings'?'应用设置与教程':feature.type==='glossary'?'中文释义':feature.type==='appearance'?'皮肤与加载画面':feature.type==='anlas'?'Anlas 记录与估算':feature.type==='danbooru'?'D站图库':feature.type==='atlas'?'法典图鉴':feature.type==='atlas-favorites'?'我的收藏':feature.type==='drafts'?'创作草稿':'卡片 / 完整预设'} onClose={()=>setFeature(null)} error={error} onClearError={()=>setError('')}><Suspense fallback={<div className="feature-loading">正在打开面板…</div>}>
+        {feature.type==='shortcuts'&&<ShortcutHelpDialog/>}
         {feature.type==='settings'&&<ShareSettings value={shareSettings||{provider:'official',baseURL:'https://image.novelai.net',beginner:basicMode}} onSaved={settingsSaved} onClose={()=>setFeature(null)} initialTab={feature.initialTab}/>}
         {feature.type==='glossary'&&<GlossaryPanel text={feature.text||''}/>}
         {feature.type==='appearance'&&<AppearancePanel value={appearance} onChange={updateAppearance} error={appearanceError}/>}

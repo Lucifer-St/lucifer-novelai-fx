@@ -97,15 +97,15 @@
 
 /* Dark component state colors, with native transparent weight editors. */
 [data-workbench-skin=exstia-magica] :is(.left-panel,.right-panel,.history-panel){border-radius:5px;box-shadow:none}
-[data-workbench-skin=exstia-magica] .left-panel{border-top-color:#a14357}
-[data-workbench-skin=exstia-magica] .right-panel{border-top:3px solid #a14357}
+[data-workbench-skin=exstia-magica] .left-panel{border-top-color:#8a63d2}
+[data-workbench-skin=exstia-magica] .right-panel{border-top:3px solid #8a63d2}
 [data-workbench-skin=exstia-magica] :is(.canvas,.prompt-editor,.generate-dock .generate){border-radius:4px}
 [data-workbench-skin=exstia-magica] .generate-dock .generate{box-shadow:none}
-[data-workbench-skin=exstia-magica] .generate-dock .generate::after{border-color:#183f4760}
+[data-workbench-skin=exstia-magica] .generate-dock .generate::after{border-color:#9b7be060}
 [data-workbench-skin=exstia-magica] .prompt-card-strip{box-shadow:none;border-radius:4px}
-[data-workbench-skin=exstia-magica] .card-hanger{background:#9b394e;border-color:#c15d72}
-[data-workbench-skin=exstia-magica] .hanging-card-slot:nth-child(2n) .card-hanger{background:#396e7b;border-color:#62a7b0}
-[data-workbench-skin=exstia-magica] .statusbar{border-bottom:3px solid #913849}
+[data-workbench-skin=exstia-magica] .card-hanger{background:#5d4394;border-color:#9b7fe0}
+[data-workbench-skin=exstia-magica] .hanging-card-slot:nth-child(2n) .card-hanger{background:#43508a;border-color:#7c8fd4}
+[data-workbench-skin=exstia-magica] .statusbar{border-bottom:3px solid #7c58c4}
 [data-workbench-skin=exstia-magica] :is(.model-block,.tabs,.mobile-tabs,.feature-tabs,.appearance-workspace,.workbench-skin-choice,.loading-skin-choice,.character,.character-header,.tag-suggestions,.tag-suggestion-shelf,.tag-suggestion-list,.empty-rack>p,.fixed-model strong,.prompt-editor-footer,.tools-panel,.tools-heading,.tools-sidebar,.tool-parameter-editor,.generation-settings-workspace,.image-input,.empty-state,.card-library,.library-card,.preset-editor,.draft-card,.card-library-search,.collection-heading,.quick-card-window,.quick-card,.hanging-card-title,.hanging-card-frame,.comparison-controls,.comparison-board,.comparison-card,.comparison-column,.position-workspace,.position-workspace>header,.position-workspace>footer,.position-character-tabs,.mask-editor){background:var(--fx-panel);color:var(--fx-text);border-color:var(--fx-line)}
 [data-workbench-skin=exstia-magica] :is(.feature-dialog,.feature-dialog:has(.clean-chat),.metadata-dialog,.json-dialog,.confirm-dialog,.image-import-dialog){background:var(--fx-panel);color:var(--fx-text);border-color:var(--fx-line);box-shadow:0 18px 60px #050a1466}
 [data-workbench-skin=exstia-magica] :is(.feature-dialog-header,.feature-dialog:has(.clean-chat) .feature-dialog-header,.feature-dialog:has(.clean-chat) .feature-dialog-header h2){background:var(--fx-panel);color:var(--fx-text);border-color:var(--fx-line)}

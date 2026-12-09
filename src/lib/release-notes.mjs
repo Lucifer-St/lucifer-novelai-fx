@@ -2,10 +2,10 @@ import archive from './windows-release-archive.json' with {type:'json'};
 import {RELEASE_CONFIG} from '../../shared/release-config.mjs';
 import {isAndroid} from './platform.mjs';
 const WINDOWS_NOTES={version:RELEASE_CONFIG.version,title:'更新说明',date:'2026-12-09',features:[
- {title:'修图工坊与专业调色（Camera Raw 风格）',description:'结果栏、历史快捷条和图库详情都能打开「修图」。内置 9 套一键滤镜、实时 RGB 直方图、光影/色彩/质感分组（含白黑色阶、自然饱和度、去朦胧）、可折叠 RGB 色调曲线、8 色 HSL 混色器、高光/阴影分离色调，以及裁剪旋转、打码、文字和标注画笔。滚轮缩放、中键拖动，支持分屏对比和按住看原图。'},
- {title:'参数点选微调与数字直输',description:'修图参数滑块平时保持简洁，点选任意参数行即可展开「◀ 微调 / ↺ 还原 / ▶ 微调」三键，点击数值可直接输入目标参数并回车生效，按 Esc 仅退出输入不误关弹窗。'},
- {title:'局部重绘与画质增强整合',description:'局部重绘迁入修图工坊，支持直接在工坊内改提示词、插卡片、套用修手/修脚/修脸/补细节/去瑕疵预设及蒙版扩展/羽化；画质增强提供多档预设、1×–2× 64 对齐尺寸与 Opus 条件免费面积提示，应用后均只回填主画布，不自动生图。'},
- {title:'另存与脱敏导出',description:'修图结果可另存到你设置的保存目录，自动用新文件名绝不覆盖原图，也可下载副本；默认剥离 PNG 文字元数据和像素隐写，防止分享带出提示词。更新后若提示接口不存在，请重启一次应用。'}
+ {title:'V4.5 / V5 精准参考统一与跨模型保留',description:'V4.5 与 V5 现共用右侧顶部同一套「精准参考」卡片系统：上传一次自动准备两套模型适配副本，在 V4.5 / V5 Full / Curated 间切换模型时参考图与启用状态均保留不丢。V4.5 专属 Vibe Transfer 收纳在下方折叠卡并与精准参考互斥。'},
+ {title:'暗色皮肤穿帮修复与顶栏减负',description:'修复 Lemmtear / ExS-TiA Magica 下卡片架与标签联想发白问题，校正 ExS-TiA Magica 的紫夜配色，修正精准参考 5 列按钮错位；中文释义、Agent/MCP、布局/参数重置、配方导入导出与快捷键速查统一收进顶栏最右侧「更多」菜单，并按系列为 11 套皮肤分组与标明浅暗/角色装饰。'},
+ {title:'画布配方速览、提示词整理与 Opus 1MP 比例速算',description:'主画布结果栏新增「配方速览」弹层，支持一键锁定 Seed 不改提示词；提示词栏新增本机 Token 估算与一键整理（清理逗号、去重、SD 转 NAI、括号转数值，全支持 Ctrl+Z 撤销）；尺寸区新增 Opus 1MP 比例速算胶囊。'},
+ {title:'多角色管理与常用快捷键',description:'每个角色支持自定义备注名、上下排序与一键复制；全局新增 Ctrl/⌘+S 保存当前结果、Alt+←/→ 翻阅历史、按 ? 打开快捷键速查弹窗。'}
 ]};
 export const RELEASE_SEEN_KEY='lucifer-share-release-seen-v1';
 export function needsReleaseNotes(storage){try{return storage.getItem(RELEASE_SEEN_KEY)!==RELEASE_NOTES.version;}catch{return true;}}

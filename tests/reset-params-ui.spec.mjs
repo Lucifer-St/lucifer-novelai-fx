@@ -104,14 +104,18 @@ test('reset parameters is disabled during comparison submission and execution an
     },
   });
 
-  const resetBtn = page.getByRole('button', { name: '重置参数', exact: true });
+  const moreBtn = page.getByRole('button', { name: '更多工具', exact: true });
+  const resetBtn = page.getByRole('menuitem', { name: '重置参数', exact: true });
   const enableToggle = page.getByRole('checkbox', { name: /开启 A\/B\/C 对照/ });
   await enableToggle.check();
+  await moreBtn.click();
   await expect(resetBtn).toBeEnabled();
+  await page.keyboard.press('Escape');
 
   // 1. Submitting state: hold POST /api/comparisons
   await page.locator('.generate').click();
   await expect.poll(() => Boolean(holdSubmit)).toBe(true);
+  await moreBtn.click();
   await expect(resetBtn).toBeDisabled();
 
   await resetBtn.click({ force: true });
@@ -135,6 +139,7 @@ test('reset parameters is disabled during comparison submission and execution an
   // 3. Complete comparison and verify reset button becomes enabled again
   comparisonStatus = 'completed';
   await expect(resetBtn).toBeEnabled();
+  await page.keyboard.press('Escape');
   expect(stopRequests).toEqual([]);
   expect(errors).toEqual([]);
 });
@@ -146,7 +151,8 @@ test('undo after reset parameters restores full comparison config, variant B, 3 
 
   const positive = page.getByLabel('正面提示词', { exact: true });
   const enableToggle = page.getByRole('checkbox', { name: /开启 A\/B\/C 对照/ });
-  const resetBtn = page.getByRole('button', { name: '重置参数', exact: true });
+  const moreBtn = page.getByRole('button', { name: '更多工具', exact: true });
+  const resetBtn = page.getByRole('menuitem', { name: '重置参数', exact: true });
 
   // Enable comparison, select variant B, edit B prompt, and set 3 rounds
   await enableToggle.check();
@@ -157,7 +163,8 @@ test('undo after reset parameters restores full comparison config, variant B, 3 
   await positive.fill('variant B starry ocean');
   await expect(positive).toHaveValue('variant B starry ocean');
 
-  // Click reset parameters from studio topbar
+  // Click reset parameters from studio topbar more menu
+  await moreBtn.click();
   await resetBtn.click();
   await expect(positive).toHaveValue('');
   await expect(enableToggle).not.toBeChecked();
@@ -187,7 +194,8 @@ for (const variant of ['B', 'C']) {
     const toggle = page.getByRole('checkbox', {name: /开启 A\/B\/C 对照/});
     const tab = page.locator('.variant-tabs button').filter({hasText: new RegExp('^' + variant)});
     const prompt = page.getByLabel('正面提示词', {exact:true});
-    await page.getByRole('button', {name:'重置参数', exact:true}).click();
+    await page.getByRole('button', {name:'更多工具', exact:true}).click();
+    await page.getByRole('menuitem', {name:'重置参数', exact:true}).click();
     await toggle.check();
     await tab.click();
     await prompt.fill('edited after reset');

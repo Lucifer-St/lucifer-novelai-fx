@@ -20,3 +20,19 @@
  .app .studio .left-panel-content>.left-scroll{flex:none;overflow:visible;min-height:0}
  .app .studio .left-panel>.generate-dock,.app .studio .left-panel>.precure-generation-keepsake{flex:none}
 }
+.prompt-editor-footer:has(.prompt-tools-anchor){padding-right:68px}
+.prompt-metrics{font-variant-numeric:tabular-nums;white-space:nowrap}
+.prompt-metrics.token-warn{color:#c9821d;font-weight:600}
+.prompt-metrics.token-over{color:#d1495b;font-weight:600}
+.prompt-tools-anchor{position:absolute;right:36px;top:50%;transform:translateY(-50%);display:inline-flex}
+.prompt-tools-button{display:grid;place-items:center;width:24px;height:24px;min-height:0;padding:0;border-radius:5px;border:1px solid transparent;background:transparent;color:var(--fx-muted,#7a90ad);opacity:.72}
+.prompt-tools-button:hover:not(:disabled),.prompt-tools-button.is-open{opacity:1;background:var(--fx-tint,#eef5ff);color:var(--fx-accent,#287ff1);border-color:color-mix(in srgb,var(--fx-accent,#287ff1) 35%,var(--fx-line,#dce6f3))}
+.prompt-tools-button:disabled{opacity:.25}
+.prompt-tools-menu{position:absolute;right:0;bottom:calc(100% + 5px);z-index:40;min-width:152px;padding:4px;border:1px solid var(--fx-line,#d7e3f1);border-radius:9px;background:var(--fx-panel,#fff);box-shadow:0 10px 28px rgba(14,28,50,.18);display:flex;flex-direction:column;gap:2px}
+.prompt-tools-menu>button{width:100%;justify-content:flex-start;min-height:28px;padding:4px 9px;border:0;border-radius:6px;background:transparent;color:var(--fx-text,#354f72);font-size:11.5px;white-space:nowrap}
+.prompt-tools-menu>button:hover{background:var(--fx-tint,#eef5ff);color:var(--fx-accent,#1c66c5)}
+.character-head-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.character-index-badge{white-space:nowrap;font-size:12.5px}
+.character-alias-input{flex:1 1 90px;min-width:0;width:auto!important;min-height:26px!important;height:26px;padding:2px 7px!important;font-size:11.5px;border-radius:6px}
+.character-head-actions{display:inline-flex;align-items:center;gap:3px;flex:none;margin-left:auto}
+.character-head-actions>button{min-height:26px;min-width:26px;padding:3px}

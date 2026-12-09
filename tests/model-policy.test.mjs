@@ -69,12 +69,23 @@ test('PNG settings import restores Medium without overriding locked High setting
  assert.equal(applied.negative,'keep');
  assert.equal(buildRequest(applied).novelai.body.model,MEDIUM_V5);
 });
-test('V4.5 reference wire fidelity and type are isolated from V5',()=>{
- const state={...defaults(MODEL_IDS[1]),prompt:'portrait',seed:123,referenceMode:'precise',precise:[{id:'ref',image:'data:image/png;base64,abc',type:'character&style',strength:.8,fidelity:.7}]};
+test('V4.5 and V5 share precise references across model switches while keeping wire format valid',()=>{
+ const state={...defaults(MODEL_IDS[1]),prompt:'portrait',seed:123,referenceMode:'precise',precise:[{id:'ref',image:'data:image/png;base64,abc',imageV45:'data:image/png;base64,v45copy',imageV5:'data:image/png;base64,v5copy',type:'character&style',strength:.8,fidelity:.7,sameOutfit:true}]};
  const p=buildRequest(state).novelai.body.parameters;
- assert.equal(p.director_reference_images[0],'abc');assert.equal(p.director_reference_descriptions[0].caption.base_caption,'character&style');assert.equal(p.director_reference_descriptions[0].legacy_uc,false);assert.ok(Math.abs(p.director_reference_secondary_strength_values[0]-.3)<1e-10);
- const v5=switchModel(state,MODEL_IDS[0]);assert.equal(v5.referenceMode,'off');assert.equal(buildRequest(v5).novelai.body.parameters.director_reference_images,undefined);
- assert.deepEqual(switchModel(v5,MODEL_IDS[1]).precise,state.precise);
+ assert.equal(p.director_reference_images[0],'v45copy');assert.equal(p.director_reference_descriptions[0].caption.base_caption,'character&style');assert.equal(p.director_reference_descriptions[0].legacy_uc,false);assert.ok(Math.abs(p.director_reference_secondary_strength_values[0]-.3)<1e-10);
+ const v5=switchModel(state,MODEL_IDS[0]);
+ assert.equal(v5.referenceMode,'precise');
+ assert.deepEqual(v5.precise,state.precise);
+ const pV5=buildRequest(v5).novelai.body.parameters;
+ assert.equal(pV5.director_reference_images[0],'v5copy');
+ assert.equal(pV5.director_reference_secondary_strength_values[0],0);
+ const v5Costume={...v5,precise:[{...state.precise[0],type:'costume',strength:3.2}]};
+ const backToV45=switchModel(v5Costume,MODEL_IDS[1]);
+ assert.equal(backToV45.referenceMode,'precise');
+ assert.equal(backToV45.precise[0].type,'costume');
+ const pBack=buildRequest(backToV45).novelai.body.parameters;
+ assert.equal(pBack.director_reference_descriptions[0].caption.base_caption,'character');
+ assert.equal(pBack.director_reference_strength_values[0],1);
  assert.throws(()=>validateModelPayload({model:MODEL_IDS[0],novelai:{parameters:{director_reference_images:['abc']}}}),/数量不一致/);
  assert.throws(()=>validateModelPayload({model:MODEL_IDS[0],novelai:{parameters:{reference_image_multiple:[]}}}),/V4.5/);
 });

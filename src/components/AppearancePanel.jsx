@@ -1,18 +1,29 @@
-import {LOADING_SKINS,LOADING_ILLUSTRATED_COUNT,RANDOM_LOADING_SKIN,WORKBENCH_SKINS,getLoadingSkin} from '../lib/loading-skins.mjs';
+import {LOADING_SKINS,LOADING_ILLUSTRATED_COUNT,RANDOM_LOADING_SKIN,WORKBENCH_SKINS,CHARACTER_UI_SKINS,getLoadingSkin} from '../lib/loading-skins.mjs';
 import {Shuffle} from 'lucide-react';
 import LoadingArtwork from './LoadingArtwork';
 import {WorkbenchSwatch} from './WorkbenchTheme';
 // Keep Classic first even when new themes are inserted at the registry front.
 const WORKBENCH_CHOICES=[...WORKBENCH_SKINS.filter(s=>s.id==='classic'),...WORKBENCH_SKINS.filter(s=>s.id!=='classic')];
+const DARK_SKINS=new Set(['lemmtear','exstia-magica']);
+const SKIN_GROUPS=[
+ {id:'classic',label:'经典',match:s=>s.id==='classic'},
+ {id:'exstia',label:'ExS-TiA 系列',match:s=>s.id.startsWith('exstia')},
+ {id:'original',label:'原创企划',match:s=>['teresa','book-contract','symphonic','elixir','lemmtear'].includes(s.id)},
+ {id:'precure',label:'侦探手记',match:s=>s.id.startsWith('precure-')},
+];
 export default function AppearancePanel({value,onChange,error}){
  const selected=getLoadingSkin(value.loadingSkin);
  const random=value.loadingSkin==='random';
+ const seen=new Set();
+ const groups=SKIN_GROUPS.map(g=>{const items=WORKBENCH_CHOICES.filter(s=>!seen.has(s.id)&&g.match(s));items.forEach(s=>seen.add(s.id));return {...g,items};}).filter(g=>g.items.length);
+ const rest=WORKBENCH_CHOICES.filter(s=>!seen.has(s.id));
+ if(rest.length)groups.push({id:'other',label:'其他',items:rest});
  return <div className="appearance-workspace">
-  <fieldset className="workbench-skin-fieldset"><legend>工作台皮肤</legend><p className="appearance-hint">换一套陪伴创作的装帧。加载画面可在下方独立选择。</p><div className="workbench-skin-grid">{WORKBENCH_CHOICES.map(s=><label key={s.id} className={'workbench-skin-choice'+(value.workbenchSkin===s.id?' chosen':'')}>
+  <fieldset className="workbench-skin-fieldset"><legend>工作台皮肤</legend><p className="appearance-hint">换一套陪伴创作的装帧。加载画面可在下方独立选择。</p><div className="workbench-skin-groups">{groups.map(group=><div className="workbench-skin-group" key={group.id}><h4 className="workbench-skin-group-title">{group.label}</h4><div className="workbench-skin-grid">{group.items.map(s=><label key={s.id} className={'workbench-skin-choice'+(value.workbenchSkin===s.id?' chosen':'')}>
    <input type="radio" name="workbench-skin" value={s.id} checked={value.workbenchSkin===s.id} onChange={()=>onChange({workbenchSkin:s.id})} aria-label={s.name}/>
    <span className={'workbench-skin-thumb '+s.id} aria-hidden="true"><WorkbenchSwatch skin={s.id}/></span>
-   <span className="workbench-skin-label"><strong>{s.name}</strong><small>{s.subtitle}</small></span>
-  </label>)}</div><label className="appearance-character-controls"><input type="checkbox" aria-label="角色装饰" aria-describedby="appearance-character-hint" checked={value.characterDecorations} onChange={e=>onChange({characterDecorations:e.target.checked})}/>角色装饰<span id="appearance-character-hint">Teresa、Sacred Lineage 与 Symphonic 的角色图标和按钮，保留动作文字。</span></label></fieldset>
+   <span className="workbench-skin-label"><strong>{s.name}</strong><small>{s.subtitle}</small><span className="workbench-skin-badges">{DARK_SKINS.has(s.id)?<i className="skin-badge is-dark">暗色</i>:<i className="skin-badge">浅色</i>}{CHARACTER_UI_SKINS.includes(s.id)&&<i className="skin-badge is-char">角色装饰</i>}</span></span>
+  </label>)}</div></div>)}</div><label className="appearance-character-controls"><input type="checkbox" aria-label="角色装饰" aria-describedby="appearance-character-hint" checked={value.characterDecorations} onChange={e=>onChange({characterDecorations:e.target.checked})}/>角色装饰<span id="appearance-character-hint">Teresa、Sacred Lineage 与 Symphonic 的角色图标和按钮，保留动作文字。</span></label></fieldset>
   <div className="appearance-columns"><section>
    <fieldset className="loading-skin-fieldset"><legend>加载画面</legend><p className="appearance-hint">只改变新图等待时的画面，与你正在查看的作品分开。</p>
     <div className="loading-skin-grid">{[RANDOM_LOADING_SKIN,...LOADING_SKINS].map(s=><label key={s.id} className={'loading-skin-choice'+(s.id===value.loadingSkin?' chosen':'')}>

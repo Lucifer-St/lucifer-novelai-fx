@@ -187,12 +187,12 @@ export function buildRequest(state, { resolveSeed = false } = {}) {
     };
   }
     if(preciseAllowed&&s.referenceMode==='precise'){
-      const refs=(s.precise||[]).filter(ref=>ref.enabled!==false&&ref.image);
+      const refs=(s.precise||[]).filter(ref=>ref.enabled!==false&&(useV5?(ref.imageV5||ref.image):(ref.imageV45||ref.image)));
       if(refs.length){
-        p.director_reference_images=refs.map(ref=>b64(ref.image));
+        p.director_reference_images=refs.map(ref=>b64(useV5?(ref.imageV5||ref.image):(ref.imageV45||ref.image)));
         p.director_reference_descriptions=refs.map(ref=>({caption:{base_caption:preciseDescription(ref,useV5),char_captions:[]},legacy_uc:false}));
         p.director_reference_information_extracted=refs.map(()=>1);
-        p.director_reference_strength_values=refs.map(ref=>Number(ref.strength??1));
+        p.director_reference_strength_values=refs.map(ref=>{const raw=Number(ref.strength??1);return useV5?raw:Math.max(-1,Math.min(1,raw));});
         p.director_reference_secondary_strength_values=refs.map(ref=>useV5?0:1-Number(ref.fidelity??1));
       }
     }else if(!useV5&&s.referenceMode==='vibe'){

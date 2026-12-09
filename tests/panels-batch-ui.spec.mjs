@@ -57,7 +57,7 @@ test('right inspector content fits default and resized widths without clipping o
  await page.getByLabel('随机种子 Seed',{exact:true}).fill('4294967295');
  await page.getByLabel('恢复随机种子（-1）',{exact:true}).click();await expect(page.getByLabel('随机种子 Seed',{exact:true})).toHaveValue('-1');
  await drag(page,'调整图片与右侧栏宽度',-200);await check();
- await page.getByRole('button',{name:'恢复布局',exact:true}).click();await check();
+ await page.getByRole('button',{name:'更多工具',exact:true}).click();await page.getByRole('menuitem',{name:'恢复布局',exact:true}).click();await check();
  await page.setViewportSize({width:1716,height:1324});await page.locator('.inspector-settings-content').evaluate(el=>el.scrollTop=0);await page.screenshot({path:`${evidence}/${info.project.name||'classic'}-inspector-fits.png`});
  await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'参数',exact:true}).click();await check();expect(ctx.errors).toEqual([]);expect(ctx.calls.filter(c=>c.method==='POST')).toHaveLength(0);
 });

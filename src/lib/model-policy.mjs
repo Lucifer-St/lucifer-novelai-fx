@@ -44,7 +44,7 @@ export const MAX_PRECISE_REFERENCES=16;
 const v5Descriptions=new Set(['character','character_mainoutfit','style','character&style','character&style_anyoutfit','costume']);
 export function preciseDescription(ref,v5){
  const type=ref.type||'character';
- if(!v5)return type;
+ if(!v5)return type==='costume'?'character':type;
  if(type==='character'&&ref.sameOutfit)return 'character_mainoutfit';
  if(type==='character&style'&&!ref.sameOutfit)return 'character&style_anyoutfit';
  return type;
@@ -54,15 +54,20 @@ export function restorePreciseDescription(description,v5){
  if(v5&&description==='character&style_anyoutfit')return {type:'character&style',sameOutfit:false};
  return {type:description||'character',...(v5&&description==='character&style'?{sameOutfit:true}:{})};
 }
-const draftKeys=['vibes','precise','referenceMode','noise_schedule','overrides','extraJSON','autoText','imageText','qualityPreset','effort'];
+const draftKeys=['vibes','referenceMode','noise_schedule','overrides','extraJSON','autoText','imageText','qualityPreset','effort'];
 export function switchModel(state,id){
  const next=modelSpec(id),previous=modelSpec(state.model);
  if(next.id===previous.id)return state;
  const drafts={...state.modelDrafts,[previous.id]:Object.fromEntries(draftKeys.map(key=>[key,state[key]]))};
  const saved=drafts[next.id]||{};
+ const nextReferenceMode=state.referenceMode==='precise'
+   ?'precise'
+   :next.v5?(saved.referenceMode==='precise'?'precise':'off'):(saved.referenceMode||'off');
  return {...state,model:next.id,nativeModel:next.inpaintingModel,
-  vibes:[],precise:[],referenceMode:'off',noise_schedule:next.defaultParameters.noise_schedule,
+  vibes:[],noise_schedule:next.defaultParameters.noise_schedule,
   overrides:{},extraJSON:'{}',autoText:false,imageText:'',effort:'high',...saved,
+  precise:state.precise||[],
+  referenceMode:nextReferenceMode,
   qualityPreset:qualityPresets(next.id).includes(saved.qualityPreset||state.qualityPreset)?(saved.qualityPreset||state.qualityPreset):'standard',
   negative:changeNegativeModel(state.negative,previous.id,next.id),
   modelDrafts:drafts};

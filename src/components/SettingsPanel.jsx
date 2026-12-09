@@ -1,11 +1,11 @@
-import {snapDimension} from '../lib/dimensions.mjs';
-import {useState} from 'react';
+import {OPUS_RATIO_PRESETS,opusDimensionsForRatio,snapDimension} from '../lib/dimensions.mjs';
 import {changeGenerationMode} from '../lib/generation-mode.mjs';
 import { ArrowLeftRight, Dices } from "lucide-react";
 import { NumberField, Select, Slider, Toggle } from "./Fields";
 import {isV45,modelSpec,isMediumEffort,requestModel} from '../lib/model-policy.mjs';
 import ReferencePanel from './ReferencePanel';
 import V5PreciseReference from './V5PreciseReference';
+import './ratio-presets.css';
 
 const sizes = [
   [832, 1216, "标准 · 竖图"],
@@ -26,10 +26,8 @@ const samplers = [
 ];
 
 export default function SettingsPanel({ state: s, update, setState, onJSON, comparisonEnabled=false,suggestionMode='off',onSuggestionMode,onToggleSuggestions }) {
-  const [settingsTab,setSettingsTab]=useState("parameters");
   const medium=isMediumEffort(s);
   const effectiveModel=requestModel(s);
-  const referenceTab=isV45(s.model)&&settingsTab==="reference";
   const setSize = (width, height) => setState((v) => ({ ...v, width, height }));
   let extension = {};
   try { extension = JSON.parse(s.extraJSON || '{}'); } catch { /* Keep invalid expert text for correction. */ }
@@ -69,10 +67,9 @@ export default function SettingsPanel({ state: s, update, setState, onJSON, comp
           使用 {modelSpec(effectiveModel).name} Inpainting。白色区域重新生成，其余保留。
         </small>
       )}
-      {isV45(s.model)&&<div className="segment" role="group" aria-label="V4.5 设置栏目"><button type="button" aria-pressed={!referenceTab} className={!referenceTab?"selected":""} onClick={()=>setSettingsTab("parameters")}>参数</button><button type="button" aria-pressed={referenceTab} className={referenceTab?"selected":""} onClick={()=>setSettingsTab("reference")}>参考图</button></div>}
-      {referenceTab&&<ReferencePanel state={s} setState={setState}/>}
-      {!isV45(s.model)&&<V5PreciseReference key={s.model} state={s} setState={setState}/>}
-      <div hidden={referenceTab}>
+      <V5PreciseReference state={s} setState={setState}/>
+      {isV45(s.model)&&<ReferencePanel state={s} setState={setState}/>}
+      <div>
       <section>
         <div className="section-label">
           <h3>图像尺寸</h3>
@@ -97,6 +94,29 @@ export default function SettingsPanel({ state: s, update, setState, onJSON, comp
             })),
           ]}
         />
+        <div className="ratio-presets" role="group" aria-label="Opus 1MP 比例速算">
+          <div className="ratio-presets-head">
+            <span>Opus 1MP 比例速算</span>
+            <small>≤ 1,048,576 px</small>
+          </div>
+          <div className="ratio-presets-grid">
+            {OPUS_RATIO_PRESETS.map(preset=>{
+              const computed=opusDimensionsForRatio(preset.w,preset.h);
+              const active=Number(s.width)===computed.width&&Number(s.height)===computed.height;
+              return (
+                <button
+                  type="button"
+                  key={preset.label}
+                  aria-pressed={active}
+                  title={`设为 ${preset.label}（${computed.width} × ${computed.height}，${((computed.width*computed.height)/1e6).toFixed(2)} MP）`}
+                  onClick={()=>setSize(computed.width,computed.height)}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <div className="dimensions">
           <NumberField
             label="宽度"

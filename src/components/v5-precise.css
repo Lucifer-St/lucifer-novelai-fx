@@ -40,12 +40,19 @@
 }
 .v5-precise-card > header {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto 28px;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
   align-items: center;
   gap: 7px;
   margin-bottom: 9px;
 }
+.v5-precise-card-title { min-width: 0; }
+.v5-precise-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
 .v5-precise-card > header img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; }
 .v5-precise-card > header small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.v5-precise-card > header button { display: grid; place-items: center; padding: 4px; min-height: 28px; }
+.v5-precise-card > header button { display: grid; place-items: center; padding: 4px; min-height: 28px; min-width: 28px; }
 .v5-precise-fee { margin: 10px 0; color: var(--fx-muted, #627792); font-size: 11px; }

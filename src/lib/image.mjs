@@ -169,10 +169,32 @@ export async function makeThumbnail(dataURL,max=320){
 export async function visionImage(dataURL,max=1536){return makeThumbnail(dataURL,max);}
 
 export async function createPreciseReference(dataURL,{name,v5=false}={}){
-  const prepared=await preparePreciseReference(dataURL,{v5});
+  const [preparedV5,preparedV45]=await Promise.all([
+    preparePreciseReference(dataURL,{v5:true}),
+    preparePreciseReference(dataURL,{v5:false}),
+  ]);
   return {
-    id:crypto.randomUUID(),name,originalImage:dataURL,image:prepared.dataURL,
-    type:v5?'character&style':'character',strength:1,enabled:true,
-    ...(v5?{sameOutfit:true}:{fidelity:1}),
+    id:crypto.randomUUID(),name,originalImage:dataURL,
+    image:v5?preparedV5.dataURL:preparedV45.dataURL,
+    imageV5:preparedV5.dataURL,
+    imageV45:preparedV45.dataURL,
+    type:v5?'character&style':'character',strength:1,fidelity:1,sameOutfit:true,enabled:true,
+  };
+}
+
+/** Lazily backfill V5/V4.5 preprocessed copies for legacy or imported precise references. */
+export async function ensurePreciseReferenceVariants(ref){
+  const source=ref?.originalImage||ref?.image;
+  if(!source)return ref;
+  const needV5=!ref.imageV5,needV45=!ref.imageV45;
+  if(!needV5&&!needV45)return ref;
+  const [v5Copy,v45Copy]=await Promise.all([
+    needV5?preparePreciseReference(source,{v5:true}):null,
+    needV45?preparePreciseReference(source,{v5:false}):null,
+  ]);
+  return {
+    ...ref,
+    ...(v5Copy?{imageV5:v5Copy.dataURL}:{}),
+    ...(v45Copy?{imageV45:v45Copy.dataURL}:{}),
   };
 }
