@@ -64,31 +64,18 @@ test('image-mode result offers a source/result split slider with keyboard contro
  expect(f.writes.filter(p=>GENERATION.test(p))).toEqual([]);expect(f.errors).toEqual([]);
 });
 
-test('mask editor shortcuts, true-size cursor, zoomed fine painting and native prompt undo',async({page})=>{
+// Mask painting moved into the photo editor (full shortcut coverage lives in photo-editor-ui.spec.mjs).
+test('infill keeps only a compact mask card on the main canvas; prompt keys stay native beside it',async({page})=>{
  const f=await setup(page);await page.locator('.result-actions').getByRole('button',{name:'局部重绘',exact:true}).click();
+ const shell=page.getByTestId('photo-editor-shell');await expect(shell).toBeVisible();
  const canvas=page.getByRole('img',{name:/局部重绘蒙版画布/});await expect(canvas).toBeVisible();
- const brush=page.getByLabel('笔刷大小'),size=async()=>Number(await brush.inputValue());await expect(brush).toHaveValue('48');
- await expect(page.getByRole('button',{name:/反选/})).toBeEnabled();await canvas.scrollIntoViewIfNeeded();let c=await canvas.boundingBox();await page.mouse.move(c.x+c.width/2-5,c.y+c.height/2);await page.mouse.move(c.x+c.width/2,c.y+c.height/2);
- const ring=page.locator('.mask-brush-cursor');await expect(ring).toBeVisible();
- const expected=48*c.width/832;let r=await ring.boundingBox();expect(Math.abs(r.width-expected)).toBeLessThan(2.5);
- await page.keyboard.press(']');await expect.poll(size).toBe(55);await page.keyboard.press('[');await page.keyboard.press('[');await expect.poll(size).toBeLessThan(55);
- await page.keyboard.press('e');await expect(page.getByRole('button',{name:/橡皮/})).toHaveAttribute('aria-pressed','true');await expect(ring).toHaveClass(/is-eraser/);
- await page.keyboard.press('b');await expect(page.getByRole('button',{name:/画笔/})).toHaveAttribute('aria-pressed','true');
- const undo=page.getByRole('button',{name:/撤销/});await expect(undo).toBeDisabled();
- await page.mouse.down();await page.mouse.move(c.x+c.width/2+30,c.y+c.height/2+10,{steps:3});await page.mouse.up();await expect(undo).toBeEnabled();
- await page.keyboard.press('Control+z');await expect(undo).toBeDisabled();
- const zoomOut=page.getByLabel('蒙版画布缩放比例');await expect(zoomOut).toHaveText('100%');
- await page.mouse.move(c.x+c.width*0.3,c.y+c.height*0.3);await page.keyboard.down('Control');await page.mouse.wheel(0,-400);await page.keyboard.up('Control');
- await expect.poll(async()=>parseInt(await zoomOut.textContent())).toBeGreaterThan(150);
- const z=parseInt(await zoomOut.textContent())/100;c=await canvas.boundingBox();expect(Math.abs(c.width/(await page.locator('.mask-canvas-wrap').boundingBox()).width-z)).toBeLessThan(0.08);
- await page.mouse.move(c.x+10,c.y+10);await page.mouse.move(c.x+c.width*0.3,c.y+c.height*0.3);r=await ring.boundingBox();expect(Math.abs(r.width-(await size())*c.width/832)).toBeLessThan(2.5);
- const wrap=page.locator('.mask-canvas-wrap'),scrollBefore=await wrap.evaluate(e=>[e.scrollLeft,e.scrollTop]);const w=await wrap.boundingBox();
- await page.mouse.move(w.x+w.width/2,w.y+w.height/2);await page.keyboard.down(' ');await expect(wrap).toHaveClass(/is-space-pan/);await page.mouse.down();await page.mouse.move(w.x+w.width/2-40,w.y+w.height/2-30,{steps:3});await page.mouse.up();await page.keyboard.up(' ');
- const scrollAfter=await wrap.evaluate(e=>[e.scrollLeft,e.scrollTop]);expect(scrollAfter[0]).toBeGreaterThan(scrollBefore[0]);await expect(undo).toBeDisabled();
- await page.getByRole('button',{name:'适应',exact:true}).last().click();await expect(zoomOut).toHaveText('100%');
- // Typing in the prompt keeps every key native even while the mouse rests on the mask canvas.
- const prompt=page.getByLabel('正面提示词',{exact:true});const sizeBefore=await size();await prompt.click();await prompt.press('End');c=await canvas.boundingBox();await page.mouse.move(c.x+c.width/2,c.y+c.height/2);
- await page.keyboard.type(' [be]');await expect(prompt).toHaveValue('A landscape preview [be]');expect(await size()).toBe(sizeBefore);await expect(page.getByRole('button',{name:/画笔/})).toHaveAttribute('aria-pressed','true');
+ const c=await canvas.boundingBox();await page.mouse.move(c.x+c.width/2,c.y+c.height/2);await page.mouse.down();await page.mouse.move(c.x+c.width/2+30,c.y+c.height/2+10,{steps:3});await page.mouse.up();
+ await page.locator('[data-pe-action=apply-inpaint]').click();await expect(shell).toHaveCount(0);
+ await expect(page.locator('.source-workspace .mask-editor')).toHaveCount(0);
+ const card=page.getByTestId('inpaint-handoff-card');await expect(card).toContainText('蒙版已就绪');await expect(card.getByRole('button',{name:'在修图工坊中编辑蒙版'})).toBeEnabled();
+ const prompt=page.getByLabel('正面提示词',{exact:true});await prompt.click();await prompt.press('End');const b=await card.boundingBox();await page.mouse.move(b.x+b.width/2,b.y+b.height/2);
+ await page.keyboard.type(' [be]');await expect(prompt).toHaveValue('A landscape preview [be]');
  await page.keyboard.press('Control+z');await expect(prompt).not.toHaveValue('A landscape preview [be]');
+ await expect(card).toContainText('蒙版已就绪');await expect(page.getByTestId('photo-editor-shell')).toHaveCount(0);
  expect(f.writes.filter(p=>GENERATION.test(p))).toEqual([]);expect(f.errors).toEqual([]);
 });

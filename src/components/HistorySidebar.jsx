@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {Code2,History,RefreshCw,ArrowUp,ImagePlus,Crosshair,Hash,BookmarkCheck} from 'lucide-react';
+import {Code2,History,RefreshCw,ArrowUp,ImagePlus,Crosshair,Hash,BookmarkCheck,WandSparkles} from 'lucide-react';
 import LoadingArtwork from './LoadingArtwork';
 import './history-sidebar.css';
 
@@ -41,6 +41,7 @@ export default function HistorySidebar({history,phase,error,nextCursor,loadingMo
      {onQuickAction&&images.length>0&&<div className="history-quick" role="group" aria-label={`${time} 快捷操作`}>
       <button type="button" title="设为图生图底图（不会提交生成）" aria-label={`设为图生图底图 ${time}`} onClick={()=>onQuickAction(h,'img2img')}><ImagePlus size={13}/></button>
       <button type="button" title={preciseAvailable?'添加为精准参考':'当前模型或模式不支持精准参考'} aria-label={`添加为精准参考 ${time}`} disabled={!preciseAvailable} onClick={()=>onQuickAction(h,'precise')}><Crosshair size={13}/></button>
+      <button type="button" title="在修图工坊中打开（原图不会被改动）" aria-label={`修图 ${time}`} onClick={()=>onQuickAction(h,'edit')}><WandSparkles size={13}/></button>
       <button type="button" title="复制该次请求的 Seed" aria-label={`复制 Seed ${time}`} disabled={!h.requestUrl} onClick={()=>onQuickAction(h,'seed')}><Hash size={13}/></button>
      </div>}
     </div>;})}

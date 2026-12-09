@@ -44,7 +44,7 @@ function targetDimension(value) {
   return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed) : 1024;
 }
 
-export default function MaskEditor({ image, mask, onChange, width, height }) {
+export default function MaskEditor({ image, mask, onChange, width, height, handTool = false, overlayOpacity = 0.56 }) {
   const sizeId = useId();
   const canvasRef = useRef(null);
   const paintRef = useRef(null);
@@ -72,6 +72,8 @@ export default function MaskEditor({ image, mask, onChange, width, height }) {
   const spaceRef = useRef(false);
   const zoomAnchorRef = useRef(null);
   const actionsRef = useRef({});
+  const opacityRef = useRef(overlayOpacity);
+  opacityRef.current = overlayOpacity;
   const targetWidth = targetDimension(width);
   const targetHeight = targetDimension(height);
   changeRef.current = onChange;
@@ -95,7 +97,7 @@ export default function MaskEditor({ image, mask, onChange, width, height }) {
     tint.fillStyle = "#ba9aff";
     tint.fillRect(0, 0, overlay.width, overlay.height);
     tint.globalCompositeOperation = "source-over";
-    context.globalAlpha = 0.56;
+    context.globalAlpha = opacityRef.current;
     context.drawImage(overlay, 0, 0);
     context.globalAlpha = 1;
   }, []);
@@ -330,16 +332,23 @@ export default function MaskEditor({ image, mask, onChange, width, height }) {
     setCursor(null);
   }, [zoom]);
 
+  // Overlay opacity is display-only; it never changes the exported mask.
+  useEffect(() => {
+    render();
+  }, [overlayOpacity, render]);
+
   actionsRef.current = { brush, zoom, undoCount, ready, undo, changeZoom };
 
   useEffect(() => {
     const wrap = wrapRef.current;
     if (!wrap) return undefined;
+    // Plain wheel zooms around the pointer (Ctrl/⌘+wheel keeps working); only over the mask canvas.
     const wheel = (event) => {
-      if (!event.ctrlKey && !event.metaKey) return;
+      if (!event.deltaY) return;
       event.preventDefault();
       const { zoom: current, changeZoom: apply } = actionsRef.current;
-      apply(current * Math.exp(-event.deltaY * 0.0025), event);
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1;
+      apply(current * Math.exp(Math.max(-0.5, Math.min(0.5, -event.deltaY * unit * 0.0025))), event);
     };
     wrap.addEventListener("wheel", wheel, { passive: false });
     return () => wrap.removeEventListener("wheel", wheel);
@@ -423,7 +432,7 @@ export default function MaskEditor({ image, mask, onChange, width, height }) {
     const wrap = wrapRef.current;
     if (!wrap) return false;
     const middle = event.pointerType === "mouse" && event.button === 1;
-    if (!middle && !(spaceHeld && event.button === 0)) return false;
+    if (!middle && !((spaceHeld || handTool) && event.button === 0)) return false;
     event.preventDefault();
     wrap.setPointerCapture(event.pointerId);
     panRef.current = {
@@ -528,7 +537,7 @@ export default function MaskEditor({ image, mask, onChange, width, height }) {
             type="button"
             className="mask-tool"
             aria-label="缩小蒙版画布"
-            title="缩小（Ctrl+滚轮）"
+            title="缩小（滚轮）"
             disabled={zoom <= MIN_ZOOM}
             onClick={() => changeZoom(zoom / 1.5)}
           >
@@ -539,7 +548,7 @@ export default function MaskEditor({ image, mask, onChange, width, height }) {
             type="button"
             className="mask-tool"
             aria-label="放大蒙版画布"
-            title="放大（Ctrl+滚轮）"
+            title="放大（滚轮）"
             disabled={zoom >= MAX_ZOOM}
             onClick={() => changeZoom(zoom * 1.5)}
           >
@@ -557,7 +566,7 @@ export default function MaskEditor({ image, mask, onChange, width, height }) {
       </div>
       <div
         ref={wrapRef}
-        className={`mask-canvas-wrap${zoom > 1 ? " is-zoomed" : ""}${spaceHeld ? " is-space-pan" : ""}${panning ? " is-panning" : ""}`}
+        className={`mask-canvas-wrap${zoom > 1 ? " is-zoomed" : ""}${spaceHeld || handTool ? " is-space-pan" : ""}${panning ? " is-panning" : ""}`}
         style={{
           position: "relative",
           aspectRatio: `${targetWidth} / ${targetHeight}`,
@@ -601,7 +610,7 @@ export default function MaskEditor({ image, mask, onChange, width, height }) {
             width: "100%",
             height: "100%",
             touchAction: "none",
-            cursor: !ready ? "default" : spaceHeld || panning ? undefined : cursor ? "none" : "crosshair",
+            cursor: !ready ? "default" : spaceHeld || handTool || panning ? undefined : cursor ? "none" : "crosshair",
           }}
           onPointerDown={startStroke}
           onPointerMove={(event) => {
@@ -613,7 +622,7 @@ export default function MaskEditor({ image, mask, onChange, width, height }) {
           onPointerCancel={finishStroke}
           onLostPointerCapture={finishStroke}
         />
-        {ready && cursor && !spaceHeld && !panning && (
+        {ready && cursor && !spaceHeld && !handTool && !panning && (
           <span
             className={`mask-brush-cursor${erasing ? " is-eraser" : ""}`}
             aria-hidden="true"
@@ -647,7 +656,7 @@ export default function MaskEditor({ image, mask, onChange, width, height }) {
       </p>
       <p className="field-help">
         支持鼠标、触控笔和触屏绘制；撤销保留最近 {MAX_UNDO_STEPS} 步。
-        快捷键（鼠标在画布上或焦点在蒙版工具内）：[ / ] 调笔刷，B 画笔，E 橡皮，Ctrl+Z 撤销，Ctrl+滚轮缩放，按住空格或中键拖动平移。
+        快捷键（鼠标在画布上或焦点在蒙版工具内）：[ / ] 调笔刷，B 画笔，E 橡皮，Ctrl+Z 撤销，滚轮缩放，按住空格或中键拖动平移。
       </p>
       {error && (
         <p className="field-error" role="alert">

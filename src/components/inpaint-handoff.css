@@ -1,0 +1,10 @@
+/* 主画布局部重绘的紧凑蒙版预览卡：随主包加载（修图工坊本身按需加载），沿用 --fx-* 皮肤变量。 */
+.pe-inpaint-handoff-card{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;border:1px solid var(--fx-line,#dbe7f5);background:var(--fx-field,var(--fx-panel,#fff));color:var(--fx-text,#263651)}
+.pe-inpaint-handoff-thumb{position:relative;width:64px;height:64px;flex:none;border-radius:7px;overflow:hidden;border:1px solid var(--fx-line,#dbe7f5);background:var(--fx-canvas,#eef4fc);display:grid;place-items:center;color:var(--fx-muted,#6d819c)}
+.pe-inpaint-handoff-thumb img{width:100%;height:100%;object-fit:contain}
+.pe-inpaint-handoff-overlay{position:absolute;inset:0;background:#ba9aff;opacity:.62;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-position:center;mask-position:center;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;mask-mode:luminance;pointer-events:none}
+.pe-inpaint-handoff-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.pe-inpaint-handoff-meta strong{font-size:12.5px;color:var(--fx-text,#263651)}
+.pe-inpaint-handoff-meta small{font-size:11px;color:var(--fx-muted,#6d819c);line-height:1.45}
+.pe-inpaint-handoff-card>button{flex:none;display:inline-flex;align-items:center;gap:5px}
+@media(max-width:600px){.pe-inpaint-handoff-card{flex-wrap:wrap}.pe-inpaint-handoff-card>button{width:100%;justify-content:center}}

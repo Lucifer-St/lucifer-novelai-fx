@@ -72,11 +72,12 @@ import {
   ImagePlus,
   FolderOpen,
   Plus,
+  WandSparkles,
 } from "lucide-react";
 import PromptPanel from "./components/PromptPanel";
 import SettingsPanel from "./components/SettingsPanel";
 import ImageInput from "./components/ImageInput";
-import MaskEditor from "./components/MaskEditor";
+import InpaintHandoffCard from "./components/InpaintHandoffCard";
 import ToolsPanel from "./components/ToolsPanel";
 import ImageImportDialog from "./components/ImageImportDialog";
 import { readImageMetadata, applyMetadata } from "./lib/metadata.mjs";
@@ -123,6 +124,7 @@ import './components/exstia-theme.css';
 const ReleaseCenter=lazy(()=>import('./components/ReleaseCenter').then(m=>({default:m.ReleaseCenter})));
 const LibraryPanel=lazy(()=>import('./components/LibraryPanel'));
 const GeneratedLibraryPanel=lazy(()=>import('./components/GeneratedLibraryPanel'));
+const PhotoEditorDialog=lazy(()=>import('./components/PhotoEditorDialog'));
 const AnlasPanel=lazy(()=>import('./components/AnlasPanel'));
 
 
@@ -169,6 +171,7 @@ export default function App() {
     [historyNextCursor,setHistoryNextCursor] = useState(null),
     [historyLoadingMore,setHistoryLoadingMore] = useState(false),
     [selected, setSelected] = useState(null),
+    [photoEditor,setPhotoEditor] = useState(null),
     [index, setIndex] = useState(0),
     [busy, setBusy] = useState(false),
     [pending,setPending] = useState(null),
@@ -698,11 +701,57 @@ export default function App() {
         }));
         setPage("studio");
       }
-      return true;
+      return data;
     } catch (e) {
       setError(e.message);
       return false;
     }
+  }
+  // 修图工坊（按需加载）。所有回调只改本地编辑器输入，绝不提交生成。
+  function openPhotoEditor({image,mode='adjust',mask='',target=null}){
+    setPhotoEditor({key:Date.now(),image,mode,mask,target});
+  }
+  function photoEditorFromImage(image,mode='adjust'){
+    if(!image?.url)return;
+    openPhotoEditor({image:{url:image.url,name:image.savedName||image.outputName||image.name||'',width:image.width,height:image.height},mode});
+  }
+  async function startInpaint(entry=selected,imageIndex=index){
+    const data=await useImage('infill',entry,imageIndex);
+    if(!data)return;
+    const image=entry.images[imageIndex];
+    openPhotoEditor({image:{dataUrl:data,name:image.savedName||image.outputName||image.name||'',width:image.width,height:image.height},mode:'inpaint',target:{width:state.width,height:state.height}});
+  }
+  function editInpaintMask(){
+    if(!state.source)return;
+    openPhotoEditor({image:{dataUrl:state.source,name:'inpaint-source.png'},mode:'inpaint',mask:state.mask,target:{width:state.width,height:state.height}});
+  }
+  // 修图工坊回传：底图/蒙版/尺寸写入主状态；提示词与强度/噪声只在有变化时写回当前编辑方案（卡片区间按原规则重排）。
+  function acceptEditedSource(kind,{imageDataUrl,maskDataUrl='',width,height,prompt,negative,strength,noise},{enhance=false}={}){
+    // One composed write: comparison.setEffective derives from the current snapshot, so separate calls would overwrite each other.
+    const changed=[];
+    if(typeof prompt==='string'&&prompt!==editState.prompt)changed.push('正面提示词');
+    if(typeof negative==='string'&&negative!==editState.negative)changed.push('负面提示词');
+    if(Number.isFinite(strength)&&strength!==Number(editState.strength))changed.push(`强度 ${strength.toFixed(2)}`);
+    if(Number.isFinite(noise)&&noise!==Number(editState.noise))changed.push(`噪声 ${noise.toFixed(2)}`);
+    comparison.setEffective(s=>{
+      let next={...s,source:imageDataUrl,mode:kind,mask:kind==='infill'?maskDataUrl:'',width,height,nativeModel:spec.inpaintingModel};
+      for(const [key,value] of [['prompt',prompt],['negative',negative]]){
+        if(typeof value!=='string'||value===s[key])continue;
+        const target=readPromptTarget(next,key);
+        next=target?writePromptTarget(next,key,value,rebaseCards(target.text,value,validCards(target.cards,target.text))):{...next,[key]:value};
+      }
+      if(Number.isFinite(strength))next.strength=strength;
+      if(Number.isFinite(noise))next.noise=noise;
+      return next;
+    });
+    setPhotoEditor(null);setFeature(null);setPage('studio');setViewPending(false);setShowComparison(false);followResults.current=false;setViewSource(true);
+    if(narrowWorkbench)setMobile('canvas');
+    const extra=changed.length?`，并更新了${changed.join('、')}`:'';
+    setNotice(kind==='infill'?`已把修图底图和蒙版送回局部重绘（${width} × ${height}）${extra}，尚未提交生成。`:enhance?`已按画质增强方案设为图生图（${width} × ${height}）${extra}，尚未提交生成。`:`已把修图结果设为图生图底图（${width} × ${height}），尚未提交生成。`);
+  }
+  async function sendEditedReference({imageDataUrl,name}){
+    await appendImportedReference({dataURL:imageDataUrl,name},preciseReferenceTarget());
+    setPhotoEditor(null);setFeature(null);
   }
   // History quick actions only prepare local editor inputs or the clipboard; none of them submits generation.
   async function historyQuickAction(entry, action) {
@@ -722,6 +771,8 @@ export default function App() {
         const blob = await response.blob();
         const picture = await readImageFile(new File([blob], image.name || 'history.png', {type: blob.type || 'image/png'}));
         await appendImportedReference(picture, target);
+      } else if (action === 'edit') {
+        photoEditorFromImage(image);
       } else if (action === 'seed') {
         if (!entry.requestUrl) throw Error('这条记录没有保存请求参数，无法读取 Seed。');
         const response = await fetch(entry.requestUrl);
@@ -1229,12 +1280,12 @@ export default function App() {
                       }}
                     />
                     {state.mode === "infill" && state.source && (
-                      <MaskEditor
-                        image={state.source}
+                      <InpaintHandoffCard
+                        source={state.source}
                         mask={state.mask}
-                        onChange={(v) => update("mask", v)}
                         width={state.width}
                         height={state.height}
+                        onEdit={editInpaintMask}
                       />
                     )}
                     <small>源图按目标宽高缩放后提交；白色蒙版区域重绘。</small>
@@ -1307,10 +1358,12 @@ export default function App() {
                       <button onClick={() => useImage("img2img")}>
                         图生图
                       </button>
-                      <button onClick={() => useImage("infill")}>
+                      <button onClick={() => startInpaint()} title="设为局部重绘底图，并在修图工坊中涂蒙版（不会提交生成）">
                         局部重绘
                       </button>
-                      <button onClick={() => useImage("enhance")}>增强</button>
+                      <button onClick={() => photoEditorFromImage(activeImage)} title="在修图工坊中调色、裁剪、打码、局部重绘或画质增强；原图不会被改动">
+                        <WandSparkles size={14} /> 修图
+                      </button>
                     </>
                   ) : null}
                   {selected.requestUrl && (
@@ -1508,10 +1561,11 @@ export default function App() {
         {feature.type==='atlas-favorites'&&<AtlasFavoritesPanel onCollect={seed=>setFeature({type:'library',seed})} onImport={file=>{setFeature(null);return inspectImage(file);}} onUseReference={useAtlasReference}/>}
         {['library','drafts'].includes(feature.type)&&<LibraryPanel key={feature.type} initialTab={feature.type==='drafts'?'drafts':'cards'} seed={feature.seed} editorState={editState} draftState={state} comparisonConfig={comparison.config} onApply={applyLibrary} onError={setError} onSaved={syncCardLabels} onChanged={()=>setLibraryRevision(v=>v+1)}/>}
         {feature.type==='agent'&&<AgentSetupPanel/>}
-        {feature.type==='generated-library'&&<GeneratedLibraryPanel onChanged={()=>{setSelected(null);setIndex(0);void refreshHistory(true);}} onError={setError} onSelect={(entry,index)=>{setSelected(entry);setIndex(index);setViewPending(false);setShowComparison(false);setViewSource(false);setFeature(null);}} onRestore={async(entry,index,detail)=>{try{const response=await api(entry.images?.[index]?.requestUrl||entry.requestUrl);setState({...stateFromPayload(response),seed:detail?.seed??-1});comparison.disarm();setFeature(null);setPage('studio');setNotice('已回填历史参数，未提交生成。');}catch(e){setError(e.message);}}}/>}
+        {feature.type==='generated-library'&&<GeneratedLibraryPanel onChanged={()=>{setSelected(null);setIndex(0);void refreshHistory(true);}} onError={setError} onSelect={(entry,index)=>{setSelected(entry);setIndex(index);setViewPending(false);setShowComparison(false);setViewSource(false);setFeature(null);}} onEdit={item=>photoEditorFromImage({url:item.url,name:item.filename,width:item.width,height:item.height})} onRestore={async(entry,index,detail)=>{try{const response=await api(entry.images?.[index]?.requestUrl||entry.requestUrl);setState({...stateFromPayload(response),seed:detail?.seed??-1});comparison.disarm();setFeature(null);setPage('studio');setNotice('已回填历史参数，未提交生成。');}catch(e){setError(e.message);}}}/>}
 
         {feature.type==='anlas'&&<AnlasPanel payload={preview} payloads={(()=>{try{return comparison.config.enabled?planComparison(state,comparison.config).jobs.map(j=>j.payload):null;}catch{return null;}})()} onError={setError} onChanged={setAnlas} onReset={()=>setResetAnlas(true)}/>}
       </Suspense></FeatureDialog>}
+      {photoEditor&&<Suspense fallback={null}><PhotoEditorDialog key={photoEditor.key} initialImage={photoEditor.image} initialMode={photoEditor.mode} initialMask={photoEditor.mask||null} initialTarget={photoEditor.target} initialPrompt={editState.prompt||''} initialNegative={editState.negative||''} initialParams={{strength:editState.strength,noise:editState.noise}} onApplyEnhance={result=>acceptEditedSource('img2img',result,{enhance:true})} onClose={()=>setPhotoEditor(null)} onApplyInpaint={result=>acceptEditedSource('infill',result)} onSendToImg2Img={result=>acceptEditedSource('img2img',result)} onSendToReference={sendEditedReference}/></Suspense>}
       {importCandidate && (
         <ImageImportDialog
           candidate={importCandidate}

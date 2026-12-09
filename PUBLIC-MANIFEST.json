@@ -1,6 +1,5 @@
 {
-  "version": "1.20.1",
-  "androidVersion": "1.13.0",
+  "version": "1.21.0",
   "gitHistory": false,
   "license": "MIT",
   "artworkLicense": "See docs/SOURCE-LICENSE.md",
@@ -31,64 +30,49 @@
       "sha256": "d7aa615475b8f405252d1eddb32b6a965faf84e8c01a07a7016be7ae4f1c990a"
     },
     {
-      "path": "LICENSE",
-      "bytes": 1067,
-      "sha256": "a5825eab64eb0f987a5cdf4c4bf588598d39e3cebeb4e453b921eb1c74f96375"
-    },
-    {
-      "path": "README.md",
-      "bytes": 45094,
-      "sha256": "f6114fc49261b90fc1aa43789323eecc69a6bba2c29397965aba709be3aba2d3"
-    },
-    {
-      "path": "SECURITY.md",
-      "bytes": 780,
-      "sha256": "998c68954fdfe6c022959c918ab8a7725d4cb7ebf74d7266f82bd63a00a79e22"
-    },
-    {
       "path": "android/.gitignore",
-      "bytes": 1824,
-      "sha256": "065e4a92a240fe11a0ea230491ad9dabef143f5fd5a3e6884ad6f0395666a971"
+      "bytes": 1925,
+      "sha256": "e1e2389e85e0216d031e1d50fb05f1c1818c1b093bb615bba5e51e5d79a23076"
     },
     {
       "path": "android/app/.gitignore",
-      "bytes": 26,
-      "sha256": "99c54e51ee601a60fbde8016b2cbf717483bc2e92773be86c9247d02a7fa6ea4"
+      "bytes": 28,
+      "sha256": "93bfe8edb44bfa558fb5e58590c1efd7cd8a5c3293eb69e1b762fac908f39b59"
     },
     {
       "path": "android/app/build.gradle",
-      "bytes": 2329,
-      "sha256": "49b547444a9cd0d324266ad627fb134affa9032b8c539f16b61019e4b4a33997"
+      "bytes": 2387,
+      "sha256": "563978091b77a0877b2f0a3749b0d6282b47b92d51744363923055c12e2c4d25"
     },
     {
       "path": "android/app/capacitor.build.gradle",
-      "bytes": 370,
-      "sha256": "7051cadfdbc532197d2cfd4f8a11684d81367f23cf7952e5a208f7b6aa0833e0"
+      "bytes": 389,
+      "sha256": "5c496cd60926e3c6b34c31f95fcc485723d643f906650c7690842e8af2150f41"
     },
     {
       "path": "android/app/proguard-rules.pro",
-      "bytes": 751,
-      "sha256": "1cf8c57e8f79c250b0af9c1a5a4edad71a5c348a79ab70243b6bae086c150ad2"
+      "bytes": 772,
+      "sha256": "a62624d7b48278452544f45d30648f7cc0dafc24561bd2e95074d4f5dab4313a"
     },
     {
       "path": "android/app/src/androidTest/java/com/getcapacitor/myapp/ExampleInstrumentedTest.java",
-      "bytes": 774,
-      "sha256": "ff50b4c110a7434312f9af54171f9e8523b015836f707c9b387b76d4c38a97f8"
+      "bytes": 800,
+      "sha256": "f2e64983510b1f1489b71721027151f497e71008bf7dcc323c2f26156d64dd2b"
     },
     {
       "path": "android/app/src/main/AndroidManifest.xml",
-      "bytes": 2036,
-      "sha256": "9ffbc90f787bdd84c77b93ff77fd8db71a5a28de6d96f2ec42d18126c8961a9e"
+      "bytes": 2083,
+      "sha256": "0ab9db430b881176bc33df98f0d19ed68ba54aa9859b85a014c264a54a8ff5bb"
     },
     {
       "path": "android/app/src/main/assets/capacitor.config.json",
-      "bytes": 359,
-      "sha256": "e79055669735ad23939d2e076916313e185d7f085ea14536eb421fc595dcb9ad"
+      "bytes": 380,
+      "sha256": "c27780b5eb1e578ee6cd3fbdc27d3e436216a149eb10b2cfbf800ee22adb6765"
     },
     {
       "path": "android/app/src/main/assets/capacitor.plugins.json",
-      "bytes": 3,
-      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+      "bytes": 4,
+      "sha256": "a5338d955b09046ec0b16f3a9625b7955c763aae07dc722e474e6078745f932f"
     },
     {
       "path": "android/app/src/main/assets/native/atlas-envelope.json",
@@ -97,73 +81,83 @@
     },
     {
       "path": "android/app/src/main/assets/native/schema.json",
-      "bytes": 65158,
-      "sha256": "22856785adec7bc9f6f7c164be789d5d8164804db90f2356136079faea5ce8d0"
+      "bytes": 67563,
+      "sha256": "4f0fe3d443e22aeaadee7f338fe1c51e6ccf0a3aee3f9fed16dc3755da27a7ba"
     },
     {
       "path": "android/app/src/main/java/app/luciferfx/share/FxAtlas.java",
-      "bytes": 7033,
-      "sha256": "dec74da3d2626ddbadc1364cea2d49a8c4ab6faa3f5f4dd756f97aeb5c9160ac"
+      "bytes": 7102,
+      "sha256": "ca98cdc90828ec9ced75f7275feddb4aab6d9d9d4630216e9cd2ddbb5ee7f7ba"
     },
     {
       "path": "android/app/src/main/java/app/luciferfx/share/FxCompat.java",
-      "bytes": 14054,
-      "sha256": "1ce77dcce79367413626d55279b2dc02554a78af637f3e94a8955b99211c8c05"
+      "bytes": 14131,
+      "sha256": "b5811267a113cb96b38657f057d4b8e859af46e45abd0c41d05feea38c913111"
     },
     {
       "path": "android/app/src/main/java/app/luciferfx/share/FxGallery.java",
-      "bytes": 4580,
-      "sha256": "1fe49408330e796e3fb10e00b36844bee712d8957dfd77ed23ae5735d533d3ae"
+      "bytes": 4593,
+      "sha256": "dfbda221a6d83471b0a9312cbaa13b3ad9031c51a8e6fad3649f0f4249ec2e57"
     },
     {
       "path": "android/app/src/main/java/app/luciferfx/share/FxGeneration.java",
-      "bytes": 29956,
-      "sha256": "a30a010f123577727b3508957e0139b7641bee7806f29e9c1c24305db5234807"
+      "bytes": 30045,
+      "sha256": "5beb49d4bd026fc5248c608451c92a536521e4ac4a7abe6738971525311eed1c"
     },
     {
       "path": "android/app/src/main/java/app/luciferfx/share/FxGenerationService.java",
-      "bytes": 3110,
-      "sha256": "0332c2c7c3c2bbc3cbc525d10ae67faa23abe2035259ce80bfe2e08f6cdd9852"
+      "bytes": 3129,
+      "sha256": "360118692fa6c82558e0a1b249f609381882acfba090983fc6a6e47f8d64ebc9"
     },
     {
       "path": "android/app/src/main/java/app/luciferfx/share/FxHttp.java",
-      "bytes": 3907,
-      "sha256": "c1e1135887c7c063cb5a57f693afaa6841d5692717492ab52a5289943118712e"
+      "bytes": 3925,
+      "sha256": "4100f8c68fbe6b29f2df10036296982288d8c0043dcd4a7bacab62f8dd68e798"
     },
     {
       "path": "android/app/src/main/java/app/luciferfx/share/FxLibrary.java",
-      "bytes": 20120,
-      "sha256": "3004c26d071c9c2035dc2a6c3374b3f5e86814377df6d31bb1b04717079bc6e0"
+      "bytes": 20202,
+      "sha256": "d42c440e78364480ad9715e04a1f9b5c9a6521625986a57b6d3637d6686c4fe1"
     },
     {
       "path": "android/app/src/main/java/app/luciferfx/share/FxModelPolicy.java",
-      "bytes": 3059,
-      "sha256": "bf99d7e2409bd47c43df34c6ae11505a2dac31d62de34c93df69fc4170bbee21"
+      "bytes": 3074,
+      "sha256": "7ae89994883b530c4e0bee2e8056ad2faa189be9fb611e5047863acd51db10f0"
     },
     {
       "path": "android/app/src/main/java/app/luciferfx/share/FxPlatformPlugin.java",
-      "bytes": 3888,
-      "sha256": "2f2bf3328c534e409d94f631200aca25ada4fa19237ebccece5e4db382e4f40b"
+      "bytes": 3898,
+      "sha256": "9cf08c6863b70e0c139cb07623cc9c008dadf0e970da230aecc3fd3c84f0de7d"
     },
     {
       "path": "android/app/src/main/java/app/luciferfx/share/FxRuntime.java",
-      "bytes": 30429,
-      "sha256": "b73c42276d99526e47077bdb57d392e59aaef81e49424de51234fb9195f58ea7"
+      "bytes": 30511,
+      "sha256": "ff2e9a775128f9894804a60b23f857f3c3d7a21c3be35fd9596c3ee92c7952e5"
     },
     {
       "path": "android/app/src/main/java/app/luciferfx/share/FxServer.java",
-      "bytes": 4597,
-      "sha256": "5292ab8999f9d6166a05bb3c585027fc050260bba840171bbef368d400d95087"
+      "bytes": 4615,
+      "sha256": "f46fbfd5fc9a2b1534c28739b9864bd4d5c99779c370ed8e3f21b1d87a963a8c"
     },
     {
       "path": "android/app/src/main/java/app/luciferfx/share/FxStorage.java",
-      "bytes": 8160,
-      "sha256": "a735e33ec6bc6e5ad29d4f1838d95ffc6b2632cdf5e33f1c41f9afe3d2af9761"
+      "bytes": 8206,
+      "sha256": "b6c73c356be301b79575d2d10cc0de8f6c7333aae2f8229f50ccee4366d1df80"
     },
     {
       "path": "android/app/src/main/java/app/luciferfx/share/MainActivity.java",
-      "bytes": 5104,
-      "sha256": "1aa5a4e4c6c18f536dfd606bfa0a37b3010e838c3819f6d2d61daf25351baaf5"
+      "bytes": 5117,
+      "sha256": "3d208959e6ec474fb59cc910dc98c92aa41246dc9d88e1824c2bd92d438dc68e"
+    },
+    {
+      "path": "android/app/src/main/res/drawable/ic_launcher_background.xml",
+      "bytes": 5776,
+      "sha256": "61acabdec7880108a9850fdc6cea1a6fc974114bae875bdcadc70078bf4e615f"
+    },
+    {
+      "path": "android/app/src/main/res/drawable/splash.png",
+      "bytes": 4003,
+      "sha256": "5980ba5317151a42c5d88563c9e9a278d3a1e606a71b3d1bf4a42813a5279b3c"
     },
     {
       "path": "android/app/src/main/res/drawable-land-hdpi/splash.png",
@@ -222,38 +216,23 @@
     },
     {
       "path": "android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml",
-      "bytes": 1880,
-      "sha256": "a8514094f754b099d3e55ce1d6e0b2de79db418b2eeacb0fc2a6bb0bfadef221"
-    },
-    {
-      "path": "android/app/src/main/res/drawable/ic_launcher_background.xml",
-      "bytes": 5606,
-      "sha256": "718ba51adf166bb55c3e9936bb8199a0148457f7f0191aaa2f37a94f3159d6ec"
-    },
-    {
-      "path": "android/app/src/main/res/drawable/splash.png",
-      "bytes": 4003,
-      "sha256": "5980ba5317151a42c5d88563c9e9a278d3a1e606a71b3d1bf4a42813a5279b3c"
+      "bytes": 1914,
+      "sha256": "fe3c9a470d9dfc34dfefa1cbbaf67f16174cdd3d242a1d4f6bd09483ea38c29b"
     },
     {
       "path": "android/app/src/main/res/layout/activity_main.xml",
-      "bytes": 535,
-      "sha256": "5d770feb791313b947020cbfc57e5c733c556dac5e9e49261a1190e527073253"
-    },
-    {
-      "path": "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
-      "bytes": 265,
-      "sha256": "9c3a7e0a6515c6e1a7ae834a9ae430311ebc3241f7b2e5e7f0460aa690709a7c"
+      "bytes": 547,
+      "sha256": "61e5b7029215a836abe562b61d037bd5e59e68e28cbaab42b9f503ba5bf3ca57"
     },
     {
       "path": "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml",
-      "bytes": 265,
-      "sha256": "9c3a7e0a6515c6e1a7ae834a9ae430311ebc3241f7b2e5e7f0460aa690709a7c"
+      "bytes": 269,
+      "sha256": "6be9be8d39cb250f663814bc3ac3ba570d9629be22fbebcc95d0c058e2249717"
     },
     {
-      "path": "android/app/src/main/res/mipmap-hdpi/ic_launcher.png",
-      "bytes": 2786,
-      "sha256": "72b71c3581ca3b5a23b1c168d69b9d855b3f184fa079902a01f088eb4f0607d5"
+      "path": "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+      "bytes": 269,
+      "sha256": "6be9be8d39cb250f663814bc3ac3ba570d9629be22fbebcc95d0c058e2249717"
     },
     {
       "path": "android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png",
@@ -266,9 +245,9 @@
       "sha256": "bfcc1b0fa931b14bb241372c76ab4f04374b67d02363c98d9cb12edfdacdf5f3"
     },
     {
-      "path": "android/app/src/main/res/mipmap-mdpi/ic_launcher.png",
-      "bytes": 1869,
-      "sha256": "27ed3603010ebc278f64f8645741ab132ff517abb5308eb9df6c8e42a48956b2"
+      "path": "android/app/src/main/res/mipmap-hdpi/ic_launcher.png",
+      "bytes": 2786,
+      "sha256": "72b71c3581ca3b5a23b1c168d69b9d855b3f184fa079902a01f088eb4f0607d5"
     },
     {
       "path": "android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png",
@@ -281,9 +260,9 @@
       "sha256": "0166fc333074c373fbd0ce6b5defd71552166165ac778121ca9c9dff6b83f0fc"
     },
     {
-      "path": "android/app/src/main/res/mipmap-xhdpi/ic_launcher.png",
-      "bytes": 3981,
-      "sha256": "d35dbfff175b83c13ef59cf924abfc810f7b6a158595d7417c5498ea8c7c7ed1"
+      "path": "android/app/src/main/res/mipmap-mdpi/ic_launcher.png",
+      "bytes": 1869,
+      "sha256": "27ed3603010ebc278f64f8645741ab132ff517abb5308eb9df6c8e42a48956b2"
     },
     {
       "path": "android/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png",
@@ -296,9 +275,9 @@
       "sha256": "40911a00922868686854a4804b93fd6e56b503664696de03f450bff690affb6d"
     },
     {
-      "path": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png",
-      "bytes": 6644,
-      "sha256": "ed346eb1e3f0280f15709393705899b3ff55c20b88f4e0308006b3c33cf5fe14"
+      "path": "android/app/src/main/res/mipmap-xhdpi/ic_launcher.png",
+      "bytes": 3981,
+      "sha256": "d35dbfff175b83c13ef59cf924abfc810f7b6a158595d7417c5498ea8c7c7ed1"
     },
     {
       "path": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png",
@@ -311,9 +290,9 @@
       "sha256": "1ee4cd9ff371dcb2e3938097e434f6fb8731688ed7165e61fc63693ad5b2f455"
     },
     {
-      "path": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
-      "bytes": 9441,
-      "sha256": "87cb2f2ffe992652bb4fa768c73719a37b5852ab17fbf8e170e888f7a42b0761"
+      "path": "android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png",
+      "bytes": 6644,
+      "sha256": "ed346eb1e3f0280f15709393705899b3ff55c20b88f4e0308006b3c33cf5fe14"
     },
     {
       "path": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png",
@@ -326,59 +305,64 @@
       "sha256": "ab93096331e7cd8ec379f73f1e9adcaaa9ee1115c9f4ff10411a811fb9700174"
     },
     {
+      "path": "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+      "bytes": 9441,
+      "sha256": "87cb2f2ffe992652bb4fa768c73719a37b5852ab17fbf8e170e888f7a42b0761"
+    },
+    {
       "path": "android/app/src/main/res/values/ic_launcher_background.xml",
-      "bytes": 120,
-      "sha256": "cd40bafe618ff506f4088778b135cb4faa15f25e0c9b475e22d730c74b7be115"
+      "bytes": 123,
+      "sha256": "1cab1aa686b81505433a474a3408f56d39a3dff8f1ff66c16d866a8fa4b806be"
     },
     {
       "path": "android/app/src/main/res/values/strings.xml",
-      "bytes": 314,
-      "sha256": "8e736b6f6738fd9c0d2e2c91e75630d491a02a1df28ede434355d7c86bdddb9a"
+      "bytes": 321,
+      "sha256": "9fd4fd33a5a972e69737d72798e262b8df78953b3a41afef87fa6cb20024b3b9"
     },
     {
       "path": "android/app/src/main/res/values/styles.xml",
-      "bytes": 823,
-      "sha256": "18ebba36575e9461347ee67361b23caf095f158ee85dbefe1b83a4669ba5bd6c"
+      "bytes": 844,
+      "sha256": "8207f1e42dd22d6d2fddb0bdad3ee9e7db9535a0368aae0b4daadead05112655"
     },
     {
       "path": "android/app/src/main/res/xml/config.xml",
-      "bytes": 185,
-      "sha256": "e9dcda493e663c5c4db9e3cb3bd968477a6e90aa8840bcbba40d72ed54b767ce"
+      "bytes": 190,
+      "sha256": "ede5e6b9a7cc41d1d88decae7c63c0129e8ccfe9652dbbe03fc0cbcc5f511948"
     },
     {
       "path": "android/app/src/main/res/xml/file_paths.xml",
-      "bytes": 172,
-      "sha256": "8f0e1197463b892b1e7c96bf5056c8fc1c432cff756046801a990991e8221728"
+      "bytes": 176,
+      "sha256": "b117edbc0f302eb278dbbd23772b0b80d2afd9713547d983f0667c85cddce23f"
     },
     {
       "path": "android/app/src/main/res/xml/network_security_config.xml",
-      "bytes": 315,
-      "sha256": "c9aeeb8020433e71028d4fea9c8c467378508442b4de8f562ff60d25fcac3ded"
+      "bytes": 320,
+      "sha256": "92bc7b9664595ec8628c10518a92ba846038f7dd2f3bd30c79f9fcef15aa11b7"
     },
     {
       "path": "android/app/src/test/java/com/getcapacitor/myapp/ExampleUnitTest.java",
-      "bytes": 402,
-      "sha256": "d4045ae8fac1f0807e6b24eb34e68409a9a235df9d1a3f896fb8c9a49424363d"
+      "bytes": 420,
+      "sha256": "486e7e67ed195d642340a4849575d406c4414e77e21e8bfbe5ef40b796a14557"
     },
     {
       "path": "android/build.gradle",
-      "bytes": 637,
-      "sha256": "46ade7db7afeb8049ccea59fce83095dca736ceb8c9acd79cc944e988c3357d9"
+      "bytes": 666,
+      "sha256": "735dafec431688f5202b4f4bb40e0ef9a78e3a3dccb98fcdb5b2725195564bfe"
     },
     {
       "path": "android/capacitor-cordova-android-plugins/build.gradle",
-      "bytes": 1668,
-      "sha256": "28e3fa281f4d1e388bf98abc7f5bb31e672516e385c165c719d201ed54b8236e"
+      "bytes": 1726,
+      "sha256": "f23769cc00e7ef9a6aea66fb95acde7e94d79480dfe8cf5248dab3526f005ded"
     },
     {
       "path": "android/capacitor-cordova-android-plugins/cordova.variables.gradle",
-      "bytes": 312,
-      "sha256": "b13104b34f7738abceec358ae8226ba5e64855e97babde54a115880e9b9bd47b"
+      "bytes": 318,
+      "sha256": "92271bc5a5578f1688f0f451c42c6328cf82f80145abe787052c4e626117efe4"
     },
     {
       "path": "android/capacitor-cordova-android-plugins/src/main/AndroidManifest.xml",
-      "bytes": 245,
-      "sha256": "6a09f1b35792a16ed531a31b39a8466237b1ca65c9ccdc03f18af0a9c0989428"
+      "bytes": 252,
+      "sha256": "7aac3e22afb6308bb7c679c06a2404af70613c7c291204310290e9039ea8b789"
     },
     {
       "path": "android/capacitor-cordova-android-plugins/src/main/java/.gitkeep",
@@ -387,18 +371,13 @@
     },
     {
       "path": "android/capacitor-cordova-android-plugins/src/main/res/.gitkeep",
-      "bytes": 1,
-      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+      "bytes": 2,
+      "sha256": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6"
     },
     {
       "path": "android/capacitor.settings.gradle",
-      "bytes": 207,
-      "sha256": "b488e162f552d6efb8286793c7871bbc1061c9bf5ca3a6a495fdeb8988a541c7"
-    },
-    {
-      "path": "android/gradle.properties",
-      "bytes": 1036,
-      "sha256": "643eea4f9581e6f623c25a8455a05cc55faec856aa39a19e5cc350b113f3cf6e"
+      "bytes": 210,
+      "sha256": "96e9f64b9c2131b2c4afd4839508062ffeb44f8838cbb4132465120d0b4432d9"
     },
     {
       "path": "android/gradle/wrapper/gradle-wrapper.jar",
@@ -407,13 +386,18 @@
     },
     {
       "path": "android/gradle/wrapper/gradle-wrapper.properties",
-      "bytes": 253,
-      "sha256": "9a479a85aa879bb55284fc16d0de5b81a745c3854f4e2d88c42e7debaf007435"
+      "bytes": 260,
+      "sha256": "1adf3caeedad6ae5b3a0a410e1dd94ca552d6e6f02ee68cbaf849cd5e7877d17"
+    },
+    {
+      "path": "android/gradle.properties",
+      "bytes": 1060,
+      "sha256": "3825296168100d4cc26f8a4d2aa0e3828973f50419cd091819da1651f15d9c56"
     },
     {
       "path": "android/gradlew",
-      "bytes": 8733,
-      "sha256": "b187b4c52e749f5760afdd6fadc31b2a98ad35fb249bf0dff03b72650f320409"
+      "bytes": 8984,
+      "sha256": "28d2c82e7f9cca986ee8da10ba939cf9260d682f73936b2b6d2545e35360ce7b"
     },
     {
       "path": "android/gradlew.bat",
@@ -422,13 +406,13 @@
     },
     {
       "path": "android/settings.gradle",
-      "bytes": 208,
-      "sha256": "6ce098d15ebd69b44c4ecd786bca1bdc366340d2459b2af4d7bb0ab317aa9669"
+      "bytes": 212,
+      "sha256": "9c6c826e55d5cd4feb1f18f49ce3ab7d19f33bf30893d8750afb2c3b45872934"
     },
     {
       "path": "android/variables.gradle",
-      "bytes": 499,
-      "sha256": "2488763e986ea629c13e771ba9d886608fca8cb97809c1c0b3603011b4dba217"
+      "bytes": 515,
+      "sha256": "c09a732c7c857615ebad1b32eedde87472eeb0f75780ca470bd9e5f77a853b54"
     },
     {
       "path": "assets/readme/release-1.18.0.png",
@@ -592,13 +576,13 @@
     },
     {
       "path": "docs/ANDROID-SOURCE.md",
-      "bytes": 2502,
-      "sha256": "6a5503fbe3fcbe68336e7091f9dfec4349f202cf3ea5825fcc99b96c4b3fefc3"
+      "bytes": 2526,
+      "sha256": "b879691f81e0c52d9206a175a5c0a08bd350d3f3078a60366c27e0347ccf3717"
     },
     {
       "path": "docs/ANDROID-UPGRADE.md",
-      "bytes": 2229,
-      "sha256": "e228c8ce4ff7977c018b0ed9d499cc533769bf1d00fa1fb59ac8bc4cedabfd2c"
+      "bytes": 2244,
+      "sha256": "0d02581001e39dd64967cdb754e97fb0c41c690844876d566d1024cc249e9a58"
     },
     {
       "path": "docs/ART-NOTICE.md",
@@ -606,14 +590,19 @@
       "sha256": "7a2929f4c3cab22824bd9e3eafadf0e721f587c39a7c268596a6faa03a0c4ebb"
     },
     {
+      "path": "docs/CHANGELOG.md",
+      "bytes": 27886,
+      "sha256": "3e86a27473e43660c6644aeb7ae0cca8b7b1606d163ba347f605594e16487a10"
+    },
+    {
       "path": "docs/DEVELOPMENT.md",
-      "bytes": 1753,
-      "sha256": "11553da4f59f38b9c835b51ac846ccba03f9f71895f1fad4c590d66f7a70ddff"
+      "bytes": 1773,
+      "sha256": "0d3e5d47e1e070e073d326f3462b39dce936d72a4ff0f84e485807a7bf09b650"
     },
     {
       "path": "docs/EDITION-DIFFERENCES.md",
-      "bytes": 1466,
-      "sha256": "ffc3180035780d349bc5bfd61032e786ac4d4e01f5cff0c292aed97c7024e05b"
+      "bytes": 1483,
+      "sha256": "75a523ade1e144670a0d6c9f884f1c876bf3b9e8f733c86ce6dccc84efed2bee"
     },
     {
       "path": "docs/SOURCE-LICENSE.md",
@@ -636,14 +625,19 @@
       "sha256": "d9c77f3fce56a022fcaf6b24c1a404b132112d8cd63871d13d94af9feadb7a04"
     },
     {
+      "path": "LICENSE",
+      "bytes": 1067,
+      "sha256": "a5825eab64eb0f987a5cdf4c4bf588598d39e3cebeb4e453b921eb1c74f96375"
+    },
+    {
       "path": "package-lock.json",
       "bytes": 105025,
-      "sha256": "9b737b36b9cabb05f6bc304fffb8c58a084f36701d62d5af44ccace607e18e7c"
+      "sha256": "d07201c19ec9223494f890b34a5296a839b4c70b5fc85ffd1b551cd5f279e47e"
     },
     {
       "path": "package.json",
       "bytes": 1249,
-      "sha256": "58eb3653cb558750c8893f9cc017464cb92da2c8385c847d10166ef28729934b"
+      "sha256": "14723ba49549411608965f7cb359878cbf3c4b4e36a367b7cefdaf2fff42a9e0"
     },
     {
       "path": "playwright.config.mjs",
@@ -654,11 +648,6 @@
       "path": "playwright.themes.config.mjs",
       "bytes": 698,
       "sha256": "6d5eb0a333ef3ed55b7c7dd5152277d26f72caea10697ebf1d09f5794a4a7e60"
-    },
-    {
-      "path": "public/THIRD-PARTY-NOTICES.md",
-      "bytes": 1577,
-      "sha256": "dd574ce93bf094890cbc0dd4688efd4e101e497154fb19c407358627874e3164"
     },
     {
       "path": "public/assets/character-ui/lily.png",
@@ -756,16 +745,6 @@
       "sha256": "d9be39b91e58f90504e7e1604a55b96bc7327fb2e0fb0864ac7783eb613645be"
     },
     {
-      "path": "public/assets/themes/exstia/NOTICE.md",
-      "bytes": 1041,
-      "sha256": "d44c55c5748790a90e1a95cbe0f0458b1712b49508de5ffe7023b2f9884fda13"
-    },
-    {
-      "path": "public/assets/themes/exstia/OFL.txt",
-      "bytes": 4350,
-      "sha256": "5e0da210fb04058a8c0087985d2d456b931c2579811a49655721d3cf0c36b6d6"
-    },
-    {
       "path": "public/assets/themes/exstia/azarin-normal.png",
       "bytes": 453981,
       "sha256": "d63ce4b2f2f9478fd3e3425252d2f648b562c1db7a7cbd5cd9691a40b580f87b"
@@ -784,6 +763,16 @@
       "path": "public/assets/themes/exstia/marina-2026-transform.webp",
       "bytes": 215952,
       "sha256": "f25ca7bb4f91ed362257f859442325a4906ceb3057425c891781f8741eb6a67f"
+    },
+    {
+      "path": "public/assets/themes/exstia/NOTICE.md",
+      "bytes": 1041,
+      "sha256": "d44c55c5748790a90e1a95cbe0f0458b1712b49508de5ffe7023b2f9884fda13"
+    },
+    {
+      "path": "public/assets/themes/exstia/OFL.txt",
+      "bytes": 4350,
+      "sha256": "5e0da210fb04058a8c0087985d2d456b931c2579811a49655721d3cf0c36b6d6"
     },
     {
       "path": "public/assets/themes/exstia/quote-mincho.woff2",
@@ -806,11 +795,6 @@
       "sha256": "206c1ef1b209446c77e13b8a59b96002a941f16724cfa3871801bda7d1d12139"
     },
     {
-      "path": "public/assets/themes/precure/SOURCES.md",
-      "bytes": 714,
-      "sha256": "9c883055cf21d93f050246fd6a6f13630727cb8caba68d78ca651eb6d7114908"
-    },
-    {
       "path": "public/assets/themes/precure/days-atlas.png",
       "bytes": 2098654,
       "sha256": "f97e411b2cfcad1eb69ef68cdf5ca9bbd0894779863731310f2f3cf53d89e9ce"
@@ -824,6 +808,11 @@
       "path": "public/assets/themes/precure/scrapbook-atlas.png",
       "bytes": 1888088,
       "sha256": "f6a05965b88612d197550f6f7acb52e3640adcc35c01bb735f1f3105eac0a19a"
+    },
+    {
+      "path": "public/assets/themes/precure/SOURCES.md",
+      "bytes": 714,
+      "sha256": "9c883055cf21d93f050246fd6a6f13630727cb8caba68d78ca651eb6d7114908"
     },
     {
       "path": "public/assets/themes/symphonic/lily.png",
@@ -896,14 +885,14 @@
       "sha256": "c9b7e223adfb42b4153d0737e9d7ee3c7c52d065f867225826cfa3c2e3fd9790"
     },
     {
-      "path": "public/tag-data/LICENSE.txt",
-      "bytes": 2132,
-      "sha256": "b6e4b1bbe6bc1bbccb1128aef5b45ddecad8a76e52995e7ebe0b8c287d9db7c3"
-    },
-    {
       "path": "public/tag-data/danbooru.json",
       "bytes": 6800666,
       "sha256": "e03a02e77039e1ac36620f9085515fadc1766cab7f6e60ca2b02898d014c3457"
+    },
+    {
+      "path": "public/tag-data/LICENSE.txt",
+      "bytes": 2132,
+      "sha256": "b6e4b1bbe6bc1bbccb1128aef5b45ddecad8a76e52995e7ebe0b8c287d9db7c3"
     },
     {
       "path": "public/tag-data/source.json",
@@ -911,9 +900,14 @@
       "sha256": "5a95e70e18cd95ba420dd38915f3e7055d988783e6efe007dded0cf92fb4166a"
     },
     {
-      "path": "scripts/Launcher.cs",
-      "bytes": 9001,
-      "sha256": "0561d1290c104cc1f79b82622b68ac7b11e6b1841d16f7fa39f55db91e944994"
+      "path": "public/THIRD-PARTY-NOTICES.md",
+      "bytes": 1577,
+      "sha256": "dd574ce93bf094890cbc0dd4688efd4e101e497154fb19c407358627874e3164"
+    },
+    {
+      "path": "README.md",
+      "bytes": 11931,
+      "sha256": "453583dbe6a8b6f134cbddb17e70a25402981de4a0913562fe347eb35355be63"
     },
     {
       "path": "scripts/apply-update.mjs",
@@ -927,8 +921,8 @@
     },
     {
       "path": "scripts/audit-android.mjs",
-      "bytes": 2311,
-      "sha256": "42e8818c769ddfe480135a612908946b4accfa6ca77f7306723ea099cab68c17"
+      "bytes": 2333,
+      "sha256": "26ea983a059a4cfa4d35d997306b9ab12da732ffac0e1f23b6324813b8d1cc4a"
     },
     {
       "path": "scripts/audit-public-candidate.mjs",
@@ -961,24 +955,29 @@
       "sha256": "9197ce7e05fb9e157695d6576dddf6bdee538111f399fc92f5e8ad4241d53527"
     },
     {
+      "path": "scripts/Launcher.cs",
+      "bytes": 9001,
+      "sha256": "0561d1290c104cc1f79b82622b68ac7b11e6b1841d16f7fa39f55db91e944994"
+    },
+    {
       "path": "scripts/make-glossary.mjs",
       "bytes": 7111,
       "sha256": "17c24d4c0cace7e51d7e4116b5fc5cd822d3b2ca87f67588ea2771ff80b88ae1"
     },
     {
       "path": "scripts/package-android-release.mjs",
-      "bytes": 2247,
-      "sha256": "d7b27803e990ec18d023c3fc9b677c08d8b298b97659283b98e631922ab727e4"
+      "bytes": 2272,
+      "sha256": "e5b3a7b94dbfdd71e61ae62d37b25e25aba8f04af437d62b0b32c233f60de77d"
     },
     {
       "path": "scripts/package-android.mjs",
-      "bytes": 40,
-      "sha256": "1a996c2a7c3a912d9bd6c3c9ba63ce5354c0dcb7c551bf40410d17dcb3540bd7"
+      "bytes": 41,
+      "sha256": "7b1e12a26071122926a6c101ca1daed955035726546d684e48f6087c7c49850a"
     },
     {
       "path": "scripts/package-windows.mjs",
-      "bytes": 6829,
-      "sha256": "0d7b1e0c74be3a17b087d463132f68273c64f2f57e83ce988088218a64205cf2"
+      "bytes": 7067,
+      "sha256": "a2f15541a272723fb8d18ff783d1ec2e6710d99869b7e1313f1ef2ddaf2b8d99"
     },
     {
       "path": "scripts/prepare-android.mjs",
@@ -988,7 +987,7 @@
     {
       "path": "scripts/prepare-public-source.mjs",
       "bytes": 3459,
-      "sha256": "42aae58d1f781a00130dc688bb012d2e493792484b983307b0a291b89466f726"
+      "sha256": "7d1d7358df91be53c9fa8b242ec2c1974cd097719ae98a0641b3cac511b4b497"
     },
     {
       "path": "scripts/qa-server.mjs",
@@ -1007,18 +1006,18 @@
     },
     {
       "path": "scripts/sync-android.mjs",
-      "bytes": 662,
-      "sha256": "659be37ac2e7e962e54993856a3104a5acee3aff1d68026ba911bd97a3cbfccf"
+      "bytes": 669,
+      "sha256": "c0bb29959db92a80ca59c31588bf3afc8d10898a83de7f1df44e50175b35bc73"
     },
     {
-      "path": "server/DesktopBridge.cs",
-      "bytes": 5431,
-      "sha256": "0f9057f79218f7d7d8c006ad40b40c003cd531a636c6cbd642937610c2d824d7"
+      "path": "scripts/windows-package-lifecycle.mjs",
+      "bytes": 6371,
+      "sha256": "8cdda6aa1958d9268959f380f0cf08cef1792233e22e4f427d0c8c2813ba05fe"
     },
     {
-      "path": "server/ResidentHost.cs",
-      "bytes": 10805,
-      "sha256": "ba3f8f292c9cd8469686841e0e21c4c451eaf9b63b2cc19636d9d28e2bba17f2"
+      "path": "SECURITY.md",
+      "bytes": 780,
+      "sha256": "998c68954fdfe6c022959c918ab8a7725d4cb7ebf74d7266f82bd63a00a79e22"
     },
     {
       "path": "server/agent-setup.mjs",
@@ -1076,6 +1075,11 @@
       "sha256": "a4563659b829768fef522f003aedf996872238fbbad541b83fe774c838644bea"
     },
     {
+      "path": "server/DesktopBridge.cs",
+      "bytes": 5431,
+      "sha256": "0f9057f79218f7d7d8c006ad40b40c003cd531a636c6cbd642937610c2d824d7"
+    },
+    {
       "path": "server/features.mjs",
       "bytes": 2879,
       "sha256": "85b62fcac5ff1a16d73dfb54f522849c03c91f30641f594e84bb4a175c7daf93"
@@ -1107,8 +1111,8 @@
     },
     {
       "path": "server/index.mjs",
-      "bytes": 80243,
-      "sha256": "3321c8b28e9389a9cfeff7c9818d3b1e70444c9e35c8315d904b0f0cb9d053f9"
+      "bytes": 86212,
+      "sha256": "552f13fc718b7a749dd9fd057e1e86f2e37ab96c06d57ba24ad67953934bc71f"
     },
     {
       "path": "server/interrupted-usage.mjs",
@@ -1156,6 +1160,11 @@
       "sha256": "5fc58ecbc8ee6f9606449bdb4f9176c52712b48414428ef5bd3d6763292ff2b2"
     },
     {
+      "path": "server/ResidentHost.cs",
+      "bytes": 10805,
+      "sha256": "ba3f8f292c9cd8469686841e0e21c4c451eaf9b63b2cc19636d9d28e2bba17f2"
+    },
+    {
       "path": "shared/anlas-pricing.json",
       "bytes": 3998,
       "sha256": "ff3e480d586307babe1f2b4075ff0b68743db0768df9679fb344537a474f6062"
@@ -1167,8 +1176,8 @@
     },
     {
       "path": "shared/release-config.mjs",
-      "bytes": 357,
-      "sha256": "4f396db44feea39cc2eebdceebffc906ab665b3bd048efb8b96efdb6b6f9d081"
+      "bytes": 349,
+      "sha256": "f2a0dcd5691f0134b2b7c840c7e8bcc117b2256784ba593e5b40215998fe350d"
     },
     {
       "path": "shared/schema.json",
@@ -1177,8 +1186,8 @@
     },
     {
       "path": "src/App.jsx",
-      "bytes": 98168,
-      "sha256": "4bced69788c6fbeb2b17029e07642c387c12806af402d6b6d56297dc47b9148a"
+      "bytes": 101354,
+      "sha256": "92690a529b702a2d40d2d062923be6abcbf71f46281b7e8d22e920d50b129ab5"
     },
     {
       "path": "src/appearance.css",
@@ -1226,6 +1235,16 @@
       "sha256": "16b25dfd6b7b9455de00a8dc6bc3a1bd75c34e89dc99a9bd229729a222fe9237"
     },
     {
+      "path": "src/components/atlas-favorites.css",
+      "bytes": 6980,
+      "sha256": "14afd43807209569bb911bc2290454c9928e6e3bb6229604125a64845afc977f"
+    },
+    {
+      "path": "src/components/atlas-panel.css",
+      "bytes": 2867,
+      "sha256": "60bcfca2079685abe59cf88b9c77b8f4710b8c244befe2d87edd734518b779b6"
+    },
+    {
       "path": "src/components/AtlasFavoritesPanel.jsx",
       "bytes": 22698,
       "sha256": "6a6499cb69483782c1a6598a7fd58e70ae4b1c2c0474a50061317c51c926b4d8"
@@ -1261,11 +1280,6 @@
       "sha256": "9a125551a2083bf99c9a404e5e24f3b5e5fc621caf38356bc59eac5237dbac01"
     },
     {
-      "path": "src/components/DanFavoriteButton.jsx",
-      "bytes": 2392,
-      "sha256": "9dc30ff20cc54de9643400865cb3af8975205dddb876ebcccd267ed7dd385775"
-    },
-    {
       "path": "src/components/DanbooruImageViewer.jsx",
       "bytes": 6071,
       "sha256": "2f3d6cc06f8eb559744a331f824bfbeae941871cf94732f1ac3aef23dd82443c"
@@ -1286,6 +1300,16 @@
       "sha256": "0f3161483b2cebf96137ff081eb6e3abf7980ff8b0757adcf3d233b98561b1dd"
     },
     {
+      "path": "src/components/DanFavoriteButton.jsx",
+      "bytes": 2392,
+      "sha256": "9dc30ff20cc54de9643400865cb3af8975205dddb876ebcccd267ed7dd385775"
+    },
+    {
+      "path": "src/components/exstia-theme.css",
+      "bytes": 21283,
+      "sha256": "a029afcae527d8589ef20dc879dd8eb14e50859322752c4e50e3623ecf27f5a1"
+    },
+    {
       "path": "src/components/ExstiaTheme.jsx",
       "bytes": 4808,
       "sha256": "b6acb73d7f6e6092292fab0fa8c5a7b20b948be36e544325c443bb259adf4be0"
@@ -1301,9 +1325,19 @@
       "sha256": "6cbe3dabea93b7a769532fc2e13753cd2707f664e9e6e40f7ac7c27564f5f64d"
     },
     {
+      "path": "src/components/generated-library.css",
+      "bytes": 13353,
+      "sha256": "e51a95cde118c8b110f821f79e0bb8a7139dd0dc893a22f66932a4e396c6e983"
+    },
+    {
       "path": "src/components/GeneratedLibraryPanel.jsx",
-      "bytes": 27282,
-      "sha256": "c2ea51bf8e26ded006b4436f0443e22ebe790e8b3dda2356da1d478cb9bf9179"
+      "bytes": 27465,
+      "sha256": "876677fa33f2f0d756455abaf3f3f2fa7348ce25af6ce838278d4cac96bd3a97"
+    },
+    {
+      "path": "src/components/generation-cost.css",
+      "bytes": 3077,
+      "sha256": "98922d407d22ed5ea10c66684445a0f437851b46e253a3c51adfa86f57805959"
     },
     {
       "path": "src/components/GenerationCostBadge.jsx",
@@ -1321,9 +1355,19 @@
       "sha256": "cf5c5bd4f8e75cd348aca0387270592f29b6452269d943fa5123362556877d6c"
     },
     {
+      "path": "src/components/history-sidebar.css",
+      "bytes": 5541,
+      "sha256": "4f011f8fa97b03d6c27c83e26f55a3837aec2ec62805180398c87ae6cac684c0"
+    },
+    {
       "path": "src/components/HistorySidebar.jsx",
-      "bytes": 6780,
-      "sha256": "37ec7da04b801de5f73a06d38b522dfb5f16755541dd60dc913ce156dd70634d"
+      "bytes": 6984,
+      "sha256": "7b03f890069df20cdf59367028a9fafa86859f958a1e0867426a288c407c2bdb"
+    },
+    {
+      "path": "src/components/image-viewport.css",
+      "bytes": 6725,
+      "sha256": "694138cf28df162cb8b6b17cf66aae0d4f751acbd4ab250c7fb9a5557067b538"
     },
     {
       "path": "src/components/ImageImportDialog.jsx",
@@ -1341,9 +1385,19 @@
       "sha256": "c49d124dbd92796f53d889022cc793a564d09c53c99e11fbd09bb6a8b9e65248"
     },
     {
-      "path": "src/components/LLMExtension.jsx",
-      "bytes": 416,
-      "sha256": "6ee4a14e0829f5eb7166b22e7bb05ff1de0390e9b82a2373017d9091445ee21e"
+      "path": "src/components/inpaint-handoff.css",
+      "bytes": 1437,
+      "sha256": "9debde4f469f3053a0c18a8c47986d2141b44f4b7663f933675c7d8d3e56f7de"
+    },
+    {
+      "path": "src/components/InpaintHandoffCard.jsx",
+      "bytes": 1338,
+      "sha256": "dd06853564da6fa4afa772711455a4632810b1a4f9c952e245734ecbaaad74b2"
+    },
+    {
+      "path": "src/components/library-panel.css",
+      "bytes": 1845,
+      "sha256": "59f7fa9c921b248e53db3f6cdd73ebcf692077fdb92f05fa207ee37fa03eb8ff"
     },
     {
       "path": "src/components/LibraryCleanupControls.jsx",
@@ -1356,14 +1410,29 @@
       "sha256": "4e40ade62e2fbaca2af55cb6f60506a9f9c9e4bebccc1fe71a467cc65de17c22"
     },
     {
+      "path": "src/components/LLMExtension.jsx",
+      "bytes": 416,
+      "sha256": "6ee4a14e0829f5eb7166b22e7bb05ff1de0390e9b82a2373017d9091445ee21e"
+    },
+    {
       "path": "src/components/LoadingArtwork.jsx",
       "bytes": 2293,
       "sha256": "72705429b6afd642e00c32cf4f7b6ac7898e1bc41984f1368e6ea3c22408b913"
     },
     {
+      "path": "src/components/mask-editor.css",
+      "bytes": 2145,
+      "sha256": "bfa47510fa376e28a9401933a1b6b9d8db1da58d2a590afc70fddabfc06d03ff"
+    },
+    {
       "path": "src/components/MaskEditor.jsx",
-      "bytes": 21824,
-      "sha256": "a86435e66ec071ffd9656962eb37fa7a9b601515a9f409066c9ac0716fbb0097"
+      "bytes": 22343,
+      "sha256": "06576e42e35d2d1eb2c144fc4b4a5dc84485ba30841906756a548929f2a800bf"
+    },
+    {
+      "path": "src/components/model-chooser.css",
+      "bytes": 2170,
+      "sha256": "5f0ba8f79f5f3d98381b760415ced6fd4b2ffc165df36e00101d7696cd182c4e"
     },
     {
       "path": "src/components/ModelChooser.jsx",
@@ -1381,9 +1450,39 @@
       "sha256": "d8cff3a1cab3ad96b44b66c3d8052cc94ec03bd7580181421255c8d2633cc272"
     },
     {
+      "path": "src/components/output-save-setting.css",
+      "bytes": 393,
+      "sha256": "7352909487f35d062c8a1628428885744cb9c1db4dd2302120f9062297eef845"
+    },
+    {
       "path": "src/components/PendingImage.jsx",
       "bytes": 885,
       "sha256": "b42eb0d063c835c9d9375bc42c50f6c82416cfeed35fdd075b35183dee2bb7d8"
+    },
+    {
+      "path": "src/components/photo-editor-wiring.css",
+      "bytes": 1222,
+      "sha256": "e4992a62b38fcd993ca42a760d28022fba7ab8e13a5a29250233adddf7510d74"
+    },
+    {
+      "path": "src/components/photo-editor.css",
+      "bytes": 44666,
+      "sha256": "0548b9cf7c01b813afffae5db0eb9702509f81e02bd2df7a481fe2da5725f089"
+    },
+    {
+      "path": "src/components/PhotoEditorDialog.jsx",
+      "bytes": 79020,
+      "sha256": "6b6045b1977c03219747219c507fde0310c17fe1b5fa430729a9b213434be0e0"
+    },
+    {
+      "path": "src/components/PhotoEditorInspector.jsx",
+      "bytes": 54137,
+      "sha256": "d68604478277e542f6667aa8c66920b2d1b932f5a56c43afe31551e254bf7156"
+    },
+    {
+      "path": "src/components/precure-theme.css",
+      "bytes": 16475,
+      "sha256": "64c9dd9a4cd9c080c3d27701eb11686d4785303b6f10b674bd0b84a4c58dd9ce"
     },
     {
       "path": "src/components/PrecureTheme.jsx",
@@ -1406,6 +1505,11 @@
       "sha256": "275b3313e11971b216df6995de4ef7d7d2d938d664f35d60bb0cc50999092211"
     },
     {
+      "path": "src/components/reference-panel.css",
+      "bytes": 690,
+      "sha256": "45a6857d5c92cb177a34f92258d434ab2a4d669aaf4ca39c0702b05dc5e5680d"
+    },
+    {
       "path": "src/components/ReferencePanel.jsx",
       "bytes": 5840,
       "sha256": "661ac5450d900b3eba54ac720ef24482058faea9b8d01220857b5dcb4d29f01c"
@@ -1417,8 +1521,8 @@
     },
     {
       "path": "src/components/ReleaseNotesDialog.jsx",
-      "bytes": 4100,
-      "sha256": "fbd5b847ca86335d01acc9e19758c5c7f9ad58575e6edd307669a436c4b63065"
+      "bytes": 5089,
+      "sha256": "31eadcde080829ed61ffd8beef0935a25512caa6176dc8eaae57aaa7c30ab8dc"
     },
     {
       "path": "src/components/ResetAnlasDialog.jsx",
@@ -1436,14 +1540,19 @@
       "sha256": "4f708647750dc37a90f4433a04ac99b0bbe1f734b6c2b7716fe3937e3216478a"
     },
     {
+      "path": "src/components/TagSuggestions.jsx",
+      "bytes": 2598,
+      "sha256": "3b4eaf251aa82441008f819276f04f8395bb483b0d388b799da9245acb66d0d6"
+    },
+    {
       "path": "src/components/TagSuggestionSlot.jsx",
       "bytes": 411,
       "sha256": "a23d137676414891d6fdc4544ca275822aa8948a178c5a9005a935132e6909ba"
     },
     {
-      "path": "src/components/TagSuggestions.jsx",
-      "bytes": 2598,
-      "sha256": "3b4eaf251aa82441008f819276f04f8395bb483b0d388b799da9245acb66d0d6"
+      "path": "src/components/teresa-theme.css",
+      "bytes": 5580,
+      "sha256": "74fa33f2c6d3be6def9ae454148434476b67d3e67c81733a54c2e0068f339c7e"
     },
     {
       "path": "src/components/TeresaTheme.jsx",
@@ -1461,6 +1570,11 @@
       "sha256": "9cba9b2cafe7c5b54d26232d0016a968898a8f3a077134ce251dd431e5c324c3"
     },
     {
+      "path": "src/components/v5-precise.css",
+      "bytes": 1664,
+      "sha256": "2deab24c9eaacc0793c7f635da539e3dfebcac16a0bf0a8709454dbbc2ade5c7"
+    },
+    {
       "path": "src/components/V5PreciseReference.jsx",
       "bytes": 4537,
       "sha256": "7992dfa7606758cd984e80099c52ed37dcabc3fbfc44be410831cdcb1c1d757a"
@@ -1474,81 +1588,6 @@
       "path": "src/components/WorkbenchTheme.jsx",
       "bytes": 4572,
       "sha256": "e8d6f6355d6bfe07d39cf7cbd5f3c0fd81fbf99d367575449e7f633abe451e88"
-    },
-    {
-      "path": "src/components/atlas-favorites.css",
-      "bytes": 6980,
-      "sha256": "14afd43807209569bb911bc2290454c9928e6e3bb6229604125a64845afc977f"
-    },
-    {
-      "path": "src/components/atlas-panel.css",
-      "bytes": 2867,
-      "sha256": "60bcfca2079685abe59cf88b9c77b8f4710b8c244befe2d87edd734518b779b6"
-    },
-    {
-      "path": "src/components/exstia-theme.css",
-      "bytes": 21283,
-      "sha256": "a029afcae527d8589ef20dc879dd8eb14e50859322752c4e50e3623ecf27f5a1"
-    },
-    {
-      "path": "src/components/generated-library.css",
-      "bytes": 13353,
-      "sha256": "e51a95cde118c8b110f821f79e0bb8a7139dd0dc893a22f66932a4e396c6e983"
-    },
-    {
-      "path": "src/components/generation-cost.css",
-      "bytes": 3077,
-      "sha256": "98922d407d22ed5ea10c66684445a0f437851b46e253a3c51adfa86f57805959"
-    },
-    {
-      "path": "src/components/history-sidebar.css",
-      "bytes": 5326,
-      "sha256": "38736e26a431cff981f4e93c0a074a3eccfdd7e4b353598173f5fdd5f1c30105"
-    },
-    {
-      "path": "src/components/image-viewport.css",
-      "bytes": 6725,
-      "sha256": "694138cf28df162cb8b6b17cf66aae0d4f751acbd4ab250c7fb9a5557067b538"
-    },
-    {
-      "path": "src/components/library-panel.css",
-      "bytes": 1845,
-      "sha256": "59f7fa9c921b248e53db3f6cdd73ebcf692077fdb92f05fa207ee37fa03eb8ff"
-    },
-    {
-      "path": "src/components/mask-editor.css",
-      "bytes": 2145,
-      "sha256": "bfa47510fa376e28a9401933a1b6b9d8db1da58d2a590afc70fddabfc06d03ff"
-    },
-    {
-      "path": "src/components/model-chooser.css",
-      "bytes": 2170,
-      "sha256": "5f0ba8f79f5f3d98381b760415ced6fd4b2ffc165df36e00101d7696cd182c4e"
-    },
-    {
-      "path": "src/components/output-save-setting.css",
-      "bytes": 393,
-      "sha256": "7352909487f35d062c8a1628428885744cb9c1db4dd2302120f9062297eef845"
-    },
-    {
-      "path": "src/components/precure-theme.css",
-      "bytes": 16475,
-      "sha256": "64c9dd9a4cd9c080c3d27701eb11686d4785303b6f10b674bd0b84a4c58dd9ce"
-    },
-    {
-      "path": "src/components/reference-panel.css",
-      "bytes": 690,
-      "sha256": "45a6857d5c92cb177a34f92258d434ab2a4d669aaf4ca39c0702b05dc5e5680d"
-    },
-    {
-      "path": "src/components/teresa-theme.css",
-      "bytes": 5580,
-      "sha256": "74fa33f2c6d3be6def9ae454148434476b67d3e67c81733a54c2e0068f339c7e"
-    },
-    {
-      "path": "src/components/v5-precise.css",
-      "bytes": 1664,
-      "sha256": "2deab24c9eaacc0793c7f635da539e3dfebcac16a0bf0a8709454dbbc2ade5c7"
     },
     {
       "path": "src/connection.css",
@@ -1576,14 +1615,14 @@
       "sha256": "6ccfdae8fcfb0dfe65256fd671b1f79446d7370f2d7c3c1a99290c7ba8bbb15c"
     },
     {
-      "path": "src/hooks/useAppUpdate.js",
-      "bytes": 2215,
-      "sha256": "2300231bbc4d7f7da0d797a597c04e58cf12240f3c1f4f703ac8fc9408216f43"
-    },
-    {
       "path": "src/hooks/useAppearance.js",
       "bytes": 824,
       "sha256": "79d1f57180f44e58cc3ff0a9ff19eedb8769394e7e4b06701d5b5f659a6eab9d"
+    },
+    {
+      "path": "src/hooks/useAppUpdate.js",
+      "bytes": 2215,
+      "sha256": "2300231bbc4d7f7da0d797a597c04e58cf12240f3c1f4f703ac8fc9408216f43"
     },
     {
       "path": "src/hooks/useComparisons.js",
@@ -1642,8 +1681,8 @@
     },
     {
       "path": "src/lib/atlas-embed.mjs",
-      "bytes": 7901,
-      "sha256": "117dfa5edb28a7c1b2147eb0c4c3656ba436ff2dd4e690eb6d95c3fc2bcaa8c6"
+      "bytes": 7902,
+      "sha256": "7e159bd8755cd93d221b8072f7f6808dac5a8c17401be8cf71a816eadc4ef73c"
     },
     {
       "path": "src/lib/card-usage.mjs",
@@ -1761,6 +1800,11 @@
       "sha256": "a6837b8610df282a8e9ce65cb24e12f2119a827e6c6b9fd9339dd43eb56db7ff"
     },
     {
+      "path": "src/lib/photo-editor-engine.mjs",
+      "bytes": 75722,
+      "sha256": "66d08219ae993c190173ca6c2692394663aaa8ccdd46642cc028778a0837485d"
+    },
+    {
       "path": "src/lib/platform.mjs",
       "bytes": 1581,
       "sha256": "7e33c970a00e71f540aef54f9f74ab12c8a8687fde88e12884a76360988cde62"
@@ -1802,8 +1846,8 @@
     },
     {
       "path": "src/lib/release-notes.mjs",
-      "bytes": 20825,
-      "sha256": "1a819a6b131c4217e26c0baf113cc19fb83352572ec37d23efa45edf28d0fc99"
+      "bytes": 3107,
+      "sha256": "f6063ffeba6fa2b38049dad949b925b1763518cb1e21e564ca854f74e529589d"
     },
     {
       "path": "src/lib/request.mjs",
@@ -1846,6 +1890,11 @@
       "sha256": "ff4f91719803e9f398f23a86f6faac28ae55e3d8ac91b9573f05d1f0039192d8"
     },
     {
+      "path": "src/lib/windows-release-archive.json",
+      "bytes": 27409,
+      "sha256": "b0dec0a7b5acd18ca1f281df52136626ed83a692b2602da7190429ac4df9fd50"
+    },
+    {
       "path": "src/light-theme.css",
       "bytes": 28038,
       "sha256": "fed928acb33330dbc4510e49dabefc955dc0b6ef60c43d2924f633c8add63190"
@@ -1877,8 +1926,8 @@
     },
     {
       "path": "src/release-notes.css",
-      "bytes": 18427,
-      "sha256": "e52ca8bfcca9caf036704d7e02cdfa5ec30e81b82db362927c2bfc241579257c"
+      "bytes": 19022,
+      "sha256": "f690a3cd09a5553d38443464d546293a3ed41163659ec48717821b5a90cd4912"
     },
     {
       "path": "src/release-shell.css",
@@ -1927,8 +1976,8 @@
     },
     {
       "path": "tests/android-native.mjs",
-      "bytes": 15651,
-      "sha256": "8d6a858f7f7aa2f644f494d613fbc4505d4a7fd2ee4dba9f969399ee81a9887b"
+      "bytes": 15723,
+      "sha256": "b002e6710262aa82b6faa22078f07c78e8edec5873e66731969c408ed6346acb"
     },
     {
       "path": "tests/app-update-ui.spec.mjs",
@@ -1962,8 +2011,8 @@
     },
     {
       "path": "tests/canvas-mask-ui.spec.mjs",
-      "bytes": 10488,
-      "sha256": "e277edf49e9b6de7825fe5009ac2b67d1f30cf9ab3fabb0532c081b2781c745a"
+      "bytes": 8353,
+      "sha256": "e321a0377008670af5330c86720481a932f759af76e4aca50024b1cf5213f7d8"
     },
     {
       "path": "tests/card-shelf-ui.spec.mjs",
@@ -2102,8 +2151,8 @@
     },
     {
       "path": "tests/image-viewer-ui.spec.mjs",
-      "bytes": 11127,
-      "sha256": "6a0535f59e14ee71b361e28bf2875b9dc407ed3adcd811ef86c71802d58f6949"
+      "bytes": 11256,
+      "sha256": "a897f9512787e319b0deddeab8b28884d1fef9533cbc8d909866df687d885f0a"
     },
     {
       "path": "tests/image-viewport.test.mjs",
@@ -2204,6 +2253,16 @@
       "path": "tests/parameter-policy.test.mjs",
       "bytes": 5508,
       "sha256": "856ea27f7fbe5f9a9ac37ddef02b96d66c06c162f774e426c6abc2665f939d72"
+    },
+    {
+      "path": "tests/photo-editor-engine.test.mjs",
+      "bytes": 39655,
+      "sha256": "f0d243ffad1cc06b168c1a7bb17bb244ec5f74e14ffda5ab087bc379517be571"
+    },
+    {
+      "path": "tests/photo-editor-ui.spec.mjs",
+      "bytes": 33954,
+      "sha256": "4fd3a3240f39b41502e4c50a41559eac48371687a7e9aaf4802244e17657e197"
     },
     {
       "path": "tests/position-import.test.mjs",
@@ -2311,6 +2370,11 @@
       "sha256": "dc26f9a7c0aefbde83a427752087bd69d77d7b2a42ad8ef4705afc57164123cc"
     },
     {
+      "path": "tests/save-edited-image.test.mjs",
+      "bytes": 9312,
+      "sha256": "9d02f5aba74a39c98e3b56bf861a01b2126c40502f242ccd80e197e0da25cbb1"
+    },
+    {
       "path": "tests/share-backend.test.mjs",
       "bytes": 7049,
       "sha256": "e6296bdb9e13368ae1597d83bd79e6de2e309ad21fc4ed7da6e60feca3fad379"
@@ -2362,8 +2426,8 @@
     },
     {
       "path": "tests/update-notification-ui.spec.mjs",
-      "bytes": 3962,
-      "sha256": "c8e6b4d87b7727016d43be034ee225a1f5238d406c196db2c8fcdc3dd56e189f"
+      "bytes": 4599,
+      "sha256": "6c458722ee91b9395b24062094df8b565513dc66251f978f4b24a2a3369d8240"
     },
     {
       "path": "tests/update-notification.test.mjs",
@@ -2374,6 +2438,11 @@
       "path": "tests/v5-precise.test.mjs",
       "bytes": 4222,
       "sha256": "d6e668c0193ff598d32097c8c29ee5e3fb7612a31c6dc3594605119894167b8e"
+    },
+    {
+      "path": "tests/windows-package-lifecycle.test.mjs",
+      "bytes": 4039,
+      "sha256": "53a9413de56bb2dc4b1e741a87b6fdbac885672c5b19230e61109211dc36cedf"
     },
     {
       "path": "tests/workbench-update.test.mjs",

@@ -781,3 +781,8 @@ dialog.release-notes-dialog .release-notes-content:focus-visible {
     transition: none;
   }
 }
+.release-notes-pager{display:flex;gap:8px;margin-top:8px}
+.release-notes-dialog .release-notes-pager button{min-height:32px;padding:3px 11px;border:1px solid currentColor;border-radius:3px;background:transparent;color:var(--rn-ink,#243849);font:inherit;font-size:13px;cursor:pointer}
+.release-notes-dialog .release-notes-pager button:disabled{opacity:.38;cursor:default}
+.release-notes-dialog .release-notes-pager button:focus-visible{outline:2px solid #b54436;outline-offset:2px}
+.release-notes-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

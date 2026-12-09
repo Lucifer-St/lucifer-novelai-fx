@@ -1,0 +1,1774 @@
+/* Photo Editor ("修图工坊") — 11-skin --fx-* visual shell, stage overlays & responsive layout.
+   Supports all 11 workbench skins (classic, teresa, book-contract, symphonic, elixir, lemmtear,
+   exstia, exstia-chevalier, exstia-magica, precure-scrapbook, precure-days) without
+   bleeding into the main workbench or opaque-overriding transparent weight editors. */
+
+.feature-dialog:has(.photo-editor-shell) {
+  width: min(1560px, 97vw);
+  height: min(92dvh, 960px);
+  max-height: 94dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.feature-dialog:has(.photo-editor-shell) > .feature-dialog-header {
+  flex: none;
+  padding: 13px 20px;
+}
+
+.feature-dialog:has(.photo-editor-shell) > .feature-dialog-header h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+}
+
+/* Skin token bridge: inherits active workbench --fx-* variables with classic light fallbacks. */
+.photo-editor-shell {
+  --pe-bg: var(--fx-bg, #f4f8fe);
+  --pe-panel: var(--fx-panel, #ffffff);
+  --pe-field: var(--fx-field, #ffffff);
+  --pe-text: var(--fx-text, #263651);
+  --pe-muted: var(--fx-muted, #6d819c);
+  --pe-line: var(--fx-line, #dbe7f5);
+  --pe-accent: var(--fx-accent, #1f6fd8);
+  --pe-primary-bg: color-mix(in srgb, var(--pe-accent) 88%, #0e1e36 12%);
+  --pe-tint: var(--fx-tint, #edf5ff);
+  --pe-on: var(--fx-on, #ffffff);
+  --pe-gold: var(--fx-gold, #c9d9ee);
+  --pe-canvas: var(--fx-canvas, #eef4fc);
+  --pe-stage-bg: color-mix(in srgb, var(--pe-canvas) 76%, #141c2b 24%);
+  --pe-stage-glow: color-mix(in srgb, var(--pe-panel) 24%, var(--pe-stage-bg));
+  --pe-surface-raised: color-mix(in srgb, var(--pe-panel) 92%, var(--pe-tint) 8%);
+  --pe-warn: #b67418;
+  --pe-warn-bg: color-mix(in srgb, #e5a034 15%, var(--pe-panel));
+  --pe-checker-a: rgba(255, 255, 255, 0.55);
+  --pe-checker-b: rgba(120, 140, 168, 0.16);
+  --pe-danger: #cf4747;
+  --pe-danger-bg: color-mix(in srgb, #cf4747 12%, var(--pe-panel));
+  --pe-success: #2f8a67;
+  --pe-success-bg: color-mix(in srgb, #2f8a67 12%, var(--pe-panel));
+  --pe-shadow: 0 12px 34px rgba(18, 32, 56, 0.2), 0 0 0 1px rgba(18, 32, 56, 0.08);
+
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--pe-bg);
+  color: var(--pe-text);
+  overflow: hidden;
+  user-select: none;
+}
+
+/* Explicit dark-skin contrast calibration (Lemmtear & ExS-TiA Magica). */
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .photo-editor-shell {
+  --pe-primary-bg: var(--fx-accent, #62d1ce);
+  --pe-stage-bg: color-mix(in srgb, var(--fx-bg, #111b26) 88%, #04070d 12%);
+  --pe-stage-glow: color-mix(in srgb, var(--fx-panel, #1b2836) 28%, var(--pe-stage-bg));
+  --pe-surface-raised: color-mix(in srgb, var(--fx-field, #202f3e) 82%, var(--fx-panel, #1b2836));
+  --pe-warn: #f0be67;
+  --pe-warn-bg: rgba(224, 166, 62, 0.18);
+  --pe-checker-a: rgba(255, 255, 255, 0.08);
+  --pe-checker-b: rgba(0, 0, 0, 0.24);
+  --pe-danger: #f08a98;
+  --pe-danger-bg: rgba(176, 56, 78, 0.24);
+  --pe-success: #7fd4b8;
+  --pe-success-bg: rgba(45, 128, 102, 0.24);
+  --pe-shadow: 0 16px 40px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+/* Preserve Photo Editor semantic button & tab colors over dark-skin generic dialog rules. */
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell button.pe-mode-btn:not(.is-active):not([aria-selected="true"]),
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell .pe-action-group button:not(.is-active):not([aria-pressed="true"]),
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell .pe-segment button:not(.is-active):not([aria-pressed="true"]) {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--pe-muted);
+}
+
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell button.pe-mode-btn:hover:not(:disabled),
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell .pe-action-group button:hover:not(:disabled),
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell .pe-segment button:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--pe-field) 82%, var(--pe-tint));
+  color: var(--pe-text);
+  border-color: var(--pe-line);
+}
+
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell button.pe-mode-btn[aria-selected="true"],
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell button.pe-mode-btn.is-active,
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell .pe-segment button[aria-pressed="true"],
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell .pe-segment button.is-active {
+  background-color: var(--pe-field);
+  color: var(--pe-accent);
+  border-color: color-mix(in srgb, var(--pe-accent) 55%, var(--pe-line));
+}
+
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell button.pe-btn:not(.pe-btn-primary):not(.pe-btn-danger),
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell button.pe-icon-btn,
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell button.pe-filter-chip,
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell button.pe-inpaint-preset-chip,
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell button.pe-enhance-tier-card,
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell button.pe-inpaint-card-item,
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell button.pe-slider-step-btn,
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell button.pe-hsl-pill {
+  background-color: var(--pe-field);
+  color: var(--pe-text);
+  border-color: var(--pe-line);
+}
+
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell button.pe-slider-value {
+  background-color: transparent;
+  color: var(--pe-muted);
+  border-color: transparent;
+}
+
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell .pe-slider-row.is-active button.pe-slider-value,
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell button.pe-slider-value:hover {
+  background-color: var(--pe-field);
+  color: var(--pe-text);
+  border-color: var(--pe-line);
+}
+
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell button.pe-btn:is(.is-active, [aria-pressed="true"]),
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell button.pe-icon-btn:is(.is-active, [aria-pressed="true"]),
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell button.pe-filter-chip:is(.is-active, [aria-pressed="true"]),
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell button.pe-inpaint-preset-chip:is(.is-active, [aria-pressed="true"]),
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell button.pe-enhance-tier-card:is(.is-active, [aria-pressed="true"]),
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell button.pe-hsl-pill:is(.is-active, [aria-pressed="true"]),
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell .mask-editor button.mask-tool.active {
+  background-color: var(--pe-tint);
+  color: var(--pe-accent);
+  border-color: var(--pe-accent);
+}
+
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell button.pe-btn-primary {
+  background-color: var(--pe-primary-bg);
+  color: var(--pe-on);
+  border-color: var(--pe-primary-bg);
+}
+
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell button.pe-btn-primary:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--pe-primary-bg) 88%, #ffffff 12%);
+  color: var(--pe-on);
+  border-color: var(--pe-primary-bg);
+}
+
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell button.pe-btn-danger {
+  background-color: var(--pe-danger-bg);
+  color: var(--pe-danger);
+  border-color: color-mix(in srgb, var(--pe-danger) 55%, var(--pe-line));
+}
+
+:is([data-workbench-skin="lemmtear"], [data-workbench-skin="exstia-magica"]) .feature-dialog .photo-editor-shell button.pe-text-delete-btn {
+  background-color: #cf4747;
+  color: #ffffff;
+  border-color: #ffffff;
+}
+
+/* Top mode & utility bar */
+.pe-topbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 16px;
+  background: var(--pe-panel);
+  border-bottom: 1px solid var(--pe-line);
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.pe-mode-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--pe-tint);
+  border: 1px solid var(--pe-line);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pe-mode-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.photo-editor-shell .pe-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 5px 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--pe-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.14s, color 0.14s, border-color 0.14s;
+}
+
+.photo-editor-shell .pe-mode-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--pe-panel) 72%, var(--pe-tint));
+  color: var(--pe-text);
+  border-color: var(--pe-line);
+}
+
+.photo-editor-shell .pe-mode-btn[aria-selected="true"],
+.photo-editor-shell .pe-mode-btn.is-active {
+  background: var(--pe-field);
+  color: var(--pe-accent);
+  border-color: color-mix(in srgb, var(--pe-accent) 42%, var(--pe-line));
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(18, 32, 56, 0.08);
+}
+
+.pe-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.pe-action-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--pe-tint);
+  border: 1px solid var(--pe-line);
+}
+
+.photo-editor-shell .pe-btn,
+.photo-editor-shell .pe-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid var(--pe-line);
+  border-radius: 7px;
+  background: var(--pe-field);
+  color: var(--pe-text);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.14s, border-color 0.14s, color 0.14s;
+}
+
+.photo-editor-shell .pe-icon-btn {
+  min-width: 30px;
+  padding: 4px 7px;
+}
+
+.photo-editor-shell .pe-action-group .pe-icon-btn,
+.photo-editor-shell .pe-action-group .pe-btn {
+  border-color: transparent;
+  background: transparent;
+  min-height: 28px;
+}
+
+.photo-editor-shell .pe-btn:hover:not(:disabled),
+.photo-editor-shell .pe-icon-btn:hover:not(:disabled) {
+  background: var(--pe-tint);
+  border-color: color-mix(in srgb, var(--pe-accent) 48%, var(--pe-line));
+  color: var(--pe-accent);
+}
+
+.photo-editor-shell .pe-btn.is-active,
+.photo-editor-shell .pe-icon-btn.is-active,
+.photo-editor-shell .pe-btn[aria-pressed="true"],
+.photo-editor-shell .pe-icon-btn[aria-pressed="true"] {
+  background: var(--pe-tint);
+  border-color: var(--pe-accent);
+  color: var(--pe-accent);
+  font-weight: 600;
+}
+
+.photo-editor-shell .pe-btn-primary {
+  background: var(--pe-primary-bg);
+  border-color: var(--pe-primary-bg);
+  color: var(--pe-on);
+  font-weight: 600;
+}
+
+.photo-editor-shell .pe-btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--pe-primary-bg) 88%, #000 12%);
+  border-color: var(--pe-primary-bg);
+  color: var(--pe-on);
+}
+
+.photo-editor-shell .pe-btn-danger {
+  color: var(--pe-danger);
+  border-color: color-mix(in srgb, var(--pe-danger) 40%, var(--pe-line));
+  background: var(--pe-danger-bg);
+}
+
+.photo-editor-shell .pe-btn-danger:hover:not(:disabled) {
+  border-color: var(--pe-danger);
+  color: var(--pe-danger);
+  background: color-mix(in srgb, var(--pe-danger) 20%, var(--pe-panel));
+}
+
+.pe-zoom-output {
+  min-width: 44px;
+  text-align: center;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--pe-text);
+  padding: 0 3px;
+}
+
+/* Main two-column workspace */
+.pe-workspace {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(312px, 24vw, 356px);
+  overflow: hidden;
+}
+
+/* Canvas stage area */
+.pe-stage-wrap {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at 50% 44%, var(--pe-stage-glow), var(--pe-stage-bg) 74%);
+  overflow: hidden;
+}
+
+.pe-stage-viewport {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  overflow: auto;
+  padding: 24px 24px 44px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.pe-stage-viewport.is-space-pan,
+.pe-stage-viewport.is-space-pan canvas,
+.pe-stage-viewport.is-pan-ready,
+.pe-stage-viewport.is-pan-ready canvas {
+  cursor: grab;
+}
+
+.pe-stage-viewport.is-panning,
+.pe-stage-viewport.is-panning canvas {
+  cursor: grabbing;
+}
+
+.pe-stage-viewport.is-brush-active,
+.pe-stage-viewport.is-brush-active canvas {
+  cursor: none;
+}
+
+.pe-stage-viewport.is-drag-over::after {
+  content: "松开以载入本机图片（仅在修图工坊内打开，不会覆盖原图）";
+  position: absolute;
+  inset: 14px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pe-accent);
+  background: color-mix(in srgb, var(--pe-panel) 86%, transparent);
+  border: 2px dashed var(--pe-accent);
+  border-radius: 12px;
+  pointer-events: none;
+}
+
+/* Positioned stage container matching the active canvas bounds */
+.pe-stage-frame {
+  position: relative;
+  flex: none;
+  margin: auto;
+  display: inline-block;
+  line-height: 0;
+  border-radius: 4px;
+  box-shadow: var(--pe-shadow);
+  background-color: var(--pe-panel);
+  background-image:
+    linear-gradient(45deg, var(--pe-checker-b) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--pe-checker-b) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--pe-checker-b) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--pe-checker-b) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  overflow: visible;
+}
+
+.pe-canvas {
+  display: block;
+  max-width: none;
+  max-height: none;
+  touch-action: none;
+}
+
+.pe-overlay-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Floating badges over canvas */
+.pe-stage-status {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pe-panel) 88%, transparent);
+  border: 1px solid var(--pe-line);
+  color: var(--pe-text);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+
+.pe-compare-badge {
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  z-index: 15;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--pe-accent);
+  color: var(--pe-on);
+  font-size: 11.5px;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+  pointer-events: none;
+}
+
+/* Crop overlay, thirds grid & 8 handles */
+.pe-crop-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pe-crop-box {
+  position: absolute;
+  border: 1.5px solid #ffffff;
+  box-shadow:
+    0 0 0 1px rgba(10, 14, 24, 0.8),
+    0 0 0 9999px rgba(8, 12, 22, 0.56);
+  pointer-events: auto;
+  cursor: move;
+  touch-action: none;
+}
+
+.pe-crop-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to right, transparent 33.2%, rgba(255, 255, 255, 0.42) 33.3%, rgba(255, 255, 255, 0.42) 33.5%, transparent 33.6%, transparent 66.5%, rgba(255, 255, 255, 0.42) 66.6%, rgba(255, 255, 255, 0.42) 66.8%, transparent 66.9%),
+    linear-gradient(to bottom, transparent 33.2%, rgba(255, 255, 255, 0.42) 33.3%, rgba(255, 255, 255, 0.42) 33.5%, transparent 33.6%, transparent 66.5%, rgba(255, 255, 255, 0.42) 66.6%, rgba(255, 255, 255, 0.42) 66.8%, transparent 66.9%);
+}
+
+.pe-crop-handle {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: #ffffff;
+  border: 1.5px solid var(--pe-accent);
+  border-radius: 2px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  pointer-events: auto;
+}
+
+.pe-crop-handle[data-handle="nw"] { left: -6px; top: -6px; cursor: nwse-resize; }
+.pe-crop-handle[data-handle="n"]  { left: 50%; top: -6px; transform: translateX(-50%); cursor: ns-resize; }
+.pe-crop-handle[data-handle="ne"] { right: -6px; top: -6px; cursor: nesw-resize; }
+.pe-crop-handle[data-handle="e"]  { right: -6px; top: 50%; transform: translateY(-50%); cursor: ew-resize; }
+.pe-crop-handle[data-handle="se"] { right: -6px; bottom: -6px; cursor: nwse-resize; }
+.pe-crop-handle[data-handle="s"]  { left: 50%; bottom: -6px; transform: translateX(-50%); cursor: ns-resize; }
+.pe-crop-handle[data-handle="sw"] { left: -6px; bottom: -6px; cursor: nesw-resize; }
+.pe-crop-handle[data-handle="w"]  { left: -6px; top: 50%; transform: translateY(-50%); cursor: ew-resize; }
+
+.pe-crop-badge {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(12, 16, 26, 0.78);
+  color: #ffffff;
+  font-size: 11px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Mosaic / Blur / Solid & Inpaint true-size brush cursor + shape marquee */
+.pe-brush-cursor {
+  position: absolute;
+  z-index: 16;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+  border: 1.5px solid #ffffff;
+  box-shadow:
+    0 0 0 1px rgba(14, 18, 28, 0.85),
+    inset 0 0 0 1px rgba(14, 18, 28, 0.65);
+  background: color-mix(in srgb, var(--pe-accent) 18%, transparent);
+}
+
+.pe-brush-cursor.is-inpaint {
+  background: rgba(186, 154, 255, 0.22);
+}
+
+.pe-brush-cursor.is-eraser {
+  border-style: dashed;
+  background: transparent;
+}
+
+.pe-brush-cursor::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2px;
+  height: 2px;
+  margin: -1px 0 0 -1px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(14, 18, 28, 0.9);
+}
+
+.pe-shape-marquee {
+  position: absolute;
+  z-index: 14;
+  pointer-events: none;
+  border: 1.5px dashed #ffffff;
+  box-shadow: 0 0 0 1px rgba(14, 18, 28, 0.85);
+  background: color-mix(in srgb, var(--pe-accent) 18%, transparent);
+}
+
+.pe-shape-marquee.is-ellipse {
+  border-radius: 50%;
+}
+
+/* Text annotation overlay */
+.pe-text-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.pe-text-box {
+  position: absolute;
+  pointer-events: auto;
+  cursor: move;
+  touch-action: none;
+  padding: 2px 4px;
+  border: 1.5px solid transparent;
+  border-radius: 4px;
+  transform-origin: center center;
+}
+
+.pe-text-box:hover {
+  border-color: color-mix(in srgb, var(--pe-accent) 65%, #ffffff);
+}
+
+.pe-text-box.is-selected {
+  border-color: var(--pe-accent);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85), 0 0 0 2px rgba(12, 16, 26, 0.45);
+}
+
+.pe-text-handle-resize {
+  position: absolute;
+  right: -7px;
+  bottom: -7px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid var(--pe-accent);
+  cursor: nwse-resize;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.pe-text-handle-rotate {
+  position: absolute;
+  left: 50%;
+  top: -26px;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--pe-accent);
+  border: 2px solid #ffffff;
+  cursor: grab;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.pe-text-handle-rotate::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 1.5px;
+  height: 12px;
+  transform: translateX(-50%);
+  background: var(--pe-accent);
+}
+
+.pe-text-delete-btn {
+  position: absolute;
+  right: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff;
+  background: var(--pe-danger);
+  color: #ffffff;
+  font-size: 11px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.pe-text-inline-editor {
+  min-width: 90px;
+  min-height: 28px;
+  padding: 2px 6px;
+  border: 1px dashed var(--pe-accent);
+  border-radius: 4px;
+  background: rgba(16, 20, 32, 0.72);
+  color: #ffffff;
+  text-shadow: 0 0 2px rgba(255, 255, 255, 0.35), 0 1px 2px rgba(0, 0, 0, 0.45);
+  outline: none;
+  resize: none;
+  user-select: text;
+}
+
+/* Empty stage state (no image loaded yet) */
+.pe-empty-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: auto;
+  max-width: 420px;
+  padding: 32px 26px;
+  text-align: center;
+  border-radius: 12px;
+  background: var(--pe-panel);
+  border: 1.5px dashed var(--pe-line);
+  color: var(--pe-text);
+}
+
+.pe-empty-stage h3 {
+  font-size: 15px;
+  color: var(--pe-text);
+}
+
+.pe-empty-stage p {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--pe-muted);
+}
+
+/* Right inspector panel */
+.pe-inspector {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--pe-panel);
+  border-left: 1px solid var(--pe-line);
+  overflow: hidden;
+}
+
+.pe-inspector-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 14px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  scrollbar-width: thin;
+}
+
+.pe-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--pe-line);
+}
+
+.pe-section:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.pe-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pe-section-head h3 {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--pe-text);
+}
+
+.pe-section-head button {
+  font-size: 11px;
+  min-height: 24px;
+  padding: 2px 8px;
+}
+
+.pe-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 6px;
+  margin: 0;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  transition: background-color 0.14s, border-color 0.14s;
+}
+
+.pe-slider-row.is-active {
+  background: color-mix(in srgb, var(--pe-tint) 64%, var(--pe-panel));
+  border-color: color-mix(in srgb, var(--pe-accent) 26%, var(--pe-line));
+}
+
+.pe-slider-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 22px;
+  font-size: 12px;
+  color: var(--pe-muted);
+}
+
+.pe-slider-meta label {
+  color: var(--pe-text);
+  font-weight: 500;
+  cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pe-slider-meta-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.pe-slider-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.photo-editor-shell button.pe-slider-step-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0;
+  border-radius: 5px;
+  border: 1px solid var(--pe-line);
+  background: var(--pe-field);
+  color: var(--pe-text);
+  cursor: pointer;
+  transition: border-color 0.12s, background-color 0.12s, color 0.12s;
+}
+
+.photo-editor-shell button.pe-slider-step-btn:hover:not(:disabled) {
+  border-color: var(--pe-accent);
+  background: var(--pe-tint);
+  color: var(--pe-accent);
+}
+
+.photo-editor-shell button.pe-slider-step-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.photo-editor-shell button.pe-slider-value {
+  min-width: 34px;
+  min-height: 22px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--pe-muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  cursor: text;
+  transition: border-color 0.12s, background-color 0.12s, color 0.12s;
+}
+
+.photo-editor-shell .pe-slider-row.is-active button.pe-slider-value,
+.photo-editor-shell button.pe-slider-value:hover {
+  border-color: var(--pe-line);
+  background: var(--pe-field);
+  color: var(--pe-text);
+}
+
+.photo-editor-shell input.pe-slider-num-input {
+  width: 54px;
+  min-height: 22px;
+  height: 22px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--pe-accent);
+  background: var(--pe-field);
+  color: var(--pe-text);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--pe-accent) 20%, transparent);
+}
+
+.pe-slider-meta output {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--pe-muted);
+}
+
+.pe-hue-slider input[type="range"] {
+  accent-color: var(--pe-accent);
+  background: linear-gradient(90deg, #ff3b30, #ff9500, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff2d55, #ff3b30);
+  height: 6px;
+  border-radius: 999px;
+}
+
+/* Camera Raw collapsible professional grading panels */
+.pe-cr-fold {
+  border: 1px solid var(--pe-line);
+  border-radius: 9px;
+  background: var(--pe-surface-raised);
+  padding: 7px 9px;
+}
+
+.pe-cr-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pe-text);
+  list-style: none;
+}
+
+.pe-cr-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pe-cr-fold > summary::before {
+  content: "▸";
+  font-size: 11px;
+  color: var(--pe-muted);
+  margin-right: 4px;
+  transition: transform 0.14s;
+}
+
+.pe-cr-fold[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.pe-cr-fold > summary > span:first-child {
+  flex: 1;
+}
+
+.pe-cr-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pe-accent);
+  flex: none;
+}
+
+.pe-cr-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--pe-line) 75%, transparent);
+}
+
+.pe-curve-channels {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.pe-curve-channels .pe-btn {
+  min-height: 26px;
+  padding: 3px 6px;
+  font-size: 11.5px;
+}
+
+.pe-curve-canvas {
+  display: block;
+  width: 100%;
+  height: 158px;
+  border-radius: 7px;
+  border: 1px solid var(--pe-line);
+  background: color-mix(in srgb, var(--pe-stage-bg) 38%, var(--pe-panel));
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.pe-cr-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pe-cr-actions .pe-btn {
+  flex: 1;
+  min-height: 26px;
+  padding: 3px 8px;
+  font-size: 11px;
+}
+
+.pe-hsl-bands {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.photo-editor-shell button.pe-hsl-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 27px;
+  padding: 3px 5px;
+  border-radius: 6px;
+  border: 1px solid var(--pe-line);
+  background: var(--pe-field);
+  color: var(--pe-text);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.photo-editor-shell button.pe-hsl-pill.is-active,
+.photo-editor-shell button.pe-hsl-pill[aria-pressed="true"] {
+  border-color: var(--pe-accent);
+  background: var(--pe-tint);
+  color: var(--pe-accent);
+  font-weight: 600;
+}
+
+.photo-editor-shell button.pe-hsl-pill.is-edited::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--pe-accent);
+}
+
+.pe-hsl-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+  border: 1px solid rgba(0, 0, 0, 0.22);
+}
+
+.pe-split-tone-preview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pe-split-tone-preview > span {
+  display: block;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.48);
+  font-variant-numeric: tabular-nums;
+}
+
+.photo-editor-shell input[type="range"] {
+  width: 100%;
+  margin: 2px 0;
+  accent-color: var(--pe-accent);
+}
+
+.photo-editor-shell :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea) {
+  width: 100%;
+  min-height: 32px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--pe-line);
+  background: var(--pe-field);
+  color: var(--pe-text);
+  font-size: 12px;
+}
+
+.photo-editor-shell input[type="color"] {
+  width: 34px;
+  height: 30px;
+  padding: 2px;
+  border: 1px solid var(--pe-line);
+  border-radius: 6px;
+  background: var(--pe-field);
+  cursor: pointer;
+}
+
+/* Segmented controls & preset grids */
+.pe-segment {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--pe-tint);
+  border: 1px solid var(--pe-line);
+}
+
+.photo-editor-shell .pe-segment button {
+  min-height: 28px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--pe-muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.photo-editor-shell .pe-segment button[aria-pressed="true"],
+.photo-editor-shell .pe-segment button.is-active {
+  background: var(--pe-field);
+  color: var(--pe-accent);
+  border-color: color-mix(in srgb, var(--pe-accent) 40%, var(--pe-line));
+  font-weight: 600;
+}
+
+.pe-ratio-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pe-ratio-grid .pe-btn {
+  padding: 5px 4px;
+  font-size: 11px;
+}
+
+.pe-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pe-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--pe-muted);
+}
+
+.pe-swatch-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pe-swatch {
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--pe-line);
+  cursor: pointer;
+}
+
+.pe-swatch.is-active {
+  border-color: var(--pe-accent);
+  box-shadow: 0 0 0 2px var(--pe-tint);
+}
+
+.pe-align-note {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--pe-tint);
+  border: 1px solid var(--pe-line);
+  color: var(--pe-text);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.pe-layer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pe-layer-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--pe-line);
+  background: var(--pe-field);
+  color: var(--pe-text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.pe-layer-item.is-selected {
+  border-color: var(--pe-accent);
+  background: var(--pe-tint);
+}
+
+.pe-layer-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Sticky inspector export & save footer */
+.pe-inspector-footer {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px 15px 14px;
+  background: var(--pe-panel);
+  border-top: 1px solid var(--pe-line);
+}
+
+.pe-export-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 7px;
+  align-items: center;
+}
+
+.pe-privacy-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--pe-muted);
+  cursor: pointer;
+}
+
+.pe-save-toast {
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--pe-line);
+  background: var(--pe-tint);
+  color: var(--pe-text);
+}
+
+.pe-save-toast.is-success {
+  background: var(--pe-success-bg);
+  border-color: color-mix(in srgb, var(--pe-success) 45%, var(--pe-line));
+  color: var(--pe-success);
+}
+
+.pe-save-toast.is-error {
+  background: var(--pe-danger-bg);
+  border-color: color-mix(in srgb, var(--pe-danger) 45%, var(--pe-line));
+  color: var(--pe-danger);
+}
+
+.pe-footer-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.pe-footer-actions .pe-btn-wide {
+  grid-column: 1 / -1;
+}
+
+/* ==========================================================================
+   Photo Editor v2 Studio Modules (Filters, Histogram, Split Compare,
+   Annotate, Full Inpaint Studio, Enhance Studio)
+   ========================================================================== */
+
+/* Floating gesture hint pill (bottom-right of stage) */
+.pe-stage-hint {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pe-panel) 84%, transparent);
+  border: 1px solid var(--pe-line);
+  color: var(--pe-muted);
+  font-size: 11px;
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+
+/* Before / After Split Wipe Compare overlay */
+.pe-split-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 13;
+  line-height: 1.4;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.pe-split-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-50%);
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(10, 14, 24, 0.72), 0 0 14px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.pe-split-handle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 30px;
+  height: 30px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--pe-panel);
+  color: var(--pe-accent);
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.36);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pe-split-label {
+  position: absolute;
+  top: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(12, 16, 26, 0.72);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.pe-split-label.is-before { left: 10px; }
+.pe-split-label.is-after { right: 10px; }
+
+/* Live RGB / Luminance Histogram Card */
+.pe-histogram-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--pe-line);
+  background: var(--pe-surface-raised);
+}
+
+.pe-histogram-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--pe-muted);
+}
+
+.pe-histogram-canvas {
+  display: block;
+  width: 100%;
+  height: 62px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--pe-stage-bg) 45%, var(--pe-panel));
+  border: 1px solid color-mix(in srgb, var(--pe-line) 75%, transparent);
+}
+
+/* Filter Preset Grid */
+.pe-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.photo-editor-shell .pe-filter-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 5px 6px;
+  min-height: 0;
+  border-radius: 8px;
+  border: 1px solid var(--pe-line);
+  background: var(--pe-field);
+  color: var(--pe-text);
+  font-size: 11px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.14s, background-color 0.14s, transform 0.12s;
+}
+
+.photo-editor-shell .pe-filter-chip:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--pe-accent) 52%, var(--pe-line));
+  background: var(--pe-tint);
+}
+
+.photo-editor-shell .pe-filter-chip.is-active,
+.photo-editor-shell .pe-filter-chip[aria-pressed="true"] {
+  border-color: var(--pe-accent);
+  background: var(--pe-tint);
+  color: var(--pe-accent);
+  font-weight: 600;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pe-accent) 30%, transparent);
+}
+
+.pe-filter-swatch {
+  display: block;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid rgba(128, 128, 128, 0.22);
+}
+
+/* Annotate Toolbar Grid */
+.pe-annotate-tools {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.pe-annotate-tools .pe-btn {
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px 3px;
+  font-size: 10.5px;
+  min-height: 44px;
+}
+
+/* Complete Inpaint Studio Controls */
+.pe-inpaint-presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.photo-editor-shell .pe-inpaint-preset-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 7px 9px;
+  min-height: 0;
+  border-radius: 8px;
+  border: 1px solid var(--pe-line);
+  background: var(--pe-field);
+  color: var(--pe-text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s, background-color 0.14s;
+}
+
+.photo-editor-shell .pe-inpaint-preset-chip strong {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: inherit;
+}
+
+.photo-editor-shell .pe-inpaint-preset-chip small {
+  font-size: 10px;
+  color: var(--pe-muted);
+  line-height: 1.35;
+}
+
+.photo-editor-shell .pe-inpaint-preset-chip:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--pe-accent) 50%, var(--pe-line));
+  background: var(--pe-tint);
+}
+
+.photo-editor-shell .pe-inpaint-preset-chip.is-active,
+.photo-editor-shell .pe-inpaint-preset-chip[aria-pressed="true"] {
+  border-color: var(--pe-accent);
+  background: var(--pe-tint);
+  color: var(--pe-accent);
+}
+
+.pe-inpaint-prompt-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pe-inpaint-prompt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--pe-text);
+  font-weight: 500;
+}
+
+.pe-inpaint-prompt-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pe-inpaint-prompt-actions .pe-btn {
+  min-height: 22px;
+  padding: 2px 7px;
+  font-size: 10.5px;
+}
+
+.pe-inpaint-prompt-box textarea {
+  min-height: 62px;
+  max-height: 150px;
+  resize: vertical;
+  line-height: 1.5;
+  font-size: 12px;
+  user-select: text;
+}
+
+/* Embedded Library Card Picker inside Inpaint Studio */
+.pe-inpaint-card-drawer {
+  border: 1px solid var(--pe-line);
+  border-radius: 9px;
+  background: var(--pe-surface-raised);
+  padding: 8px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.pe-inpaint-card-drawer > summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pe-text);
+  list-style-position: inside;
+}
+
+.pe-inpaint-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 168px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.photo-editor-shell .pe-inpaint-card-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 8px;
+  min-height: 0;
+  border-radius: 7px;
+  border: 1px solid var(--pe-line);
+  background: var(--pe-field);
+  color: var(--pe-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.photo-editor-shell .pe-inpaint-card-item strong {
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.photo-editor-shell .pe-inpaint-card-item small {
+  font-size: 10px;
+  color: var(--pe-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.photo-editor-shell .pe-inpaint-card-item:hover:not(:disabled) {
+  border-color: var(--pe-accent);
+  background: var(--pe-tint);
+}
+
+/* Dedicated Enhance Studio Controls */
+.pe-enhance-tiers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.photo-editor-shell .pe-enhance-tier-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 8px 10px;
+  min-height: 0;
+  border-radius: 9px;
+  border: 1px solid var(--pe-line);
+  background: var(--pe-field);
+  color: var(--pe-text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s, background-color 0.14s;
+}
+
+.photo-editor-shell .pe-enhance-tier-card strong {
+  font-size: 12px;
+  font-weight: 650;
+  color: inherit;
+}
+
+.photo-editor-shell .pe-enhance-tier-card small {
+  font-size: 10.5px;
+  color: var(--pe-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.photo-editor-shell .pe-enhance-tier-card:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--pe-accent) 50%, var(--pe-line));
+  background: var(--pe-tint);
+}
+
+.photo-editor-shell .pe-enhance-tier-card.is-active,
+.photo-editor-shell .pe-enhance-tier-card[aria-pressed="true"] {
+  border-color: var(--pe-accent);
+  background: var(--pe-tint);
+  color: var(--pe-accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pe-accent) 28%, transparent);
+}
+
+.pe-opus-badge {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  border: 1px solid var(--pe-line);
+  background: var(--pe-tint);
+  color: var(--pe-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.pe-opus-badge.is-free {
+  background: var(--pe-success-bg);
+  border-color: color-mix(in srgb, var(--pe-success) 42%, var(--pe-line));
+  color: var(--pe-success);
+}
+
+.pe-opus-badge.is-paid {
+  background: var(--pe-warn-bg);
+  border-color: color-mix(in srgb, var(--pe-warn) 46%, var(--pe-line));
+  color: var(--pe-warn);
+}
+
+
+/* Tablet & mobile responsive layout — zero horizontal overflow down to 390px.
+   Note: .pe-inpaint-handoff-* lives exclusively in inpaint-handoff.css so lazy loading
+   this stylesheet never overrides object-fit:contain on the main-canvas mask card. */
+@media (max-width: 900px) {
+  .feature-dialog:has(.photo-editor-shell) {
+    width: calc(100vw - 12px);
+    height: 94dvh;
+    max-height: 94dvh;
+  }
+
+  .feature-dialog:has(.photo-editor-shell) > .feature-dialog-header {
+    padding: 10px 14px;
+  }
+
+  .pe-topbar {
+    padding: 6px 10px;
+    gap: 6px;
+  }
+
+  .pe-mode-tabs {
+    width: 100%;
+  }
+
+  .photo-editor-shell .pe-mode-btn {
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+
+  .pe-top-actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .pe-workspace {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .pe-stage-wrap {
+    flex: none;
+    height: clamp(240px, 38dvh, 340px);
+    min-height: 240px;
+  }
+
+  .pe-stage-wrap:has(.pe-inpaint-stage) {
+    height: clamp(340px, 52dvh, 450px);
+    min-height: 340px;
+  }
+
+  .pe-stage-viewport {
+    padding: 10px 10px 34px;
+  }
+
+  .pe-inspector {
+    flex: 1 0 auto;
+    border-left: 0;
+    border-top: 1px solid var(--pe-line);
+    overflow: visible;
+  }
+
+  .pe-inspector-body {
+    flex: none;
+    overflow: visible;
+    padding: 12px;
+  }
+
+  .pe-inspector-footer {
+    flex: none;
+    padding: 10px 12px 14px;
+  }
+}
+
+@media (max-width: 600px) {
+  .photo-editor-shell .pe-top-actions .pe-btn,
+  .photo-editor-shell .pe-top-actions .pe-icon-btn {
+    min-height: 28px;
+    padding: 3px 7px;
+    font-size: 11.5px;
+  }
+
+  .pe-ratio-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pe-stage-status {
+    left: 8px;
+    bottom: 6px;
+    font-size: 10.5px;
+    padding: 3px 8px;
+  }
+
+  .pe-stage-hint {
+    display: none;
+  }
+
+  .pe-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pe-annotate-tools {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-editor-shell *,
+  .photo-editor-shell *::before,
+  .photo-editor-shell *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

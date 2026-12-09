@@ -40,6 +40,9 @@ const PROJECT = path.resolve(
   "..",
 );
 const MAX_INPUT = 15 * 1024 * 1024;
+const MAX_EDITED_IMAGE_BYTES = 24 * 1024 * 1024;
+const EDITED_IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".webp"]);
+const RESERVED_WIN_NAMES = /^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i;
 const MAX_OUTPUT = 64 * 1024 * 1024;
 const MAX_IMAGE_TOTAL = 32 * 1024 * 1024;
 const MIME = {
@@ -97,22 +100,18 @@ async function readJson(req, limit = MAX_INPUT) {
       "请求必须使用 application/json。",
     );
   }
+  const limitMessage =
+    limit === MAX_INPUT
+      ? "请求超过 15 MiB 本地上限，请减少参考图或图像尺寸。"
+      : `请求超过 ${Math.max(1, Math.round(limit / (1024 * 1024)))} MiB 本地上限，请降低图片分辨率或换用 JPEG/WebP 格式。`;
   if (Number(req.headers["content-length"]) > limit)
-    throw new RequestError(
-      413,
-      "payload_too_large",
-      "请求超过 15 MiB 本地上限，请减少参考图或图像尺寸。",
-    );
+    throw new RequestError(413, "payload_too_large", limitMessage);
   const chunks = [];
   let total = 0;
   for await (const chunk of req) {
     total += chunk.length;
     if (total > limit)
-      throw new RequestError(
-        413,
-        "payload_too_large",
-        "请求超过 15 MiB 本地上限，请减少参考图或图像尺寸。",
-      );
+      throw new RequestError(413, "payload_too_large", limitMessage);
     chunks.push(chunk);
   }
   try {
@@ -181,6 +180,78 @@ function decodeImage(value) {
     return null;
   const bytes = Buffer.from(encoded, "base64");
   return imageExtension(bytes) ? bytes : null;
+}
+
+function sanitizeEditedFilename(raw) {
+  if (typeof raw !== "string") return "";
+  const normalized = raw.replace(/\u0000/g, "").trim();
+  if (!normalized) return "";
+  const leaf = normalized.split(/[/\\]+/).filter(Boolean).pop() || "";
+  let stem = leaf
+    .replace(/\.(?:png|jpe?g|webp|gif|bmp|avif)$/i, "")
+    .replace(/\.\.+/g, "-")
+    .replace(/[\u0000-\u001f\u007f<>:"/\\|?*]+/g, "-")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^[.\s-]+|[.\s-]+$/g, "")
+    .slice(0, 80)
+    .replace(/^[.\s-]+|[.\s-]+$/g, "");
+  if (!stem) return "";
+  if (RESERVED_WIN_NAMES.test(stem)) stem = `edit-${stem}`;
+  return stem;
+}
+
+function decodeEditedImage(value, maxBytes = MAX_EDITED_IMAGE_BYTES) {
+  if (typeof value !== "string" || !value.trim()) {
+    throw new RequestError(400, "invalid_image", "缺少待保存的图片数据。");
+  }
+  let raw = value.trim();
+  if (/^data:/i.test(raw)) {
+    const match = /^data:image\/(?:png|jpeg|jpg|webp);base64,/i.exec(raw);
+    if (!match) {
+      throw new RequestError(
+        400,
+        "invalid_image",
+        "仅支持 PNG、JPEG 或 WebP 格式的修图数据。",
+      );
+    }
+    raw = raw.slice(match[0].length);
+  }
+  const encoded = raw.replace(/\s+/g, "");
+  const maxEncodedLength = Math.ceil(maxBytes / 3) * 4 + 4;
+  if (encoded.length > maxEncodedLength) {
+    throw new RequestError(
+      413,
+      "payload_too_large",
+      `修图图片超过 ${Math.max(1, Math.round(maxBytes / (1024 * 1024)))} MiB 上限，请降低分辨率或使用 JPEG/WebP 导出。`,
+    );
+  }
+  if (
+    encoded.length < 8 ||
+    encoded.length % 4 !== 0 ||
+    !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)
+  ) {
+    throw new RequestError(400, "invalid_image", "图片 Base64 编码无效。");
+  }
+  const bytes = Buffer.from(encoded, "base64");
+  if (bytes.length === 0 || bytes.length > maxBytes) {
+    throw new RequestError(
+      bytes.length > maxBytes ? 413 : 400,
+      bytes.length > maxBytes ? "payload_too_large" : "invalid_image",
+      bytes.length > maxBytes
+        ? `修图图片超过 ${Math.max(1, Math.round(maxBytes / (1024 * 1024)))} MiB 上限。`
+        : "图片数据为空。",
+    );
+  }
+  const extension = imageExtension(bytes);
+  if (!extension || !EDITED_IMAGE_EXTENSIONS.has(extension)) {
+    throw new RequestError(
+      400,
+      "invalid_image",
+      "图片魔数校验未通过，仅支持有效的 PNG、JPEG 或 WebP 图像。",
+    );
+  }
+  return { bytes, extension, mime: MIME[extension] };
 }
 
 function collectImages(value, result = [], depth = 0) {
@@ -308,6 +379,9 @@ export function createStudioServer(options = {}) {
   const timeoutMs = options.timeoutMs || GENERATION_TIMEOUT_MS;
   const maxInput = options.maxInput || MAX_INPUT;
   const maxOutput = options.maxOutput || MAX_OUTPUT;
+  const maxEditedImageBytes =
+    options.maxEditedImageBytes || MAX_EDITED_IMAGE_BYTES;
+  const maxEditedImageJson = Math.ceil(maxEditedImageBytes / 3) * 4 + 65536;
   const ready = Promise.all([
     mkdir(resultDir, { recursive: true }),
     mkdir(historyDir, { recursive: true }),
@@ -615,6 +689,74 @@ export function createStudioServer(options = {}) {
       return await current;
     } finally {
       if (saveLocks.get(lockKey) === current) saveLocks.delete(lockKey);
+    }
+  }
+
+  async function saveEditedImage(body) {
+    if (storageChanging)
+      throw new RequestError(409, "storage_busy", "保存目录正在更新，请稍后再保存。");
+    if (body.filename !== undefined && typeof body.filename !== "string")
+      throw new RequestError(400, "invalid_filename", "文件名须为字符串。");
+    const rawData = typeof body.dataUrl === "string" ? body.dataUrl : body.image;
+    const { bytes, extension, mime } = decodeEditedImage(
+      rawData,
+      maxEditedImageBytes,
+    );
+    const stamp = new Date().toISOString().replace(/[:.Z]/g, "-").replace(/-$/, "");
+    const base = sanitizeEditedFilename(body.filename) || `PhotoEdit-${stamp}`;
+    const lockKey = `edited:${randomUUID()}`;
+    const operation = (async () => {
+      // Always use the user's currently configured save directory (userdata/saved by default).
+      await refreshStorage();
+      const targetDir = path.resolve(saveDir);
+      try {
+        await mkdir(targetDir, { recursive: true });
+      } catch {
+        throw new RequestError(
+          503,
+          "save_directory_unavailable",
+          `无法访问保存目录 ${targetDir}，本次修图未保存成功；原图与输出目录未受影响。`,
+        );
+      }
+      for (let collision = 0; collision < 1000; collision++) {
+        const savedName = `${base}${collision ? `-${collision + 1}` : ""}${extension}`;
+        const savedPath = path.resolve(targetDir, savedName);
+        if (
+          path.dirname(savedPath) !== targetDir ||
+          path.basename(savedPath) !== savedName
+        ) {
+          throw new RequestError(400, "invalid_filename", "文件名包含非法路径字符。");
+        }
+        try {
+          await writeFile(savedPath, bytes, { flag: "wx" });
+          return {
+            saved: true,
+            savedName,
+            savedPath,
+            saveDirectory: targetDir,
+            bytes: bytes.length,
+            mime,
+          };
+        } catch (error) {
+          if (error.code === "EEXIST") continue;
+          throw new RequestError(
+            503,
+            "save_directory_unavailable",
+            `无法写入保存目录 ${targetDir}，本次修图未保存成功；原图与输出目录未受影响。`,
+          );
+        }
+      }
+      throw new RequestError(
+        503,
+        "save_directory_unavailable",
+        `保存目录 ${targetDir} 中同名文件过多，请更换文件名后再保存。`,
+      );
+    })();
+    saveLocks.set(lockKey, operation);
+    try {
+      return await operation;
+    } finally {
+      if (saveLocks.get(lockKey) === operation) saveLocks.delete(lockKey);
     }
   }
 
@@ -1257,6 +1399,7 @@ export function createStudioServer(options = {}) {
           retryBeforeSend:true,
           gatewayTransport:!options.fetchImpl?{protocol:'http/1.1',requestDeadlineMs:timeoutMs,connectTimeoutMs:GATEWAY_CONNECT_TIMEOUT_MS,headersTimeoutMs:0,bodyTimeoutMs:0,automaticRetry:false}:{protocol:'injected'},
           opusBatch:true,
+          saveEditedImage:true,
           remoteTagsEnabled:false,
           activeGeneration:generationJobs.active?{id:generationJobs.active.id,status:generationJobs.active.status}:null,
           gateway: publicSettings.baseURL,
@@ -1311,6 +1454,11 @@ export function createStudioServer(options = {}) {
       } else if (url.pathname === "/api/save-result" && req.method === "POST") {
         const body = await readJson(req, 4096);
         json(res, 200, await saveResult(body.id, body.index));
+      } else if (url.pathname === "/api/save-edited-image") {
+        if (req.method !== "POST")
+          throw new RequestError(405, "method_not_allowed", "不支持此方法。");
+        const body = await readJson(req, maxEditedImageJson);
+        json(res, 200, await saveEditedImage(body));
       } else if (url.pathname === "/api/models" && req.method === "GET") {
         if(publicSettings.provider!=="openai"||!publicSettings.keyConfigured){json(res,200,{data:MODEL_IDS.map(id=>({id})),source:"bundled-schema"});return;}
         const result = await callGateway("/v1/models", {
@@ -1539,4 +1687,4 @@ if (
   server.on('close',()=>{setTimeout(()=>process.exit(0),250).unref();});
 }
 
-export { nativeRouteAllowed };
+export { nativeRouteAllowed, sanitizeEditedFilename };

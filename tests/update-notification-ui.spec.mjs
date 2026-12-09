@@ -23,7 +23,9 @@ test('automatic notification survives network failure, rechecks online and annou
  await note.getByRole('button',{name:'查看更新',exact:true}).click();await expect(page.getByRole('dialog',{name:'更新与反馈'})).toBeVisible();await expect(page.getByRole('button',{name:'下载并校验更新'})).toHaveCount(0);
 });
 test('new installed version opens its announcement once, persists acknowledgement and allows reopening',async({page})=>{
- await fixture(page,{unread:true,automatic:false});await page.goto('/');const dialog=page.getByRole('dialog',{name:'更新说明',exact:true});await expect(dialog).toBeVisible();await expect(dialog).toContainText('光翼战姬三款皮肤');await expect(dialog).toContainText('v'+RELEASE_CONFIG.version);await page.screenshot({path:'.local/exstia-qa/update-announcement.png'});
+ await fixture(page,{unread:true,automatic:false});await page.goto('/');const dialog=page.getByRole('dialog',{name:'更新说明',exact:true});await expect(dialog).toBeVisible();await expect(dialog).toContainText('生成图库，把空间留给图片');await expect(dialog).not.toContainText('D 站搜索区新增左右箭头');await page.keyboard.press('ArrowLeft');await expect(dialog).toContainText('2026-12-05');await expect(dialog).toContainText('D 站搜索区新增左右箭头');await expect(dialog).not.toContainText('把空间留给图片');await dialog.getByRole('button',{name:/下一期/}).click();await expect(dialog.getByRole('button',{name:/下一期/})).toBeDisabled();
+ await page.keyboard.press('ArrowLeft');await expect(dialog).toContainText('v1.17.4');
+ await page.keyboard.press('ArrowRight');await expect(dialog).toContainText('v'+RELEASE_CONFIG.version);await expect(dialog).toContainText('v'+RELEASE_CONFIG.version);await page.screenshot({path:'.local/exstia-qa/update-announcement.png'});
  await dialog.getByRole('button',{name:'我知道了',exact:true}).click();await page.reload();await expect(dialog).toHaveCount(0);await page.getByLabel('本次更新说明',{exact:true}).click();await expect(dialog).toBeVisible();
 });
 test('disabled automatic checks stay disabled and do not perform background requests',async({page})=>{

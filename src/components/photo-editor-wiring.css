@@ -1,0 +1,14 @@
+/* 修图工坊接线补充（#25）：局部重绘页承载 MaskEditor，仅作用于修图弹窗内部。 */
+.photo-editor-shell .pe-inpaint-stage{margin:auto;flex:none;min-width:0;max-width:100%}
+.photo-editor-shell .pe-inpaint-stage .mask-editor{display:flex;flex-direction:column;gap:8px}
+.photo-editor-shell .pe-inpaint-stage .mask-toolbar{display:flex;flex-wrap:wrap;gap:6px}
+.photo-editor-shell .pe-inpaint-stage .mask-brush-control{display:flex;align-items:center;gap:8px}
+.photo-editor-shell .pe-inpaint-stage .mask-brush-control input[type="range"]{flex:1;min-width:90px;width:auto}
+/* 快捷键说明已移到右侧参数栏，避免把画布挤出视口 */
+.photo-editor-shell .pe-inpaint-stage .mask-editor > .field-help{display:none}
+.photo-editor-shell .pe-inpaint-stage .mask-editor .mask-canvas-wrap{width:100%;border:1px solid var(--pe-line);border-radius:6px}
+.photo-editor-shell .pe-footer-actions .pe-btn{min-width:0}
+.photo-editor-shell .pe-footer-actions .pe-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 分屏对比标签：.pe-stage-frame 用了 line-height:0，标签需要恢复行高才不会被压成细条 */
+.photo-editor-shell .pe-split-overlay{line-height:1.4}

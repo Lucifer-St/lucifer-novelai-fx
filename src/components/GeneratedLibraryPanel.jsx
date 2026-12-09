@@ -63,7 +63,7 @@ function moveCardFocus(event,grid){
  next=Math.max(0,Math.min(cards.length-1,next));event.preventDefault();cards[next].focus();cards[next].scrollIntoView({block:'nearest'});
 }
 
-export default function GeneratedLibraryPanel({onSelect,onRestore,onError,onChanged}){
+export default function GeneratedLibraryPanel({onSelect,onRestore,onEdit,onError,onChanged}){
  const [draft,setDraft]=useState(BLANK_FILTERS);
  const [filters,setFilters]=useState(draft),[items,setItems]=useState([]),[cursor,setCursor]=useState(null),[selected,setSelected]=useState([]),[comparison,setComparison]=useState([]),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[keepMetadata,setKeepMetadata]=useState(false),[status,setStatus]=useState(null),[notice,setNotice]=useState('');
  const [groupBy,setGroupBy]=useState('date'),[groupValue,setGroupValue]=useState(''),[cleanupRevision,setCleanupRevision]=useState(0);
@@ -171,7 +171,7 @@ export default function GeneratedLibraryPanel({onSelect,onRestore,onError,onChan
     {!active?<p className="gl-detail-empty">点选一张图片，在这里查看大图、参数并编辑手工标签。</p>:<>
      <div className="gl-detail-head"><button type="button" className="gl-detail-back" onClick={backToGrid}>← 返回图库</button><h4 title={titleOf(active)}>{titleOf(active)}</h4><button type="button" className="gl-card-star" aria-pressed={!!active.favorite} aria-label={active.favorite?'取消收藏当前图片':'收藏当前图片'} onClick={()=>updateAnnotation(active,{favorite:!active.favorite})}>{active.favorite?'★':'☆'}</button></div>
      <div className="gl-detail-preview">{active.hasFile&&active.url?<img src={active.url} alt={active.prompt||active.filename}/>:<span>原件不可用</span>}</div>
-     <div className="gl-detail-actions"><button type="button" className="primary" onClick={()=>open(active,'select')}>查看</button><button type="button" onClick={()=>open(active,'restore')}>回填</button><button type="button" aria-pressed={compared(active)} onClick={()=>compare(active)}>{compared(active)?'移出对照':'对比'}</button></div>
+     <div className="gl-detail-actions"><button type="button" className="primary" onClick={()=>open(active,'select')}>查看</button><button type="button" onClick={()=>open(active,'restore')}>回填</button>{onEdit&&<button type="button" disabled={!active.hasFile||!active.url} title="在修图工坊中打开（原图不会被改动）" onClick={()=>onEdit(active)}>修图</button>}<button type="button" aria-pressed={compared(active)} onClick={()=>compare(active)}>{compared(active)?'移出对照':'对比'}</button></div>
      <section className="gl-detail-section"><h5>手工标签 <small>回车添加，× 移除</small></h5><div className="gl-tag-chips" ref={tagListRef}>{(active.tags||[]).map((tag,index)=><span className="gl-tag-chip" key={tag}>{tag}<button type="button" aria-label={`移除标签 ${tag}`} onClick={()=>removeTag(tag,index)}>×</button></span>)}{!active.tags?.length&&<small>还没有手工标签</small>}</div>
       <div className="gl-row"><input aria-label={`手工标签 ${active.filename}`} value={tagDraft} onChange={event=>setTagDraft(event.target.value)} onKeyDown={event=>{if(event.nativeEvent.isComposing||event.keyCode===229)return;if(event.key==='Enter'){event.preventDefault();void addTags();}else if(event.key==='Backspace'&&!tagDraft){const buttons=tagListRef.current?.querySelectorAll('button');buttons?.[buttons.length-1]?.focus();}}} placeholder="新标签，逗号分隔"/><button type="button" disabled={!tagDraft.trim()} onClick={addTags}>添加</button></div></section>
      <section className="gl-detail-section"><h5>生成参数</h5><dl className="gl-meta">
