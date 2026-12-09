@@ -10,7 +10,10 @@ import {
  readDanbooruGroupPrefs,
  buildDanbooruSelection,
  invertDanbooruSelection,
- formatDanbooruTagList
+ formatDanbooruTagList,
+ lookupDanbooruTagZh,
+ danbooruTagTooltip,
+ matchesDanbooruTagFilter
 } from '../src/lib/danbooru-tag-groups.mjs';
 
 test('classifies Danbooru general tags into six semantic subgroups accurately',()=>{
@@ -82,4 +85,17 @@ test('preference readers fall back safely on malformed storage and tag list form
  assert.equal(formatDanbooruTagList(['pink_hair','red_capelet'],true),'pink hair, red capelet');
  assert.equal(formatDanbooruTagList(['pink_hair','red_capelet'],false),'pink_hair, red_capelet');
  assert.equal(DANBOORU_GROUP_PREFS_KEY,'lucifer-danbooru-group-prefs-v1');
+});
+
+test('Chinese glossary lookup prioritizes personal entries, formats tooltips, and supports bilingual tag filtering',()=>{
+ const bundled={'speech bubble':'对话气泡','thighs':'大腿'};
+ const personal={'thighs':'美腿'};
+ assert.equal(lookupDanbooruTagZh('speech_bubble',personal,bundled),'对话气泡');
+ assert.equal(lookupDanbooruTagZh('thighs',personal,bundled),'美腿');
+ assert.equal(lookupDanbooruTagZh('unknown_tag',personal,bundled),'');
+ assert.equal(danbooruTagTooltip('speech_bubble','对话气泡'),'对话气泡（speech_bubble）');
+ assert.equal(danbooruTagTooltip('unknown_tag',''),'unknown_tag');
+ assert.equal(matchesDanbooruTagFilter('speech_bubble','气泡','对话气泡'),true);
+ assert.equal(matchesDanbooruTagFilter('speech_bubble','speech','对话气泡'),true);
+ assert.equal(matchesDanbooruTagFilter('speech_bubble','大腿','对话气泡'),false);
 });

@@ -3,6 +3,7 @@ import {DANBOORU_GROUPS,danbooruTagKey} from './danbooru.mjs';
 export const DANBOORU_SMART_GROUP_KEY='lucifer-danbooru-smart-group-v1';
 export const DANBOORU_SPLIT_BOX_KEY='lucifer-danbooru-split-box-v1';
 export const DANBOORU_GROUP_PREFS_KEY='lucifer-danbooru-group-prefs-v1';
+export const DANBOORU_SHOW_ZH_KEY='lucifer-danbooru-show-zh-v1';
 
 export const DANBOORU_GENERAL_SUBGROUPS=[
  ['pose','姿势与构图','姿势构图'],
@@ -353,4 +354,23 @@ export function invertDanbooruSelection(post,selection,prefs,smart=true){
 
 export function formatDanbooruTagList(tags,novelai=true){
  return (tags||[]).map(tag=>novelai?tag.replace(/_/g,' '):tag).join(', ');
+}
+
+export function lookupDanbooruTagZh(tag,personal={},bundled={}){
+ const key=String(tag||'').toLowerCase().replace(/_/g,' ').replace(/\s+/g,' ').trim();
+ if(!key)return '';
+ if(personal&&Object.hasOwn(personal,key)&&typeof personal[key]==='string'&&personal[key])return personal[key];
+ if(bundled&&Object.hasOwn(bundled,key)&&typeof bundled[key]==='string'&&bundled[key])return bundled[key];
+ return '';
+}
+
+export function danbooruTagTooltip(tag,zh){
+ return zh?`${zh}（${tag}）`:tag;
+}
+
+export function matchesDanbooruTagFilter(tag,filter,zh=''){
+ const needle=String(filter||'').trim().replace(/_/g,' ').toLowerCase();
+ if(!needle)return true;
+ if(String(tag||'').replace(/_/g,' ').toLowerCase().includes(needle))return true;
+ return Boolean(zh&&String(zh).toLowerCase().includes(needle));
 }

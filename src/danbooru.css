@@ -58,3 +58,6 @@
 .danbooru-split-ref-tabs button{font-size:10px;padding:3px 7px;min-height:24px;border-radius:5px}
 .danbooru-split-ref-tabs button[aria-pressed=true]{background:color-mix(in srgb,var(--fx-accent,#3989ed) 16%,transparent)!important;border-color:color-mix(in srgb,var(--fx-accent,#3989ed) 58%,transparent)!important}
 .danbooru-split-ref textarea{min-height:62px}
+.danbooru-tag-chips>button{display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px}
+.danbooru-tag-zh{font-size:10px;opacity:.72;font-weight:400}
+.danbooru-action-zh{font-size:11px;opacity:.75;font-weight:400}
