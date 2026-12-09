@@ -2,10 +2,10 @@ import archive from './windows-release-archive.json' with {type:'json'};
 import {RELEASE_CONFIG} from '../../shared/release-config.mjs';
 import {isAndroid} from './platform.mjs';
 const WINDOWS_NOTES={version:RELEASE_CONFIG.version,title:'更新说明',date:'2026-12-09',features:[
- {title:'V4.5 / V5 精准参考统一与跨模型保留',description:'V4.5 与 V5 现共用右侧顶部同一套「精准参考」卡片系统：上传一次自动准备两套模型适配副本，在 V4.5 / V5 Full / Curated 间切换模型时参考图与启用状态均保留不丢。V4.5 专属 Vibe Transfer 收纳在下方折叠卡并与精准参考互斥。'},
- {title:'暗色皮肤穿帮修复与顶栏减负',description:'修复 Lemmtear / ExS-TiA Magica 下卡片架与标签联想发白问题，校正 ExS-TiA Magica 的紫夜配色，修正精准参考 5 列按钮错位；中文释义、Agent/MCP、布局/参数重置、配方导入导出与快捷键速查统一收进顶栏最右侧「更多」菜单，并按系列为 11 套皮肤分组与标明浅暗/角色装饰。'},
- {title:'画布配方速览、提示词整理与 Opus 1MP 比例速算',description:'主画布结果栏新增「配方速览」弹层，支持一键锁定 Seed 不改提示词；提示词栏新增本机 Token 估算与一键整理（清理逗号、去重、SD 转 NAI、括号转数值，全支持 Ctrl+Z 撤销）；尺寸区新增 Opus 1MP 比例速算胶囊。'},
- {title:'多角色管理与常用快捷键',description:'每个角色支持自定义备注名、上下排序与一键复制；全局新增 Ctrl/⌘+S 保存当前结果、Alt+←/→ 翻阅历史、按 ? 打开快捷键速查弹窗。'}
+ {title:'V4.5 和 V5 共用精准参考',description:'现在 V4.5 和 V5 使用同一套精准参考，传一次图就行，在两个模型之间切换时参考图不会丢失。V4.5 专属的 Vibe Transfer 收在下方折叠栏里，需要时再展开。'},
+ {title:'界面更清爽、暗色皮肤更好看',description:'把词典、Agent / MCP、恢复布局、重置参数、配方导入导出和快捷键说明收进了顶栏最右侧的「更多」菜单；修好了暗色皮肤下卡片和联想栏发白、紫夜主题串色等问题，11 套皮肤也按系列分好了组。'},
+ {title:'抽卡顺手小工具',description:'结果栏新增「配方速览」，可以快速看清当前图的 Seed 和参数，并一键锁定 Seed 继续微调；提示词框加上了大致字数统计和一键整理（清多余逗号、去重、格式转换，随时可 Ctrl+Z 撤销）；尺寸区新增常用画幅比例按钮，点一下就能算出 Opus 免费范围内的合适分辨率。'},
+ {title:'角色管理与快捷键',description:'多角色现在可以写备注名、调整顺序和一键复制；平时可以用 Ctrl+S 保存当前图片、Alt+左右方向键翻看历史、按 ? 查看全部快捷键。'}
 ]};
 export const RELEASE_SEEN_KEY='lucifer-share-release-seen-v1';
 export function needsReleaseNotes(storage){try{return storage.getItem(RELEASE_SEEN_KEY)!==RELEASE_NOTES.version;}catch{return true;}}
