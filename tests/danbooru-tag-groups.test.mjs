@@ -38,19 +38,23 @@ test('buildDanbooruSelection preserves group preferences across posts without re
  const prefs={...DEFAULT_DANBOORU_GROUP_PREFS,artist:false,character:false,copyright:false,appearance:false,clothing:false,scene:false,other:false};
  const postA={tags:{artist:['a'],character:['c'],copyright:['s'],general:['1girl','leaning_forward','collarbone','pink_hair','red_dress','blue_sky'],meta:['highres']}};
  const postB={tags:{artist:['b'],character:[],copyright:['s2'],general:['solo','standing','barefoot','black_hair','white_shirt','watermark'],meta:['absurdres']}};
- const selA=buildDanbooruSelection(postA,prefs,true);
- const selB=buildDanbooruSelection(postB,prefs,true);
+ const selA=buildDanbooruSelection(postA,prefs);
+ const selB=buildDanbooruSelection(postB,prefs);
  assert.equal(selectedDanbooruTags(postA,selA),'1girl, leaning forward, collarbone');
  assert.equal(selectedDanbooruTags(postB,selB),'solo, standing, barefoot');
- const rawSel=buildDanbooruSelection(postB,{...prefs,general:true},false);
- assert.equal(selectedDanbooruTags(postB,rawSel),'solo, standing, barefoot, black hair, white shirt, watermark');
+});
+
+test('reads legacy general preference only for missing subgroups',()=>{
+ const prefs=readDanbooruGroupPrefs({getItem:()=>JSON.stringify({general:false,pose:true})});
+ const post={tags:{general:['sitting','black_hair','white_shirt']}};
+ assert.equal(selectedDanbooruTags(post,buildDanbooruSelection(post,prefs)),'sitting');
 });
 
 test('invertDanbooruSelection inverts non-meta tags, keeps meta unchecked, and updates prefs for present groups only',()=>{
  const post={tags:{artist:['a'],character:[],copyright:['s'],general:['1girl','armpits','pink_hair','red_dress','blue_sky'],meta:['highres']}};
  const initialPrefs={...DEFAULT_DANBOORU_GROUP_PREFS,character:false};
  const onlyAppearAndCloth=new Set([danbooruTagKey('general','pink_hair'),danbooruTagKey('general','red_dress')]);
- const inverted=invertDanbooruSelection(post,onlyAppearAndCloth,initialPrefs,true);
+ const inverted=invertDanbooruSelection(post,onlyAppearAndCloth,initialPrefs);
  assert.equal(selectedDanbooruTags(post,inverted.selection),'artist:a, s, 1girl, armpits, blue sky');
  assert.equal(inverted.selection.has(danbooruTagKey('meta','highres')),false);
  assert.equal(inverted.prefs.appearance,false);
@@ -71,7 +75,7 @@ test('invertDanbooruSelection inverts non-meta tags, keeps meta unchecked, and u
   danbooruTagKey('general','blue_sky'),
   danbooruTagKey('meta','highres')
  ]);
- const cleared=invertDanbooruSelection(post,allSelected,DEFAULT_DANBOORU_GROUP_PREFS,true);
+ const cleared=invertDanbooruSelection(post,allSelected,DEFAULT_DANBOORU_GROUP_PREFS);
  assert.equal(cleared.selection.size,0);
  assert.equal(cleared.prefs.meta,false);
 });

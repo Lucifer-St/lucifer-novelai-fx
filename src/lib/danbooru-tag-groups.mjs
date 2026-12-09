@@ -19,7 +19,6 @@ export const DEFAULT_DANBOORU_GROUP_PREFS={
  character:true,
  copyright:true,
  meta:false,
- general:true,
  pose:true,
  body:true,
  appearance:true,
@@ -289,24 +288,24 @@ export function readDanbooruGroupPrefs(storage){
   for(const key of Object.keys(DEFAULT_DANBOORU_GROUP_PREFS)){
    if(typeof raw[key]==='boolean')out[key]=raw[key];
   }
+  if(typeof raw.general==='boolean'){
+   for(const [id] of DANBOORU_GENERAL_SUBGROUPS){
+    if(typeof raw[id]!=='boolean')out[id]=raw.general;
+   }
+  }
   return out;
  }catch{
   return {...DEFAULT_DANBOORU_GROUP_PREFS};
  }
 }
 
-export function buildDanbooruSelection(post,prefs,smart=true){
+export function buildDanbooruSelection(post,prefs){
  const selection=new Set();
  if(!post?.tags)return selection;
  for(const [group] of DANBOORU_GROUPS){
   if(group==='general'){
-   if(smart){
-    const buckets=bucketDanbooruGeneralTags(post.tags.general);
-    for(const [subId] of DANBOORU_GENERAL_SUBGROUPS){
-     if(prefs[subId])for(const tag of buckets[subId]||[])selection.add(danbooruTagKey('general',tag));
-    }
-   }else if(prefs.general){
-    for(const tag of post.tags.general||[])selection.add(danbooruTagKey('general',tag));
+   for(const tag of post.tags.general||[]){
+    if(prefs[classifyDanbooruGeneralTag(tag)])selection.add(danbooruTagKey(group,tag));
    }
   }else if(prefs[group]){
    for(const tag of post.tags[group]||[])selection.add(danbooruTagKey(group,tag));
@@ -315,7 +314,7 @@ export function buildDanbooruSelection(post,prefs,smart=true){
  return selection;
 }
 
-export function invertDanbooruSelection(post,selection,prefs,smart=true){
+export function invertDanbooruSelection(post,selection,prefs){
  const nextSelection=new Set();
  const nextPrefs={...prefs,meta:false};
  if(!post?.tags)return {selection:nextSelection,prefs:nextPrefs};
@@ -330,19 +329,9 @@ export function invertDanbooruSelection(post,selection,prefs,smart=true){
  for(const [group] of DANBOORU_GROUPS){
   if(group==='meta')continue;
   if(group==='general'){
-   if(smart){
-    for(const [subId] of DANBOORU_GENERAL_SUBGROUPS){
-     const list=buckets[subId]||[];
-     if(list.length)nextPrefs[subId]=list.some(tag=>nextSelection.has(danbooruTagKey('general',tag)));
-    }
-    nextPrefs.general=DANBOORU_GENERAL_SUBGROUPS.some(([id])=>nextPrefs[id]);
-   }else{
-    const list=post.tags.general||[];
-    if(list.length){
-     const anyOn=list.some(tag=>nextSelection.has(danbooruTagKey('general',tag)));
-     nextPrefs.general=anyOn;
-     for(const [subId] of DANBOORU_GENERAL_SUBGROUPS)nextPrefs[subId]=anyOn;
-    }
+   for(const [id] of DANBOORU_GENERAL_SUBGROUPS){
+    const list=buckets[id];
+    if(list.length)nextPrefs[id]=list.some(tag=>nextSelection.has(danbooruTagKey(group,tag)));
    }
   }else{
    const list=post.tags[group]||[];

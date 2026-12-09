@@ -120,8 +120,6 @@ export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=
  const [personalGlossary,setPersonalGlossary]=useState(readPersonalGlossary);
  const [splitRefTab,setSplitRefTab]=useState('both');
  const [groupPrefs,setGroupPrefs]=useState(()=>readDanbooruGroupPrefs(localStorage));
- const smartGroupRef=useRef(smartGroup);smartGroupRef.current=smartGroup;
- const groupPrefsRef=useRef(groupPrefs);groupPrefsRef.current=groupPrefs;
  useEffect(()=>{let live=true;loadBundledGlossary().then(terms=>{if(live)setBundledGlossary(terms);});return()=>{live=false;};},[]);
  useEffect(()=>{
   const sync=()=>setPersonalGlossary(readPersonalGlossary());
@@ -129,41 +127,31 @@ export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=
   window.addEventListener(GLOSSARY_EVENT,sync);window.addEventListener('storage',onStorage);
   return()=>{window.removeEventListener(GLOSSARY_EVENT,sync);window.removeEventListener('storage',onStorage);};
  },[]);
- function updateGroupPrefs(updater){
-  setGroupPrefs(prev=>{
-   const next=typeof updater==='function'?updater(prev):updater;
-   groupPrefsRef.current=next;
-   try{localStorage.setItem(DANBOORU_GROUP_PREFS_KEY,JSON.stringify(next));}catch{}
-   return next;
-  });
- }
+ useEffect(()=>{try{localStorage.setItem(DANBOORU_GROUP_PREFS_KEY,JSON.stringify(groupPrefs));}catch{}},[groupPrefs]);
  useEffect(()=>{try{localStorage.setItem(DANBOORU_SMART_GROUP_KEY,smartGroup?'1':'0');}catch{}},[smartGroup]);
  useEffect(()=>{try{localStorage.setItem(DANBOORU_SPLIT_BOX_KEY,splitRefBox?'1':'0');}catch{}},[splitRefBox]);
  useEffect(()=>{try{localStorage.setItem(DANBOORU_SHOW_ZH_KEY,showTagZh?'1':'0');}catch{}},[showTagZh]);
  const generalBuckets=useMemo(()=>bucketDanbooruGeneralTags(selected?.tags?.general),[selected]);
- function open(post){setAction(null);setSelected(post);setSelection(buildDanbooruSelection(post,groupPrefsRef.current,smartGroupRef.current));setTagFilter('');setNotice('');}
+ function open(post){setAction(null);setSelected(post);setSelection(buildDanbooruSelection(post,groupPrefs));setTagFilter('');setNotice('');}
  function toggle(group,tag){
   const key=danbooruTagKey(group,tag),next=new Set(selection);
   next.has(key)?next.delete(key):next.add(key);
   setSelection(next);
   if(selected){
-   if(group==='general'&&smartGroupRef.current){
-    const sub=classifyDanbooruGeneralTag(tag),list=generalBuckets[sub]||[],hasAny=list.some(item=>next.has(danbooruTagKey('general',item)));
-    updateGroupPrefs(prev=>{const updated={...prev,[sub]:hasAny};updated.general=DANBOORU_GENERAL_SUBGROUPS.some(([id])=>updated[id]);return updated;});
-   }else{
-    const list=selected.tags[group]||[],hasAny=list.some(item=>next.has(danbooruTagKey(group,item)));
-    updateGroupPrefs(prev=>({...prev,[group]:hasAny}));
-   }
+   const prefKey=group==='general'?classifyDanbooruGeneralTag(tag):group;
+   const list=group==='general'?generalBuckets[prefKey]:selected.tags[group]||[];
+   const hasAny=list.some(item=>next.has(danbooruTagKey(group,item)));
+   setGroupPrefs(prev=>({...prev,[prefKey]:hasAny}));
   }
   setNotice('');
  }
  function toggleTagList(group,list,on,prefKey){
   setSelection(old=>{const next=new Set(old);for(const tag of list||[]){const key=danbooruTagKey(group,tag);on?next.add(key):next.delete(key);}return next;});
   if(prefKey){
-   updateGroupPrefs(prev=>{
-    const next={...prev,[prefKey]:on};
-    if(prefKey==='general'){for(const [id] of DANBOORU_GENERAL_SUBGROUPS)next[id]=on;}
-    else if(DANBOORU_GENERAL_SUBGROUPS.some(([id])=>id===prefKey)){next.general=DANBOORU_GENERAL_SUBGROUPS.some(([id])=>next[id]);}
+   setGroupPrefs(prev=>{
+    if(prefKey!=='general')return {...prev,[prefKey]:on};
+    const next={...prev};
+    for(const [id] of DANBOORU_GENERAL_SUBGROUPS)next[id]=on;
     return next;
    });
   }
@@ -172,19 +160,19 @@ export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=
  function selectAllTags(){
   if(!selected)return;
   setSelection(new Set(DANBOORU_GROUPS.flatMap(([g])=>(selected.tags[g]||[]).map(t=>danbooruTagKey(g,t)))));
-  updateGroupPrefs({artist:true,character:true,copyright:true,meta:true,general:true,pose:true,body:true,appearance:true,clothing:true,scene:true,other:true});
+  setGroupPrefs({artist:true,character:true,copyright:true,meta:true,pose:true,body:true,appearance:true,clothing:true,scene:true,other:true});
   setNotice('');
  }
  function clearAllTags(){
   setSelection(new Set());
-  updateGroupPrefs({artist:false,character:false,copyright:false,meta:false,general:false,pose:false,body:false,appearance:false,clothing:false,scene:false,other:false});
+  setGroupPrefs({artist:false,character:false,copyright:false,meta:false,pose:false,body:false,appearance:false,clothing:false,scene:false,other:false});
   setNotice('');
  }
  function invertTags(){
   if(!selected)return;
-  const result=invertDanbooruSelection(selected,selection,groupPrefsRef.current,smartGroupRef.current);
+  const result=invertDanbooruSelection(selected,selection,groupPrefs);
   setSelection(result.selection);
-  updateGroupPrefs(result.prefs);
+  setGroupPrefs(result.prefs);
   setNotice('');
  }
  const quickToggleItems=useMemo(()=>{
