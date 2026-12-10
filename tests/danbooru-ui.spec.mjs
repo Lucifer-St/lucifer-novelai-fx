@@ -178,3 +178,20 @@ test('switching tag group layout keeps subgroup preferences across images and re
  await expect(output).toHaveValue(/blue sky/);
  await expect(c.errors).toEqual([]);
 });
+
+test('image drops belong to the local tagger until the gallery is closed',async({page})=>{
+ await setup(page);
+ await open(page);
+ await page.getByRole('button',{name:'本地图片反推',exact:true}).click();
+ const file={name:'fixture.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aV1cAAAAASUVORK5CYII=','base64')};
+ await page.locator('.local-tagger-empty strong').drop({files:file});
+ const image=page.getByAltText('待反推本地图片');
+ await expect(image).toBeVisible();
+ const first=await image.getAttribute('src');
+ await image.drop({files:{...file,name:'replacement.png'}});
+ await expect(image).not.toHaveAttribute('src',first);
+ await expect(page.getByRole('dialog',{name:'从图片继续创作'})).toHaveCount(0);
+ await page.getByLabel('关闭功能面板').click();
+ await page.locator('.topbar').drop({files:file});
+ await expect(page.getByRole('dialog',{name:'从图片继续创作'})).toBeVisible();
+});

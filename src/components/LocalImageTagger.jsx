@@ -91,12 +91,20 @@ export default function LocalImageTagger({onCollect}){
   catch{setNotice('剪贴板不可用，请手动复制下方文本框内容。');}
  }
 
- return <div className="local-tagger-layout">
-  <section
-   className="local-tagger-dropzone"
-   onDragOver={e=>e.preventDefault()}
-   onDrop={e=>{e.preventDefault();const dropped=e.dataTransfer?.files?.[0];if(dropped?.type?.startsWith('image/'))handlePick(dropped);}}
-  >
+ return <div className="local-tagger-layout" data-local-image-drop="tagger"
+  onDragOver={event=>{
+   if(event.dataTransfer.types.includes('Files')){
+    event.preventDefault();
+    event.dataTransfer.dropEffect='copy';
+   }
+  }}
+  onDrop={event=>{
+   if(!event.dataTransfer.files.length)return;
+   event.preventDefault();
+   const image=Array.from(event.dataTransfer.files).find(file=>file.type.startsWith('image/'));
+   if(image)handlePick(image);
+  }}>
+  <section className="local-tagger-dropzone">
    <input ref={inputRef} type="file" accept="image/*" hidden onChange={e=>{handlePick(e.target.files?.[0]);e.target.value='';}}/>
    {previewUrl?(
     <div className="local-tagger-preview">
