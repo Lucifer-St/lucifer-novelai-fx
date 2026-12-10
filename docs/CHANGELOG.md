@@ -6,6 +6,16 @@
 
 ---
 
+### [v1.23.0](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/tag/v1.23.0) · 2026-12-10
+
+**按类别挑选 D 站标签**　想借用参考图的姿势，又想保留自己角色的发色？在「D站图库」打开图片，按姿势与构图、身体细节、外貌、服饰、场景或其他分组勾选。换图后会记住分组偏好，也可以反选，或单独复制外貌和服饰。内置中文词库从 345 条扩充到 1,342 条，看标签和筛选时都能用中文。
+
+**在本机从图片反推标签**　进入「D站图库 → 本地图片反推」，首次选择并下载一个模型，再拖入、粘贴或选择图片，点「开始反推」。图片在本机处理，优先用 WebGPU 加速，也支持 CPU。调整置信度阈值后，可以复制勾选的词或存为卡片。
+
+**给原站标签补漏**　在 D 站图片详情点「本地反推标签」，可以切换「原站标签」「合并补充」和「仅反推」。合并时，新补出的词会标上加号，方便逐个取舍。
+
+两项功能由 [Knnolg](https://github.com/Knnolg) 贡献（[PR #8](https://github.com/Lucifer-St/lucifer-novelai-fx/pull/8)、[PR #9](https://github.com/Lucifer-St/lucifer-novelai-fx/pull/9)）。感谢安东尼娅！
+
 ### [v1.22.0](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/tag/v1.22.0) · 2026-12-09
 
 - **V4.5 和 V5 共用精准参考**：现在 V4.5 和 V5 使用同一套精准参考，传一次图就行，在两个模型之间切换时参考图不会丢失。V4.5 专属的 Vibe Transfer 收在下方折叠栏里，需要时再展开。
