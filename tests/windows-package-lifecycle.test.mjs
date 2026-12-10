@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,readFile,writeFile,stat,rm} from 'node:fs/promises';
+import {mkdtemp,mkdir,readFile,writeFile,stat,rm,symlink,realpath} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {createHash} from 'node:crypto';
@@ -8,10 +8,17 @@ import {zipSync} from 'fflate';
 import {createOwnedStage,publishWindowsPackage,verifyWindowsArchive} from '../scripts/windows-package-lifecycle.mjs';
 
 const hash=b=>createHash('sha256').update(b).digest('hex');
-async function fixture(t){
+async function fixture(t,{aliasParent=false}={}){
  const root=await mkdtemp(path.join(os.tmpdir(),'fx-package-lifecycle-'));
  t.after(()=>rm(root,{recursive:true,force:true}));
- const ownedStage=await createOwnedStage(path.join(root,'build'),'2026-10-16-test');
+ let stageParent=root;
+ if(aliasParent){
+  stageParent=path.join(root,'alias');
+  const actualParent=path.join(root,'actual');
+  await mkdir(actualParent);
+  await symlink(actualParent,stageParent,process.platform==='win32'?'junction':'dir');
+ }
+ const ownedStage=await createOwnedStage(path.join(stageParent,'build'),'2026-10-16-test');
  const payload=Buffer.from('packaged application'),manifest={version:'test',node:'test',files:[{path:'app.bin',bytes:payload.length,sha256:hash(payload)}]};
  await writeFile(path.join(ownedStage.stage,'app.bin'),payload);
  await writeFile(path.join(ownedStage.stage,'manifest.json'),JSON.stringify(manifest));
@@ -61,5 +68,22 @@ test('explicit keep-stage leaves a verified inspectable runtime',async t=>{
 test('receipt cannot overwrite the only durable archive',async t=>{
  const f=await fixture(t);
  await assert.rejects(publishWindowsPackage({...f,receiptPath:f.zip}),/must be different/);
+ assert.ok(await stat(f.ownedStage.stage));
+});
+
+test('publishes and cleans only its own stage when the build parent uses an alias',async t=>{
+ const f=await fixture(t,{aliasParent:true});
+ const result=await publishWindowsPackage(f);
+ assert.equal(path.dirname(result.stage),await realpath(path.join(f.root,'actual','build')));
+ assert.equal(result.stageRemoved,true);
+ await assert.rejects(stat(result.stage),{code:'ENOENT'});
+ assert.equal(verifyWindowsArchive(await readFile(f.zip),f.manifest),result.sha256);
+});
+
+test('rejects a receipt inside the stage through an aliased parent',async t=>{
+ const f=await fixture(t,{aliasParent:true});
+ const receiptPath=path.join(f.root,'alias','build',path.basename(f.ownedStage.stage),'receipt.json');
+ await assert.rejects(publishWindowsPackage({...f,receiptPath}),/Durable output must be outside/);
+ await assert.rejects(stat(receiptPath),{code:'ENOENT'});
  assert.ok(await stat(f.ownedStage.stage));
 });
