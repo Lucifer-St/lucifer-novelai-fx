@@ -2,12 +2,15 @@ import {DanFavoriteButton,useDanFavorites} from './DanFavoriteButton';
 import {normalizePhrases,formatDanbooruInput} from '../lib/danbooru-phrases.mjs';
 import {normalizeDanbooruSearch,danbooruSearchTags} from '../lib/danbooru-search.mjs';
 import DanbooruSearch from './DanbooruSearch';
-import {copyText} from '../lib/platform.mjs';
+import {copyText,isAndroid} from '../lib/platform.mjs';
 import {Fragment,useEffect,useMemo,useRef,useState} from 'react';
-import {Search,ExternalLink,Copy,Bookmark,ChevronLeft,ChevronRight,Image as ImageIcon,Star} from 'lucide-react';
+import {Search,ExternalLink,Copy,Bookmark,ChevronLeft,ChevronRight,Image as ImageIcon,Star,Sparkles} from 'lucide-react';
 import {DANBOORU_PREFS,DANBOORU_RATINGS,DANBOORU_GROUPS,initialDanbooruPreferences,danbooruTagKey,selectedDanbooruTags,danbooruImageUrl,danbooruPageSize,parseDanbooruPage} from '../lib/danbooru.mjs';
 import {DANBOORU_SMART_GROUP_KEY,DANBOORU_SPLIT_BOX_KEY,DANBOORU_GROUP_PREFS_KEY,DANBOORU_SHOW_ZH_KEY,DANBOORU_GENERAL_SUBGROUPS,classifyDanbooruGeneralTag,bucketDanbooruGeneralTags,readDanbooruBoolPref,readDanbooruGroupPrefs,buildDanbooruSelection,invertDanbooruSelection,formatDanbooruTagList,lookupDanbooruTagZh,danbooruTagTooltip,matchesDanbooruTagFilter} from '../lib/danbooru-tag-groups.mjs';
 import {GLOSSARY_KEY,GLOSSARY_EVENT,readPersonalGlossary,glossaryTerms} from '../lib/tag-glossary.mjs';
+import {filterCandidatesByThreshold,mergeDanbooruWithTagger} from '../lib/tagger-core.mjs';
+import TaggerControls from './TaggerControls';
+import LocalImageTagger from './LocalImageTagger';
 import '../danbooru.css';
 import DanbooruImageViewer from './DanbooruImageViewer';
 import {createThumbnailQueue} from '../lib/thumbnail-queue.mjs';
@@ -37,7 +40,14 @@ function loadBundledGlossary(){
 
 export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=true,refreshRevision=0}){
  const favorites=useDanFavorites();
+ const allowTagger=!isAndroid();
  const [savedView,setSavedView]=useState(false);
+ const [localView,setLocalView]=useState(false);
+ const [taggerByPost,setTaggerByPost]=useState({});
+ const [taggerMode,setTaggerMode]=useState('original');
+ const [generalThreshold,setGeneralThreshold]=useState(0.35);
+ const [characterThreshold,setCharacterThreshold]=useState(0.85);
+ const seenTagKeys=useRef(new Set());
  const [params,setParams]=useState(()=>initialDanbooruPreferences(localStorage)),[query,setQuery]=useState(params.displayQ??params.q),[data,setData]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState('');
  const [selected,setSelected]=useState(null),[selection,setSelection]=useState(new Set()),[novelai,setNovelai]=useState(true),[notice,setNotice]=useState(''),[tagFilter,setTagFilter]=useState('');
  const [viewImage,setViewImage]=useState(null),[errorCode,setErrorCode]=useState('');
@@ -57,10 +67,10 @@ export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=
  const outputRef=useRef(null),pageCache=useRef(new Map()),layoutRef=useRef(null),resultsRef=useRef(null);
  const [pageSize,setPageSize]=useState(0);
  function measurePageSize(){const layout=layoutRef.current,results=resultsRef.current;if(!layout||!results)return 0;const style=getComputedStyle(layout),resultStyle=getComputedStyle(results),width=layout.clientWidth-(results.offsetWidth-results.clientWidth)-parseFloat(resultStyle.paddingLeft)-parseFloat(resultStyle.paddingRight);return danbooruPageSize(width,{columns:parseInt(style.getPropertyValue('--danbooru-columns'))||0,minTile:parseFloat(style.getPropertyValue('--danbooru-min-tile'))||145,gap:parseFloat(style.getPropertyValue('--danbooru-gap'))||12});}
- useEffect(()=>{let done=false;const measure=()=>{const size=measurePageSize();if(!done&&size){done=true;setPageSize(size);observer.disconnect();}};const observer=new ResizeObserver(measure);observer.observe(layoutRef.current);measure();return()=>observer.disconnect();},[]);
+ useEffect(()=>{let done=false;const measure=()=>{const size=measurePageSize();if(!done&&size){done=true;setPageSize(size);observer.disconnect();}};const observer=new ResizeObserver(measure);if(layoutRef.current)observer.observe(layoutRef.current);measure();return()=>observer.disconnect();},[]);
  const thumbnailQueue=useRef(null);if(!thumbnailQueue.current)thumbnailQueue.current=createThumbnailQueue(4);
  useEffect(()=>{
-  if(!active||!pageSize||savedView)return;
+  if(!active||!pageSize||savedView||localView)return;
   const {displayQ,...filters}=params;
   const key=new URLSearchParams({...filters,pageSize}).toString(),revision=refreshRevision+':'+retryRevision;
   try{localStorage.setItem(DANBOORU_PREFS,JSON.stringify({version:1,...params,page:1}));}catch{}
@@ -81,7 +91,7 @@ export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=
   }catch(e){if(!controller.signal.aborted){setError(e instanceof TypeError?'无法连接应用本机服务。请确认应用仍在运行，再手动重试。':e.message);setErrorCode(e.code||'');}}
   finally{if(!controller.signal.aborted){setLoading(false);completed.current={key,revision};forcePending.current=false;}}})();
   return()=>controller.abort();
- },[params,pageSize,active,refreshRevision,retryRevision,savedView]);
+ },[params,pageSize,active,refreshRevision,retryRevision,savedView,localView]);
  function jumpPage(event){event.preventDefault();const page=parseDanbooruPage(pageInput);if(page===null){setPageError('请输入 1–1000 之间的整数页码。');return;}setPageError('');setPageInput(String(page));setParams(previous=>previous.page===page?previous:{...previous,page});}
  const [action,setAction]=useState(null);
  const [history,setHistory]=useState({back:[],forward:[]});
@@ -131,15 +141,42 @@ export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=
  useEffect(()=>{try{localStorage.setItem(DANBOORU_SMART_GROUP_KEY,smartGroup?'1':'0');}catch{}},[smartGroup]);
  useEffect(()=>{try{localStorage.setItem(DANBOORU_SPLIT_BOX_KEY,splitRefBox?'1':'0');}catch{}},[splitRefBox]);
  useEffect(()=>{try{localStorage.setItem(DANBOORU_SHOW_ZH_KEY,showTagZh?'1':'0');}catch{}},[showTagZh]);
- const generalBuckets=useMemo(()=>bucketDanbooruGeneralTags(selected?.tags?.general),[selected]);
- function open(post){setAction(null);setSelected(post);setSelection(buildDanbooruSelection(post,groupPrefs));setTagFilter('');setNotice('');}
+ const taggerResult=selected?taggerByPost[selected.id]:null;
+ const predicted=useMemo(()=>taggerResult?filterCandidatesByThreshold(taggerResult.candidates,{generalThreshold,characterThreshold}):null,[taggerResult,generalThreshold,characterThreshold]);
+ const merged=useMemo(()=>selected?mergeDanbooruWithTagger(selected.tags,predicted?.tags,taggerResult?taggerMode:'original'):null,[selected,predicted,taggerResult,taggerMode]);
+ const effectivePost=selected?{...selected,tags:merged.tags}:null;
+ const generalBuckets=useMemo(()=>bucketDanbooruGeneralTags(merged?.tags.general),[merged]);
+ function postTagKeys(post){
+  return DANBOORU_GROUPS.flatMap(([group])=>(post.tags[group]||[]).map(tag=>danbooruTagKey(group,tag)));
+ }
+ function open(post){
+  setAction(null);setSelected(post);setTagFilter('');setNotice('');
+  const cached=taggerByPost[post.id];
+  const mode=cached?'merged':'original';
+  const nextGeneral=cached?.generalThreshold??0.35,nextCharacter=cached?.characterThreshold??0.85;
+  const tags=cached?filterCandidatesByThreshold(cached.candidates,{generalThreshold:nextGeneral,characterThreshold:nextCharacter}).tags:null;
+  const nextPost={...post,tags:mergeDanbooruWithTagger(post.tags,tags,mode).tags};
+  seenTagKeys.current=new Set(postTagKeys(nextPost));
+  setTaggerMode(mode);setGeneralThreshold(nextGeneral);setCharacterThreshold(nextCharacter);
+  setSelection(buildDanbooruSelection(nextPost,groupPrefs));
+ }
+ function updateTaggerView(mode,result,general,character){
+  if(!selected)return;
+  const {tags}=filterCandidatesByThreshold(result.candidates,{generalThreshold:general,characterThreshold:character});
+  const nextPost={...selected,tags:mergeDanbooruWithTagger(selected.tags,tags,mode).tags};
+  const unseen=postTagKeys(nextPost).filter(key=>!seenTagKeys.current.has(key));
+  for(const key of unseen)seenTagKeys.current.add(key);
+  const defaults=buildDanbooruSelection(nextPost,groupPrefs);
+  setSelection(old=>new Set([...old,...unseen.filter(key=>defaults.has(key))]));
+  setAction(null);setTaggerMode(mode);setGeneralThreshold(general);setCharacterThreshold(character);
+ }
  function toggle(group,tag){
   const key=danbooruTagKey(group,tag),next=new Set(selection);
   next.has(key)?next.delete(key):next.add(key);
   setSelection(next);
   if(selected){
    const prefKey=group==='general'?classifyDanbooruGeneralTag(tag):group;
-   const list=group==='general'?generalBuckets[prefKey]:selected.tags[group]||[];
+   const list=group==='general'?generalBuckets[prefKey]:effectivePost.tags[group]||[];
    const hasAny=list.some(item=>next.has(danbooruTagKey(group,item)));
    setGroupPrefs(prev=>({...prev,[prefKey]:hasAny}));
   }
@@ -159,7 +196,7 @@ export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=
  }
  function selectAllTags(){
   if(!selected)return;
-  setSelection(new Set(DANBOORU_GROUPS.flatMap(([g])=>(selected.tags[g]||[]).map(t=>danbooruTagKey(g,t)))));
+  setSelection(new Set(DANBOORU_GROUPS.flatMap(([g])=>(effectivePost.tags[g]||[]).map(t=>danbooruTagKey(g,t)))));
   setGroupPrefs({artist:true,character:true,copyright:true,meta:true,pose:true,body:true,appearance:true,clothing:true,scene:true,other:true});
   setNotice('');
  }
@@ -170,8 +207,9 @@ export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=
  }
  function invertTags(){
   if(!selected)return;
-  const result=invertDanbooruSelection(selected,selection,groupPrefs);
-  setSelection(result.selection);
+  const result=invertDanbooruSelection(effectivePost,selection,groupPrefs);
+  const visibleKeys=new Set(postTagKeys(effectivePost));
+  setSelection(old=>new Set([...Array.from(old).filter(key=>!visibleKeys.has(key)),...result.selection]));
   setGroupPrefs(result.prefs);
   setNotice('');
  }
@@ -186,7 +224,7 @@ export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=
      if(list.length)items.push({key:'general-'+subId,group:'general',prefKey:subId,label:shortLabel,fullLabel:subLabel,list,cls:'pill-'+subId});
     }
    }else{
-    const list=selected.tags[group]||[];
+    const list=effectivePost.tags[group]||[];
     if(list.length)items.push({key:group,group,prefKey:group,label,fullLabel:label,list,cls:'pill-'+group});
    }
   }
@@ -197,12 +235,14 @@ export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=
   const list=splitRefTab==='appearance'?generalBuckets.appearance:splitRefTab==='clothing'?generalBuckets.clothing:[...generalBuckets.appearance,...generalBuckets.clothing];
   return formatDanbooruTagList(list,novelai);
  },[selected,generalBuckets,splitRefTab,novelai]);
- const text=selected?selectedDanbooruTags(selected,selection,novelai):'';
+ const text=selected?selectedDanbooruTags(effectivePost,selection,novelai):'';
  useEffect(()=>setManualCopy(null),[text,selected]);
  async function copy(value){try{await copyText(value);setNotice('已复制到剪贴板。');}catch{setManualCopy(value);setNotice('剪贴板不可用，已选中待复制文本，请按 Ctrl+C。');requestAnimationFrame(()=>{outputRef.current?.focus();outputRef.current?.select();});}}
  return <div className={`danbooru-workspace${selected?' has-selection':''}`}>
   <div className="danbooru-heading"><div><p className="danbooru-eyebrow">DANBOORU / REFERENCE LIBRARY</p><h3>看图，挑选灵感与标签。</h3></div><a className="button" href={data?.sourceUrl||originalUrl(params,pageSize)} target="_blank" rel="noreferrer"><ExternalLink size={14}/>在原站打开</a></div>
-  <div className="dan-fav-tabs"><button aria-pressed={!savedView} onClick={()=>{setSavedView(false);setSelected(null)}}>搜索图片</button><button aria-pressed={savedView} onClick={()=>{setSavedView(true);setSelected(null)}}><Star size={14}/>已收藏 · {favorites.length}</button></div>
+  <div className="dan-fav-tabs"><button aria-pressed={!savedView&&!localView} onClick={()=>{setLocalView(false);setSavedView(false);setSelected(null)}}>搜索图片</button><button aria-pressed={savedView&&!localView} onClick={()=>{setLocalView(false);setSavedView(true);setSelected(null)}}><Star size={14}/>已收藏 · {favorites.length}</button>{allowTagger&&<button type="button" aria-pressed={localView} onClick={()=>{setLocalView(true);setSelected(null);}}><Sparkles size={14}/>本地图片反推</button>}</div>
+  {localView&&<LocalImageTagger onCollect={onCollect}/>}
+  <div style={{display:localView?'none':'contents'}}>
   {!savedView&&<><form className="danbooru-filters" onSubmit={e=>{e.preventDefault();search();}}>
    <div className="danbooru-search-row"><nav className="danbooru-search-history" aria-label="搜索历史"><button type="button" aria-label="上一次搜索结果" title="上一次搜索结果" disabled={!history.back.length} onClick={()=>navigateHistory('back')}><ChevronLeft size={16} aria-hidden="true"/></button><button type="button" aria-label="下一次搜索结果" title="下一次搜索结果" disabled={!history.forward.length} onClick={()=>navigateHistory('forward')}><ChevronRight size={16} aria-hidden="true"/></button>  </nav><DanbooruSearch value={query} onChange={setQuery} active={active}/></div>
    <label>排序<select aria-label="Danbooru 排序" value={params.sort} onChange={e=>search({sort:e.target.value})}><option value="latest">最新上传</option><option value="score">热门 · 评分最高</option><option value="favorites">收藏最多</option></select></label>
@@ -239,6 +279,23 @@ export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=
     </div>}
     {referenceStatus?.id===selected.id&&<p className={referenceStatus.error?'field-error':'danbooru-copy-notice'}
       role={referenceStatus.error?'alert':'status'}>{referenceStatus.text}</p>}
+    {allowTagger&&<TaggerControls
+     key={selected.id}
+     imageSource={danbooruImageUrl(selected.preview||selected.original||selected.thumbnail)}
+     result={taggerResult}
+     mode={taggerMode}
+     generalThreshold={generalThreshold}
+     characterThreshold={characterThreshold}
+     addedCount={merged.addedKeys.size}
+     onModeChange={mode=>updateTaggerView(mode,taggerResult,generalThreshold,characterThreshold)}
+     onGeneralThresholdChange={value=>updateTaggerView(taggerMode,taggerResult,value,characterThreshold)}
+     onCharacterThresholdChange={value=>updateTaggerView(taggerMode,taggerResult,generalThreshold,value)}
+     onResult={(result,model)=>{
+      const general=model.defaultGeneralThreshold,character=model.defaultCharacterThreshold;
+      setTaggerByPost(previous=>({...previous,[selected.id]:{...result,generalThreshold:general,characterThreshold:character}}));
+      updateTaggerView('merged',result,general,character);
+     }}
+    />}
     <div className="danbooru-tag-toolbar">
      <strong>选择要复制的标签</strong>
      <div className="danbooru-tag-toolbar-actions">
@@ -264,7 +321,9 @@ export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=
       const count=tags.filter(t=>selection.has(danbooruTagKey(groupKey,t))).length;
       return <section key={sectionKey} className={'danbooru-tag-group '+extraClass} aria-label={`${sectionLabel}标签`}><div><strong>{sectionLabel} <small>{count}/{tags.length}</small></strong><button type="button" onClick={()=>toggleTagList(groupKey,tags,count!==tags.length,prefKey)}>{count===tags.length?'取消整组':'选择整组'}</button></div><div className="danbooru-tag-chips">{visible.map(tag=>{
        const zh=lookupDanbooruTagZh(tag,personalGlossary,bundledGlossary);
-       return <Fragment key={tag}><button type="button" aria-pressed={selection.has(danbooruTagKey(groupKey,tag))} title={danbooruTagTooltip(tag,zh)} aria-expanded={action?.group===groupKey&&action?.tag===tag} onClick={()=>setAction(action?.group===groupKey&&action?.tag===tag?null:{group:groupKey,tag})}>{tag.replace(/_/g,' ')}{showTagZh&&zh&&<span className="danbooru-tag-zh" aria-hidden="true">{zh}</span>}</button>{action?.group===groupKey&&action.tag===tag&&<div className="tag-actions" role="group" aria-label="标签操作">
+       const added=taggerMode==='merged'&&merged.addedKeys.has(danbooruTagKey(groupKey,tag));
+       const score=taggerMode==='original'?undefined:predicted?.scores[tag];
+       return <Fragment key={tag}><button type="button" aria-pressed={selection.has(danbooruTagKey(groupKey,tag))} title={danbooruTagTooltip(tag,zh)} aria-expanded={action?.group===groupKey&&action?.tag===tag} onClick={()=>setAction(action?.group===groupKey&&action?.tag===tag?null:{group:groupKey,tag})}>{added&&<span className="tagger-added-mark" aria-hidden="true">+</span>}{tag.replace(/_/g,' ')}{score!==undefined&&<span className="tagger-score-pill" aria-hidden="true">{Math.round(score*100)}%</span>}{showTagZh&&zh&&<span className="danbooru-tag-zh" aria-hidden="true">{zh}</span>}</button>{action?.group===groupKey&&action.tag===tag&&<div className="tag-actions" role="group" aria-label="标签操作">
       <strong>{action.tag}{zh&&<small className="danbooru-action-zh"> · {zh}</small>}</strong>
       <button type="button" onClick={()=>{search({},action.tag);setAction(null);setSelected(null);}}>搜索此标签</button>
       <button type="button" onClick={()=>{const parts=normalizePhrases(query,tagNames).split(/\s+/).filter(Boolean);if(!parts.includes(action.tag))setQuery(query.trim()?query.trim().replace(/[,，]$/,'')+', '+action.tag:action.tag);setAction(null);setSelected(null);}}>加入搜索框</button>
@@ -275,7 +334,7 @@ export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=
      if(group==='general'&&smartGroup){
       return DANBOORU_GENERAL_SUBGROUPS.map(([subId,subLabel])=>renderSection('general-'+subId,'general',subId,subLabel,generalBuckets[subId]||[],'group-general subgroup-'+subId));
      }
-     return [renderSection(group,group,group,label,selected.tags[group]||[],'group-'+group)];
+     return [renderSection(group,group,group,label,effectivePost.tags[group]||[],'group-'+group)];
     })}</div>
     <div className="danbooru-format-row">
      <label className="danbooru-format"><input type="checkbox" checked={novelai} onChange={e=>setNovelai(e.target.checked)}/>NovelAI 格式：下划线转空格，画师加 artist:</label>
@@ -283,7 +342,7 @@ export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=
      <label className="danbooru-format"><input type="checkbox" checked={splitRefBox} onChange={e=>setSplitRefBox(e.target.checked)}/>分框显示外貌与服饰</label>
     </div>
     <textarea ref={outputRef} aria-label="待复制标签" readOnly value={manualCopy??text} rows={3}/>
-    <div className="danbooru-copy-actions"><button className="primary" disabled={!text} onClick={()=>copy(text)}><Copy size={14}/>复制所选标签</button><button disabled={!text||!onCollect} onClick={()=>onCollect({kind:'favorite',title:`Danbooru #${selected.id}`,category:'其他',text,notes:`来自 Danbooru #${selected.id}；评级 ${selected.rating.toUpperCase()}。标签由原站提供，未验证 NovelAI 效果。`,sourceUrl:selected.pageUrl,cover:'',payload:null})}><Bookmark size={14}/>存为卡片</button><button disabled={!selected.rawTags} onClick={()=>copy(selected.rawTags)}>复制全部原始 Tag</button></div>
+    <div className="danbooru-copy-actions"><button className="primary" disabled={!text} onClick={()=>copy(text)}><Copy size={14}/>复制所选标签</button><button disabled={!text||!onCollect} onClick={()=>onCollect({kind:'favorite',title:`Danbooru #${selected.id}`,category:'其他',text,notes:`来自 Danbooru #${selected.id}；评级 ${selected.rating.toUpperCase()}。${taggerMode==='original'?'标签由原站提供':'标签含本地反推结果'}，未验证 NovelAI 效果。`,sourceUrl:selected.pageUrl,cover:'',payload:null})}><Bookmark size={14}/>存为卡片</button><button disabled={!selected.rawTags} onClick={()=>copy(selected.rawTags)}>复制全部原始 Tag</button></div>
     {splitRefBox&&<div className="danbooru-split-ref">
      <div className="danbooru-split-ref-header">
       <strong>外貌特征与服饰（独立框）</strong>
@@ -304,6 +363,7 @@ export default function DanbooruPanel({tagNames,onCollect,onUseReference,active=
      {(loading||error)&&<p role="status">{loading?'正在读取图库…':error}</p>}
     </nav>}
    </aside>}
+  </div>
   </div>
   {viewImage&&<DanbooruImageViewer active={active} post={viewImage} onClose={()=>setViewImage(null)}/>}
  </div>;

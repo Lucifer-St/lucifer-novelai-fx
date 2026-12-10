@@ -26,6 +26,7 @@
     "@capacitor/core": "8.5.2",
     "fflate": "^0.8.2",
     "lucide-react": "^0.468.0",
+    "onnxruntime-web": "^1.31.1",
     "pngjs": "7.0.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
