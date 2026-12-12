@@ -1,3 +1,7 @@
+import {Dices,ClipboardPaste} from 'lucide-react';
+import {recordStyleTest} from './lib/style-test.mjs';
+import {styleEdit,styleComparison} from './lib/style-draw.mjs';
+const StyleDraw=lazy(()=>import('./components/StyleDraw'));
 import TopbarMoreMenu from './components/TopbarMoreMenu';
 import ResultRecipePopover from './components/ResultRecipePopover';
 import ShortcutHelpDialog from './components/ShortcutHelpDialog';
@@ -257,11 +261,23 @@ export default function App() {
     cardTransaction=useRef(null),cardHistory=useRef(new Map()),latestEditor=useRef(null);
   const comparison=useComparisons(state,setState,{onError:setError,onResult:acceptResult});
   const editState=comparison.effective;
-  const remoteJob=useGenerationJob({enabled:!!status?.generationJobs,activeId:status?.activeGeneration?.id,onUpdate:receiveJob,onError:message=>{setError(message);busyRef.current=false;setBusy(false);setPending(p=>p?{...p,status:'failed',error:message}:null);}});
+  const [testRecords,setTestRecords]=useState([]);
+  const testInFlight=useRef(false);
+  const remoteJob=useGenerationJob({enabled:!!status?.generationJobs,activeId:status?.activeGeneration?.id,onUpdate:receiveJob,onError:message=>{busyRef.current=false;setBusy(false);if(testInFlight.current){testInFlight.current=false;setTestRecords(items=>items.map(t=>t.running?{...t,running:false,error:message}:t));return;}setError(message);setPending(p=>p?{...p,status:'failed',error:message}:null);}});
   function receiveJob(job,meta){
     const running=['queued','running','stopping'].includes(job.status);busyRef.current=running;setBusy(running);
     if(!running&&['gateway_connect_timeout','gateway_connection_error','gateway_timeout'].includes(job.error?.code))connection.reportGatewayFailure(job.error.message);
     if(job.status==='success')connection.reportGatewaySuccess();
+    if(meta?.styleTest){
+      testInFlight.current=running;
+      setTestRecords(old=>recordStyleTest(old,meta.styleTest,job));
+      if(!running){
+        refreshHistory();
+        connection.checkLocal();
+        api('/api/anlas').then(setAnlas).catch(()=>{});
+      }
+      return;
+    }
     if(job.batch){
       setBatchJob(job);try{localStorage.setItem('lucifer-last-opus-batch-v1',job.id);}catch{}
       for(const item of job.batch.items){if(item.result?.images?.length&&!batchDelivered.current.has(`${job.id}:${item.index}`)){batchDelivered.current.add(`${job.id}:${item.index}`);acceptResult(item.result);}}
@@ -881,6 +897,44 @@ export default function App() {
     setUndoApply({before,after:structuredClone(next),target});
   }
   const comparisonBusy=comparison.busy||Boolean(status?.activeComparison);
+  function applyDraw(text){
+    const edit=styleEdit(editState,text);
+    setFeature(null);setPage('studio');setTab('prompt');setMobile('prompt');
+    requestAnimationFrame(()=>{
+      document.getElementById('positive-tab')?.click();
+      requestAnimationFrame(()=>{
+        if(latestEditor.current.state.prompt!==editState.prompt||latestEditor.current.variant!==comparison.variant){
+          setError('提示词或对照方案已变化，请重新选择配方。');return;
+        }
+        editPromptText('prompt',edit);
+        setNotice('已应用画风，可用 Ctrl+Z 撤销。');
+      });
+    });
+  }
+  function prepareDrawComparison(texts){
+    if(comparisonBusy||busy)throw Error('请等当前任务完成后再设置对照。');
+    const next=styleComparison(editState,comparison.config,texts);
+    setUndoApply({before:state,after:next.state,target:'A',
+      comparison:{variant:comparison.variant,config:comparison.config},afterConfig:next.config});
+    setState(next.state);
+    comparison.setConfig(next.config);comparison.setVariant('A');
+    setFeature(null);setShowComparison(false);setPage('studio');setTab('prompt');setMobile('prompt');
+    setNotice('已排好 '+next.config.mode+' 同种子对照。检查参数后点击生成，共 '+texts.length+' 张。');
+  }
+  const testBlocked=busy||comparisonBusy?'当前有任务进行中。':connection.blocked||(!status?.generationJobs?'请先连接支持生成任务的本地服务。':'');
+  async function submitStyleTest(payload,styleTest){
+    if(testBlocked||busyRef.current)throw Error(testBlocked||'当前有任务进行中。');
+    // Keep the shared generation lock and recovery ID. The drawer owns the
+    // progress and result, so leave the main canvas and draft untouched.
+    busyRef.current=true;testInFlight.current=true;setBusy(true);
+    try{
+      const id=await remoteJob.start(payload,{styleTest},{preventDuplicate:true,reconnectBeforeSend:true});
+      setTestRecords(old=>old.some(t=>t.id===id)?old:recordStyleTest(old,styleTest,{id,status:'queued'}));
+    }catch(error){
+      testInFlight.current=false;busyRef.current=false;setBusy(false);
+      throw error;
+    }
+  }
   function resetParameters(){
     if(comparisonBusy)return;
     const before=structuredClone(state);
@@ -903,7 +957,7 @@ export default function App() {
     const current=variantState(state,comparison.config,snapshot.target);
     const comparisonChanged=snapshot.comparison && (
       comparison.variant!=='A' ||
-      JSON.stringify(comparison.config)!==JSON.stringify(disarmedComparisonConfig(snapshot.comparison.config))
+      JSON.stringify(comparison.config)!==JSON.stringify(snapshot.afterConfig??disarmedComparisonConfig(snapshot.comparison.config))
     );
     if(comparisonChanged || JSON.stringify(current)!==JSON.stringify(snapshot.after)){
       setError('应用后已有新的编辑；为保留它们，未直接覆盖。可使用草稿或预设重新加载。');
@@ -1084,12 +1138,15 @@ export default function App() {
             <SlidersHorizontal size={16} /> 图像工具 / API
           </button>
         </nav>
-        <div className="feature-nav"><button data-character-role="library" onClick={()=>setFeature({type:'library'})}>卡片 / 预设</button><button onClick={()=>setFeature({type:'drafts'})}>草稿</button><button className="atlas-nav" onClick={()=>setFeature({type:'atlas'})}><AtlasIcon size={16}/>法典图鉴</button><button className="atlas-fav-nav" title="我的收藏：大图浏览、复制 tag、解析原图、设为参考图" onClick={()=>setFeature({type:'atlas-favorites'})}>★ 我的收藏</button><button className="danbooru-nav" onClick={()=>setFeature({type:'danbooru'})}><ImageIcon size={15}/>D站图库</button><button onClick={()=>setFeature({type:'settings'})} aria-label="应用设置">设置</button><button onClick={()=>setFeature({type:'settings',initialTab:'tutorial'})}>教程</button><button onClick={switchBasic} aria-label="切换新手与完整模式">{basicMode?'展开完整功能':'回到新手模式'}</button><span className="anlas-toolbar"><button title={`累计预估消耗，重启保留；当前请求预计 ${totalQuote??'未知'} Anlas`} onClick={()=>setFeature({type:'anlas'})}>Anlas Σ {anlas?.sessionTotal??'—'}{anlas?.sessionUnknown?' + ?':''}</button><button className="anlas-reset-button" aria-label="重置 Anlas 累计" title="重置累计（需确认）" onClick={()=>setResetAnlas(true)}><RefreshCw size={12}/></button></span></div>
+        <div className="feature-nav"><button className="danbooru-nav" onClick={()=>setFeature({type:'style-draw'})} title="画风抽卡"><Dices size={15}/>画风抽卡</button><button data-character-role="library" onClick={()=>setFeature({type:'library'})}>卡片 / 预设</button><button onClick={()=>setFeature({type:'drafts'})}>草稿</button><button className="atlas-nav" onClick={()=>setFeature({type:'atlas'})}><AtlasIcon size={16}/>法典图鉴</button><button className="atlas-fav-nav" title="我的收藏：大图浏览、复制 tag、解析原图、设为参考图" onClick={()=>setFeature({type:'atlas-favorites'})}>★ 我的收藏</button><button className="danbooru-nav" onClick={()=>setFeature({type:'danbooru'})}><ImageIcon size={15}/>D站图库</button><button onClick={()=>setFeature({type:'settings'})} aria-label="应用设置">设置</button><button onClick={()=>setFeature({type:'settings',initialTab:'tutorial'})}>教程</button><button onClick={switchBasic} aria-label="切换新手与完整模式">{basicMode?'展开完整功能':'回到新手模式'}</button><span className="anlas-toolbar"><button title={`累计预估消耗，重启保留；当前请求预计 ${totalQuote??'未知'} Anlas`} onClick={()=>setFeature({type:'anlas'})}>Anlas Σ {anlas?.sessionTotal??'—'}{anlas?.sessionUnknown?' + ?':''}</button><button className="anlas-reset-button" aria-label="重置 Anlas 累计" title="重置累计（需确认）" onClick={()=>setResetAnlas(true)}><RefreshCw size={12}/></button></span></div>
         <button
           className="image-import-button"
           onClick={() => imageImportRef.current.click()}
         >
           <ImagePlus size={16} /> 导入图片
+        </button>
+        <button className="clipboard-import" aria-label="剪贴板读图" title="剪贴板读图 · 粘贴图片或链接，提取参数" onClick={()=>setFeature({type:'style-draw',clipboard:true})}>
+          <ClipboardPaste size={16}/><span>剪贴板读图</span>
         </button>
         <input
           ref={imageImportRef}
@@ -1607,9 +1664,16 @@ export default function App() {
       {!releaseOpen&&!releaseCenterOpen&&<UpdateNotification release={appUpdate.notification} onOpen={()=>setReleaseCenterOpen(true)} onDismiss={appUpdate.dismissNotification}/>}
       {releaseCenterOpen&&<Suspense fallback={null}><ReleaseCenter open={releaseCenterOpen} onClose={()=>setReleaseCenterOpen(false)} appUpdate={appUpdate}/></Suspense>}
       {releaseOpen&&<ReleaseNotesDialog release={RELEASE_NOTES} onClose={closeReleaseNotes}/>}
-      <AtlasWorkspace open={feature?.type==='atlas'} onClose={()=>setFeature(null)} onCollect={seed=>setFeature({type:'library',seed})} onImport={file=>{setFeature(null);return inspectImage(file);}} onUseReference={useAtlasReference}/>
+      {feature?.type==='style-draw'&&<Suspense fallback={<div className="feature-loading">正在打开画风抽卡…</div>}>
+        <StyleDraw prompt={editState.prompt} comparison={comparison} onClose={()=>setFeature(null)}
+          model={isV45(requestModel(editState))?'n45':'n5'} initialText={feature.text} clipboard={feature.clipboard}
+          trial={{model:editState.model,effort:editState.effort,anlas,blocked:testBlocked,records:testRecords,submit:submitStyleTest,reconnecting:remoteJob.connectionError,stop:()=>remoteJob.stop({cancelCurrent:true})}}
+          onApply={applyDraw} onCompare={prepareDrawComparison} onSaved={()=>setLibraryRevision(v=>v+1)}
+          onImport={file=>{setFeature(null);return inspectImage(file);}}/>
+      </Suspense>}
+      <AtlasWorkspace open={feature?.type==='atlas'} onClose={()=>setFeature(null)} onDraw={text=>setFeature({type:'style-draw',text})} onCollect={seed=>setFeature({type:'library',seed})} onImport={file=>{setFeature(null);return inspectImage(file);}} onUseReference={useAtlasReference}/>
       <DanbooruWorkspace open={feature?.type==='danbooru'} onClose={()=>setFeature(null)} onCollect={seed=>setFeature({type:'library',seed})} onUseReference={useDanbooruReference}/>
-      {feature&&feature.type!=='atlas'&&feature.type!=='danbooru'&&<FeatureDialog title={feature.type==='generated-library'?'生成图库':feature.type==='shortcuts'?'快捷键速查':feature.type==='agent'?'Agent / MCP 配置助手':feature.type==='settings'?'应用设置与教程':feature.type==='glossary'?'中文释义':feature.type==='appearance'?'皮肤与加载画面':feature.type==='anlas'?'Anlas 记录与估算':feature.type==='danbooru'?'D站图库':feature.type==='atlas'?'法典图鉴':feature.type==='atlas-favorites'?'我的收藏':feature.type==='drafts'?'创作草稿':'卡片 / 完整预设'} onClose={()=>setFeature(null)} error={error} onClearError={()=>setError('')}><Suspense fallback={<div className="feature-loading">正在打开面板…</div>}>
+      {feature&&feature.type!=='style-draw'&&feature.type!=='atlas'&&feature.type!=='danbooru'&&<FeatureDialog title={feature.type==='generated-library'?'生成图库':feature.type==='shortcuts'?'快捷键速查':feature.type==='agent'?'Agent / MCP 配置助手':feature.type==='settings'?'应用设置与教程':feature.type==='glossary'?'中文释义':feature.type==='appearance'?'皮肤与加载画面':feature.type==='anlas'?'Anlas 记录与估算':feature.type==='danbooru'?'D站图库':feature.type==='atlas'?'法典图鉴':feature.type==='atlas-favorites'?'我的收藏':feature.type==='drafts'?'创作草稿':'卡片 / 完整预设'} onClose={()=>setFeature(null)} error={error} onClearError={()=>setError('')}><Suspense fallback={<div className="feature-loading">正在打开面板…</div>}>
         {feature.type==='shortcuts'&&<ShortcutHelpDialog/>}
         {feature.type==='settings'&&<ShareSettings value={shareSettings||{provider:'official',baseURL:'https://image.novelai.net',beginner:basicMode}} onSaved={settingsSaved} onClose={()=>setFeature(null)} initialTab={feature.initialTab}/>}
         {feature.type==='glossary'&&<GlossaryPanel text={feature.text||''}/>}

@@ -47,3 +47,13 @@
  .app .topbar>.feature-nav>.anlas-toolbar>button{flex:0 0 auto;min-height:26px;padding:4px 7px;font-size:11px;border:0;border-radius:0;background:transparent}
  .app .topbar>.feature-nav>.anlas-toolbar>.anlas-reset-button{padding:4px 6px!important;border-left:1px solid var(--fx-line,#e3ecf8)}
 }
+
+.app .topbar>.clipboard-import{display:inline-flex;align-items:center;gap:5px}
+@media(min-width:1281px) and (max-width:1699px){
+ .app .topbar>.clipboard-import span{display:none}
+ .app .topbar>.clipboard-import{padding-inline:5px}
+}
+@media(min-width:1281px) and (max-width:1440px){
+ .app .topbar .tagline{display:none}
+ .app .topbar>.feature-nav>button{padding-inline:5px}
+}

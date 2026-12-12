@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {api} from '../lib/api.mjs';
 import AtlasIcon from './AtlasIcon';
-import {Copy,Download,ExternalLink,Eye,ImagePlus,Maximize2,Plus,RefreshCw,X} from 'lucide-react';
+import {Copy,Dices,Download,ExternalLink,Eye,ImagePlus,Maximize2,Plus,RefreshCw,X} from 'lucide-react';
 import {ATLAS_URL} from '../lib/atlas-embed.mjs';
 import './atlas-panel.css';
 export {ATLAS_URL};
@@ -117,9 +117,10 @@ function AtlasImageViewer({view,onClose,onImport,onCollect,onUseReference}){
  );
 }
 
-export default function AtlasPanel({active,onCollect,onImport,onUseReference}){
+export default function AtlasPanel({active,onCollect,onImport,onUseReference,onDraw}){
  const [revision,setRevision]=useState(0),[error,setError]=useState(''),[busy,setBusy]=useState(false),[refBusy,setRefBusy]=useState(false),[ready,setReady]=useState(false);
  const [imageOpen,setImageOpen]=useState(false);
+ const [drawing,setDrawing]=useState(false),drawRequest=useRef(0);
  const frame=useRef(null),pending=useRef(null),controller=useRef(null),activeRef=useRef(active);activeRef.current=active;
  const saves=useRef(Promise.resolve()),snapshot=useRef(null),[storageError,setStorageError]=useState(''),[refreshing,setRefreshing]=useState(false);
  const [networkError,setNetworkError]=useState(''),resources=useRef(new Set());
@@ -191,6 +192,27 @@ export default function AtlasPanel({active,onCollect,onImport,onUseReference}){
   collectEntry(entry);
  }
 
+ // A late lightbox reply must not open a new workspace after closing or refreshing the atlas.
+ useEffect(()=>{
+  setDrawing(false);
+  return()=>{drawRequest.current++;};
+ },[active,imageOpen,revision]);
+
+ async function drawCurrent(){
+  if(!active||!onDraw||drawing)return;
+  const token=++drawRequest.current;
+  setDrawing(true);setError('');
+  try{
+   const entry=await requestEntry('lucifer-atlas-entry-request',true);
+   if(token!==drawRequest.current||!activeRef.current)return;
+   // The atlas combines tags and positive character prompts into "positive".
+   const text=typeof entry.positive==='string'?entry.positive.trim():'';
+   if(!text)throw Error('当前词条没有可拆解的正向提示词。');
+   onDraw(text);
+  }catch(err){if(token===drawRequest.current)setError(err.message);}
+  finally{if(token===drawRequest.current)setDrawing(false);}
+ }
+
  async function useCurrentAsReference(){
   if(!onUseReference)return;
   setError('');
@@ -259,6 +281,7 @@ export default function AtlasPanel({active,onCollect,onImport,onUseReference}){
      {note&&<span className="atlas-note" role="status">{note}</span>}
     </div>
     {ready&&imageOpen&&<>
+    {onDraw&&<button type="button" disabled={!active||drawing||refreshing} onClick={drawCurrent} title="在画风抽卡中查看当前词条和角色正向词里的画师、权重和例图"><Dices size={14}/>拆解画风</button>}
     <button type="button" disabled={!ready||!active} onClick={viewCurrent} title="在应用内全屏查看原图（滚轮缩放、拖动平移）"><Eye size={14}/>查看原图</button>
     <button type="button" className="primary" disabled={!ready||busy||!active} onClick={requestImport}><ImagePlus size={14}/>{busy?'正在读取原图…':'导入当前原图'}</button>
     <button type="button" disabled={!ready||refBusy||!active||!onUseReference} onClick={useCurrentAsReference} title="把当前例图加入工作台「精准参考」（保留当前提示词与尺寸，不关闭图鉴）"><ImagePlus size={14}/>{refBusy?'加入参考中…':'设为参考图'}</button>

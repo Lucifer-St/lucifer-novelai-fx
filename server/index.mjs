@@ -1,5 +1,6 @@
 import {createLibraryCleanup} from './library-cleanup.mjs';
 import {createGenerationDuplicateGuard} from './generation-duplicate.mjs';
+import {serveStyleImage} from './style-image.mjs';
 import {createAtlasStorage} from './atlas-storage.mjs';
 import {createHistoryIndex} from './history-index.mjs';
 import {createReferenceEncoding} from './reference-encoding.mjs';
@@ -12,6 +13,7 @@ import {createAppUpdater,assertUpdateStorage} from './app-updater.mjs';
 import {RELEASE_CONFIG} from '../shared/release-config.mjs';
 import {atlasCachedImage,atlasDocumentSource,atlasOriginal,atlasResource,prewarmAtlasCache} from './atlas.mjs';
 import {atlasFavorites,removeAtlasFavorite} from './atlas-favorites.mjs';
+import {createStyleAtlas} from './style-atlas.mjs';
 import {atlasDocument} from '../src/lib/atlas-embed.mjs';
 import {agentSetup} from './agent-setup.mjs';
 import http from "node:http";
@@ -417,6 +419,7 @@ export function createStudioServer(options = {}) {
   }});
   const cleanupTimer=setInterval(()=>{if(!shuttingDown)void libraryCleanup.automatic();},options.cleanupIntervalMs||60000);cleanupTimer.unref();
   const atlasCacheDir=path.join(dataDir,'atlas-cache');
+  const styleAtlas=createStyleAtlas({fetchImpl,cacheDir:atlasCacheDir});
   if(!options.fetchImpl&&options.prewarmAtlas!==false){
     const prewarmTimer=setTimeout(()=>{if(!shuttingDown)void prewarmAtlasCache({fetchImpl,cacheDir:atlasCacheDir}).catch(()=>{});},4000);
     prewarmTimer.unref();
@@ -1325,6 +1328,8 @@ export function createStudioServer(options = {}) {
           if(mode==='restore'&&body.settings)await configuration.update({provider:body.settings.provider,baseURL:body.settings.baseURL,beginner:body.settings.beginner});
           json(res,200,{mode,...summary,message:mode==='preferences'?'仅恢复界面偏好；资料库和连接未改变。':mode==='merge'?'资料已合并；本地条目和连接未覆盖。':'资料及连接类型已恢复；冲突的本地条目保留。密钥和保存目录未导入。'});
         }
+      }else if(url.pathname==='/api/style-image'&&req.method==='POST'){
+        await serveStyleImage(req, res, {port, readJson});
       }else if(url.pathname==='/api/reference/encode'&&req.method==='POST'){
         try{json(res,200,await referenceEncoding.encode(await readJson(req,maxInput)));}catch(e){throw new RequestError(e.status||400,e.code||'reference_encoding',e.message,{billingUnknown:!!e.billingUnknown});}
       }else if(url.pathname==='/api/generated-library'&&req.method==='GET'){
@@ -1427,6 +1432,8 @@ export function createStudioServer(options = {}) {
         else throw new RequestError(405,'method_not_allowed','不支持此方法。');
       } else if(url.pathname==='/api/atlas/resource'&&req.method==='GET'){
         try{const bytes=await atlasResource(url.searchParams.get('url'),{fetchImpl,cacheDir:atlasCacheDir});res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(bytes);}catch(e){throw new RequestError(502,'atlas_resource_error',e.message);}
+      } else if(url.pathname==='/api/atlas/artists'&&req.method==='GET'){
+        json(res,200,await styleAtlas(url.searchParams));
       } else if(url.pathname==='/api/atlas/favorites'&&req.method==='GET'){
         try{json(res,200,await atlasFavorites({fetchImpl,storageItems:await atlasStorage.read(),cacheDir:atlasCacheDir,quick:url.searchParams.get('quick')==='1'}));}catch(e){throw new RequestError(502,'atlas_favorites_error',e.message);}
       } else if(url.pathname==='/api/atlas/favorites/remove'&&req.method==='POST'){

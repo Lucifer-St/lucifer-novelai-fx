@@ -3,13 +3,13 @@ import {atlasResource} from './atlas.mjs';
 const DATA_BASE='https://assets.quicktagcloud.com/data';
 const codexMemo=new Map();
 
-async function fetchJson(url,{fetchImpl,cacheDir}){
- return JSON.parse((await atlasResource(url,{fetchImpl,cacheDir})).toString('utf8'));
+export async function fetchJson(url,{fetchImpl,cacheDir,timeoutMs}){
+ return JSON.parse((await atlasResource(url,{fetchImpl,cacheDir,timeoutMs})).toString('utf8'));
 }
 
-async function loadRelease({fetchImpl,cacheDir}){
- const current=await fetchJson(`${DATA_BASE}/v2/current.json`,{fetchImpl,cacheDir});
- const manifest=await fetchJson(`https://assets.quicktagcloud.com/${current.manifest}`,{fetchImpl,cacheDir});
+export async function loadRelease(options){
+ const current=await fetchJson(`${DATA_BASE}/v2/current.json`,options);
+ const manifest=await fetchJson(`https://assets.quicktagcloud.com/${current.manifest}`,options);
  const objectUrl=logical=>{
   const meta=manifest.files?.[logical];
   if(!meta?.sha256)return null;
@@ -42,7 +42,7 @@ async function loadCodexIndex(url,{fetchImpl,cacheDir}){
  return index;
 }
 
-function resolveAssetUrl(media,meta,entry,file,kind){
+export function resolveAssetUrl(media,meta,entry,file,kind){
  if(!file)return '';
  if(/^https?:\/\//i.test(file))return file;
  const encodePath=p=>String(p).split('/').map(encodeURIComponent).join('/');

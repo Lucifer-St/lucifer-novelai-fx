@@ -2,7 +2,7 @@
 
 **面向 NovelAI Diffusion V5 Full / Curated 与 V4.5 Full / Curated 的 Windows / Android 中文创作工作台。** 本项目为个人维护的非官方前端，与 NovelAI 官方无隶属关系；仅在你明确点击生成时，才会向自行配置的官方接口或兼容网关提交生图请求。
 
-[下载最新版](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) · [直接下载 v1.23.0 Windows x64](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.23.0/Lucifer-NovelAI-FX-Share-1.23.0-Windows-x64.zip) · [核对 SHA-256](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.23.0/SHA256SUMS-1.23.0.txt) · [完整更新日志](./docs/CHANGELOG.md) · [报告 Bug](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=bug_report.yml) · [提出改进](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=feature_request.yml)
+[下载最新版](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) · [直接下载 v1.24.0 Windows x64](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.24.0/Lucifer-NovelAI-FX-Share-1.24.0-Windows-x64.zip) · [核对 SHA-256](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.24.0/SHA256SUMS-1.24.0.txt) · [完整更新日志](./docs/CHANGELOG.md) · [报告 Bug](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=bug_report.yml) · [提出改进](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=feature_request.yml)
 
 > **Android 客户端（独立发布）：** [下载 Android 1.13.0 APK](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/android-v1.13.0/Lucifer-NovelAI-FX-Share-1.13.0-Android.apk) · [校验值](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/android-v1.13.0/SHA256SUMS-Android-1.13.0.txt) · [安装说明](./docs/ANDROID-SOURCE.md) · [Android 更新记录](./docs/ANDROID-UPGRADE.md)。沿用原签名，可直接覆盖 1.1.1（切勿先卸载）；Windows 与 Android 两个平台分别发布。
 
@@ -70,15 +70,15 @@ FX 使用你自己的 NovelAI 账号或兼容网关额度，把长提示词、�
 
 </details>
 
-## 最新更新（v1.23.0 · 2026-12-10）
+## 最新更新（v1.24.0 · 2026-12-12）
 
-**按类别挑选 D 站标签**　想借用参考图的姿势，又想保留自己角色的发色？在「D站图库」打开图片，按姿势与构图、身体细节、外貌、服饰、场景或其他分组勾选。换图后会记住分组偏好，也可以反选，或单独复制外貌和服饰。内置中文词库从 345 条扩充到 1,342 条，看标签和筛选时都能用中文。
+**画风抽卡，先看样张再选人**　打开「画风抽卡」，从[法典图鉴](https://novelai.quicktagcloud.com/)按画风抽取三组配方，或输入名字、别名、画风关键词，照着样张勾选画师。点开图片能翻看大图、查相近画师，还能并排比较同一位画师的 V4.5 和 V5 样张。切换样张不会改变生图模型。
 
-**在本机从图片反推标签**　进入「D站图库 → 本地图片反推」，首次选择并下载一个模型，再拖入、粘贴或选择图片，点「开始反推」。图片在本机处理，优先用 WebGPU 加速，也支持 CPU。调整置信度阈值后，可以复制勾选的词或存为卡片。
+**留下喜欢的部分**　锁住画师和权重，再点「变体」只换其余人。也可以勾选两张混合，或只调整一位画师的权重。点爱心收藏单卡，点「收藏整组」保留 A/B/C 的顺序和配比。没有收藏的抽卡轮次不会自动保存。
 
-**给原站标签补漏**　在 D 站图片详情点「本地反推标签」，可以切换「原站标签」「合并补充」和「仅反推」。合并时，新补出的词会标上加号，方便逐个取舍。
+**在卡片里试画**　点「1girl 测试」，用当前模型的默认尺寸、标准质量标签和这组画风生成一张。不同卡片共用测试种子，可直接并排看结果，工作台草稿保持不变。抽卡不消耗生图额度，试画按所用服务计费。默认先确认，勾选「一键试画」后点击测试即提交。
 
-两项功能由 [Knnolg](https://github.com/Knnolg) 贡献（[PR #8](https://github.com/Lucifer-St/lucifer-novelai-fx/pull/8)、[PR #9](https://github.com/Lucifer-St/lucifer-novelai-fx/pull/9)）。感谢安东尼娅！
+**拆解现成画风**　在法典图包的图片详情点「拆解画风」，或粘贴整串提示词，逐位查看画师、权重和参考图。工作台「导入图片」旁的「剪贴板读图」也能从保留生成参数的原图提取配方。监听默认关闭，开启后只在读图页处于前台时读取。图片直链会向原站请求原图。
 
 [查看历次 Windows 更新](./docs/CHANGELOG.md)
 
@@ -86,7 +86,7 @@ FX 使用你自己的 NovelAI 账号或兼容网关额度，把长提示词、�
 
 支持 **Windows 10 / 11 x64**（便携包内置 Node.js，无需另装运行环境）：
 
-1. 在 [Releases](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) 下载 `Lucifer-NovelAI-FX-Share-1.23.0-Windows-x64.zip` 与 `SHA256SUMS-1.23.0.txt` 并核对哈希。
+1. 在 [Releases](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) 下载 `Lucifer-NovelAI-FX-Share-1.24.0-Windows-x64.zip` 与 `SHA256SUMS-1.24.0.txt` 并核对哈希。
 2. 完整解压到普通可写目录（切勿在 ZIP 预览窗内直接运行），双击 **`启动 Lucifer FX.exe`**。
 3. 首次进入后填写自己的 NovelAI 官方 Token 或兼容网关地址，先点击只读连接检查，再从单张普通尺寸开始；需要完整角色/对照/高级控制时点击「展开完整功能」。
 
@@ -111,5 +111,5 @@ fx.cmd generate --plan plan.json --wait
 - **自备凭据与本机存储**：分享包不含任何作者凭据或私人服务；Windows 凭据经当前账户 DPAPI 加密，图片、历史、卡片、预设、草稿和设置默认存于便携目录 `userdata`（主题与三栏宽度存于浏览器本地存储）。
 - **模型支持与排除范围**：支持 V5 Full / Curated（V5 Full 可选 Effort）与 V4.5 Full / Curated；V5 / V4.5 支持 Precise Reference，Vibe Transfer 仅用于 V4.5。个人版的 Grok / ComfyUI 集成不随公开版提供。
 - **费用估算边界**：Anlas 面板仅为条件估算与手动校准参考，非官方实时余额；Opus 0 Anlas 与 V5 usage limit 以 [NovelAI FAQ](https://docs.novelai.net/en/faq/) 及所配置服务的实际计费为准。
-- **联网透明**：仅在主动检查连接、点击生成、打开 D 站图库 / 法典图鉴或检查 GitHub 更新（可在设置中关闭）时联网；本地标签补全与修图工坊完全离线运行。
+- **联网与隐私**　模型检查、生成、D 站图库、法典样张、模型下载和更新检查会访问对应服务。剪贴板监听需手动开启，读取图片直链会访问原站。本地标签补全与修图工坊可离线使用。
 - **反馈与许可**：请勿在公开 Issue 粘贴 Token、Cookie、本机路径、私有 Prompt 或用户数据，安全问题请走 [GitHub 私密漏洞报告](https://github.com/Lucifer-St/lucifer-novelai-fx/security/advisories/new)（见 [SECURITY.md](./SECURITY.md)）。本仓库应用源码采用 [MIT License](./LICENSE)，开发构建见 [开发说明](./docs/DEVELOPMENT.md)；角色插画、截图与内置素材不自动纳入 MIT，详见 [许可边界](./docs/SOURCE-LICENSE.md) 与 [美术说明](./docs/ART-NOTICE.md)。
