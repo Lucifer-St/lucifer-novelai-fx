@@ -11,14 +11,16 @@ function getWorker(){
     refreshGlossary();
   }return worker;
 }
-export function localSuggestions(query,signal){return new Promise((resolve,reject)=>{
+function queryLocalTags(message,signal){return new Promise((resolve,reject)=>{
   if(signal.aborted)return reject(new DOMException('Aborted','AbortError'));
   const id=++sequence,abort=()=>{waiting.delete(id);reject(new DOMException('Aborted','AbortError'));};
   signal.addEventListener('abort',abort,{once:true});
   const finish=fn=>v=>{signal.removeEventListener('abort',abort);fn(v);};
   waiting.set(id,{resolve:finish(resolve),reject:finish(reject)});
-  try{getWorker().postMessage({id,query});}catch(e){waiting.delete(id);signal.removeEventListener('abort',abort);reject(e);}
+  try{getWorker().postMessage({id,...message});}catch(e){waiting.delete(id);signal.removeEventListener('abort',abort);reject(e);}
 });}
+export const localSuggestions=(query,signal)=>queryLocalTags({query},signal);
+export const localArtists=signal=>queryLocalTags({type:'artists'},signal);
 export async function officialSuggestions(){
   // Retained as a fail-closed compatibility export. No timer, fetch or fallback.
   throw Error('分享版仅提供本地词库补全。');

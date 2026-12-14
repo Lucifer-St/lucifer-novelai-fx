@@ -1,3 +1,4 @@
+import {openWorkbenchTool} from './fixtures/workbench-nav.mjs';
 import {test,expect} from '@playwright/test';
 import {mkdir} from 'node:fs/promises';
 import {defaults} from '../src/lib/request.mjs';
@@ -23,13 +24,13 @@ async function setup(page){
 test('Teresa loads art only when selected and preserves live prompt and role state',async({page})=>{
  await page.setViewportSize({width:1440,height:1000});const ctx=await setup(page);expect(ctx.art).toEqual([]);
  await page.getByRole('tab',{name:/角色/}).click();await expect(page.getByLabel('角色 1 正面提示词',{exact:true})).toHaveValue('keep role');await page.getByRole('tab',{name:'提示词',exact:true}).click();
- await page.getByLabel('皮肤与加载画面',{exact:true}).click();await page.getByRole('radio',{name:'Teresa · 特蕾莎',exact:true}).check();await page.getByLabel('关闭功能面板',{exact:true}).click();
+ await openWorkbenchTool(page,'皮肤与加载画面');await page.getByRole('radio',{name:'Teresa · 特蕾莎',exact:true}).check();await page.getByLabel('关闭功能面板',{exact:true}).click();
  await expect(page.locator('.app')).toHaveAttribute('data-workbench-skin','teresa');await expect(page.locator('.app')).toHaveAttribute('data-character-ui','on');
  await expect(page.locator('.teresa-prompt-header')).toBeVisible();await expect(page.locator('.teresa-inspector-art:not(.is-compact)')).toBeVisible();
  await expect(page.getByLabel('正面提示词',{exact:true})).toHaveValue('keep Teresa prompt');
  await expect.poll(()=>ctx.art).toEqual(expect.arrayContaining(['/assets/themes/teresa/letter-ornament.svg','/assets/themes/teresa/wide.png','/assets/themes/teresa/chibi.png']));
  await mkdir('.local/teresa-theme',{recursive:true});await page.screenshot({path:'.local/teresa-theme/desktop-1440.png',fullPage:true});
- await page.getByLabel('皮肤与加载画面',{exact:true}).click();await page.getByLabel('角色装饰',{exact:true}).uncheck();await page.getByLabel('关闭功能面板',{exact:true}).click();await expect(page.locator('.app')).toHaveAttribute('data-character-ui','off');
+ await openWorkbenchTool(page,'皮肤与加载画面');await page.getByLabel('角色装饰',{exact:true}).uncheck();await page.getByLabel('关闭功能面板',{exact:true}).click();await expect(page.locator('.app')).toHaveAttribute('data-character-ui','off');
  await page.getByRole('tab',{name:/角色/}).click();await expect(page.getByLabel('角色 1 正面提示词',{exact:true})).toHaveValue('keep role');
  expect(ctx.errors).toEqual([]);expect(ctx.writes).toEqual([]);
 });

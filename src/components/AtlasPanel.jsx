@@ -1,3 +1,4 @@
+import {privacyState,coverScreen} from '../lib/privacy';
 import {useEffect,useRef,useState} from 'react';
 import {api} from '../lib/api.mjs';
 import AtlasIcon from './AtlasIcon';
@@ -253,6 +254,7 @@ export default function AtlasPanel({active,onCollect,onImport,onUseReference,onD
 
  useEffect(()=>{async function receive(event){
   if(event.source!==frame.current?.contentWindow||event.origin!=='null')return;
+  if(event.data?.type==='lucifer-atlas-cover'&&event.data.code==='Key'+privacyState().prefs.shortcut){coverScreen();return;}
   if(event.data?.type==='lucifer-atlas-image-state'){setImageOpen(event.data.open===true);return;}
   if(event.data?.type==='lucifer-atlas-view-original'&&typeof event.data.url==='string'){openViewerRef.current?.(event.data.url,{title:'',label:'原图',original:true});return;}
   if(event.data?.type==='lucifer-atlas-entry-result'){const task=entryRequests.current.get(event.data.id);if(task){entryRequests.current.delete(event.data.id);clearTimeout(task.timer);event.data.error?task.reject(Error(event.data.error)):task.resolve(event.data);}return;}

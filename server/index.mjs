@@ -2,6 +2,8 @@ import {createLibraryCleanup} from './library-cleanup.mjs';
 import {createGenerationDuplicateGuard} from './generation-duplicate.mjs';
 import {serveStyleImage} from './style-image.mjs';
 import {createAtlasStorage} from './atlas-storage.mjs';
+import {createPickStore} from './pick-store.mjs';
+import {createResultThumbnails} from './result-thumbnails.mjs';
 import {createHistoryIndex} from './history-index.mjs';
 import {createReferenceEncoding} from './reference-encoding.mjs';
 import {MODEL_IDS,modelSpec,isV45,validateModelPayload} from '../src/lib/model-policy.mjs';
@@ -22,7 +24,7 @@ import {recoverInterruptedUsage} from './interrupted-usage.mjs';
 import {stripImageMetadata} from './image-privacy.mjs';
 import {summarizeUsage} from '../src/lib/opus-usage.mjs';
 import { createReadStream } from "node:fs";
-import { readFile, writeFile, mkdir, readdir, stat } from "node:fs/promises";
+import { readFile, writeFile, mkdir, readdir, stat, open, unlink } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
@@ -30,6 +32,7 @@ import { unzipSync } from "fflate";
 import {createFeatures} from './features.mjs';
 import {createTaggerStore} from './tagger.mjs';
 import {createLocalStore,FeatureError} from './local-store.mjs';
+import {createGatewayAvailability} from './gateway-availability.mjs';
 import {createGenerationJobs} from './generation-jobs.mjs';
 import {createGatewayTransport,fetchWithConnectionRetry,isRetryablePreSendFailure,GENERATION_TIMEOUT_MS,GATEWAY_CONNECT_TIMEOUT_MS} from './gateway-transport.mjs';
 import {
@@ -333,7 +336,7 @@ function finalStreamImages(raw, rawUrl, expectedSamples = 1) {
     throw new RequestError(
       502,
       "incomplete_image_stream",
-      `图像流已结束，但只收到 ${finals.size}/${expectedSamples} 张明确标记的最终图；原始流已保留，生成与计费状态需核对。`,
+      `图像流已结束，但只收到 ${finals.size}/${expectedSamples} 张明确标记的最终图；${rawUrl?"原始流已保留":"原始流未能写入"}，生成与计费状态需核对。`,
       { billingUnknown: true, rawUrl },
     );
   }
@@ -363,8 +366,26 @@ export function createStudioServer(options = {}) {
   const resultDir = path.join(dataDir, "results");
   const historyDir = path.join(dataDir, "history");
   const historyStore = createLocalStore(historyDir);
+  const historyEntryCache = new Map();
+  async function readHistoryEntryCached(name) {
+    const file = path.join(historyDir, name);
+    try {
+      const info = await stat(file);
+      const hit = historyEntryCache.get(name);
+      if (hit && hit.mtimeMs === info.mtimeMs && hit.size === info.size) return hit.entry;
+      const entry = JSON.parse(await readFile(file, "utf8"));
+      if (historyEntryCache.size >= 1200) historyEntryCache.delete(historyEntryCache.keys().next().value);
+      historyEntryCache.set(name, { mtimeMs: info.mtimeMs, size: info.size, entry });
+      return entry;
+    } catch {
+      historyEntryCache.delete(name);
+      return null;
+    }
+  }
   const duplicateGuard=createGenerationDuplicateGuard({historyDir,resultDir});
-  const generatedLibrary=createHistoryIndex({dataDir,historyDir,resolveImage:image=>imageSource(image)});
+  const generatedLibrary=createHistoryIndex({dataDir,historyDir,resolveImage:image=>imageSource(image),...(options.indexThrottle!==undefined?{throttle:options.indexThrottle}:{})});
+  const indexStartupDelayMs=options.indexStartupDelayMs??(options.fetchImpl?0:2500);
+  let indexStartupTimer=null;
   const referenceEncoding=createReferenceEncoding({directory:path.join(dataDir,'reference-encoding'),encode:async({model,image,information_extracted,requestId})=>{
     const entry=await generationLease(()=>callGateway('/v1/images/generations',{body:{model,novelai:{endpoint:'/ai/encode-vibe',response:'raw',body:{model,image,information_extracted}}},metadata:{operation:'vibe-encode',encodingRequestId:requestId}}));
     if(!entry.rawUrl?.endsWith('.bin'))throw Object.assign(Error('编码未返回预期二进制结果；请保留原任务，不要重复付费。'),{billingUnknown:true});
@@ -377,6 +398,8 @@ export function createStudioServer(options = {}) {
   let storageRoots=[];
   async function refreshStorage(){const cfg=await configuration.get();autoSaveOutput=cfg.autoSaveOutput!==false;outputDir=options.outputDir||cfg.outputDirectory;saveDir=options.saveDir||cfg.saveDirectory;storageRoots=cfg.storageRoots||[];return cfg;}
   const saveLocks = new Map();
+  const pickStore=createPickStore({dataDir,historyEntry,imageSource});
+  const recoverable=new Map();
   const distDir = options.distDir || path.join(PROJECT, "dist");
   const fetchImpl = options.fetchImpl || globalThis.fetch;
   const transports=new Map();
@@ -391,6 +414,21 @@ export function createStudioServer(options = {}) {
     mkdir(resultDir, { recursive: true }),
     mkdir(historyDir, { recursive: true }),
   ]);
+  // Cooldowns belong to this provider and credential, never a global service.
+  let currentGateway;
+  async function gatewayAvailability(connectionId){
+    const scope=connectionId||await configuration.connectionScope();
+    if(currentGateway?.scope!==scope){
+      currentGateway={scope,state:createGatewayAvailability({
+        directory:path.join(dataDir,'gateway',scope),
+        now:options.gatewayClock||Date.now,cooldownMs:options.gatewayCooldownMs??30000,
+      })};
+    }
+    const {state}=currentGateway;
+    await state.ready;
+    return state;
+  }
+  const admit=async()=>{await (await gatewayAvailability()).assertAllowed();};
   let generationBusy=false,storageChanging=false;
   let shuttingDown=false,inflightMutations=0;
   async function generationLease(run){
@@ -398,18 +436,19 @@ export function createStudioServer(options = {}) {
     if(generationBusy)throw new RequestError(409,'generation_busy','另一张图片仍在生成，请等待完成。');
     generationBusy=true;try{return await run();}finally{generationBusy=false;}
   }
-  const features=createFeatures({dataDir,fetchImpl,
-    generate:(payload,comparison)=>generationLease(async()=>{
-      const result=await callGateway('/v1/images/generations',{body:payload,metadata:{comparison}});
-      if(!result.images?.length)throw new RequestError(502,'missing_comparison_image','请求结束但未取得图片；已停止后续对照任务。',{billingUnknown:true});
+  const features=createFeatures({dataDir,fetchImpl,admit,
+    generate:(payload,{pickSessionId,cacheOnly,...comparison})=>generationLease(async()=>{
+      const result=await callGateway('/v1/images/generations',{body:payload,metadata:{comparison},pickSessionId,cacheOnly});
+      if(!result.images?.length)throw new RequestError(502,'missing_comparison_image','请求结束但未取得图片；已停止后续对照任务。',{billingUnknown:true,ledgerId:result.id,diagnostics:result.diagnostics});
       return result;
     })});
   let taggerStore;
   const tagger=()=>taggerStore??=createTaggerStore({dataDir,fetchImpl});
-  const generationJobs=createGenerationJobs({directory:path.join(dataDir,'generation-jobs'),timeoutMs:options.generationJobTimeoutMs||timeoutMs,isBusy:()=>storageChanging||generationBusy||!!features.comparisons.active,
+  features.anlas.configureGateway({gatewayFetch,gatewayProfile:configuration.gatewayProfile});
+  const generationJobs=createGenerationJobs({admit,billing:features.anlas,directory:path.join(dataDir,'generation-jobs'),timeoutMs:options.generationJobTimeoutMs||timeoutMs,isBusy:()=>storageChanging||generationBusy||!!features.comparisons.active,
     authorizeBatch:async()=>{if((await features.anlas.get()).pricingPolicy==='paid')throw new RequestError(400,'opus_unavailable','当前计数规则是付费 / 额度用尽，不能提交 Opus 逐张模式。');},
     run:(payload,job)=>generationLease(()=>callGateway('/v1/images/generations',{
-      body:payload,metadata:job.batch?{batch:job.batch}:undefined,signal:job.signal,
+      body:payload,pickSessionId:job.pickSessionId,cacheOnly:job.cacheOnly,metadata:job.batch?{batch:job.batch}:undefined,signal:job.signal,
       onProgress:job.onProgress,onEvent:job.onEvent,preventDuplicate:job.preventDuplicate,
       requestTimeoutMs:job.timeoutMs,canReconnect:job.canReconnect,retryBeforeSend:job.retryBeforeSend,
     }))});
@@ -426,17 +465,34 @@ export function createStudioServer(options = {}) {
   }
   const materialsReady=(async()=>{await ready;await generationJobs.ready;await features.comparisons.list();await recoverInterruptedUsage(dataDir,features.anlas);await initializeCuratedLibrary({dataDir,bundlePath:path.join(PROJECT,'public','curated','library.json')});})();
 
+  // Keep startup failures visible to local requests without an unhandled rejection.
+  materialsReady.catch(()=>{});
   const loadKey=()=>configuration.key();
+
+  // A partial file left by ENOSPC would make a later exclusive retry fail
+  // with EEXIST. Only remove the incomplete file created by this exact call.
+  async function writeNewFile(filename,bytes){
+    const file=await open(filename,'wx');
+    try{
+      await file.writeFile(bytes);
+      await file.close();
+    }catch(error){
+      await file.close().catch(()=>{});
+      await unlink(filename).catch(()=>{});
+      throw error;
+    }
+  }
 
   async function save(name, bytes) {
     await ready;
-    await writeFile(path.join(resultDir, name), bytes, { flag: "wx" });
+    await writeNewFile(path.join(resultDir, name),bytes);
     return `/api/results/${encodeURIComponent(name)}`;
   }
 
   async function saveHistory(entry) {
     await ready;
     await historyStore.write(`${entry.id}.json`, entry);
+    historyEntryCache.delete(`${entry.id}.json`);
     void generatedLibrary.indexEntry(entry).catch(()=>{});
   }
 
@@ -500,18 +556,19 @@ export function createStudioServer(options = {}) {
     return entry;
   }
 
-  async function resultFile(name) {
+  async function resultFile(name, {requireHistory=false}={}) {
     const match = /^(\d+-[a-f0-9]{8})-\d+\.(?:png|jpg|webp|gif)$/.exec(name);
     if (match) {
       try {
         const entry = await historyEntry(match[1]);
-        const image = entry.images.find((item) => item.name === name);
+        const image = entry.images.find((item) => item?.name === name);
+        if (image?.deletedAt) throw new RequestError(404, "not_found", "图片已删除。");
         if (image) {
           // An explicitly saved legacy image may contain newly added metadata;
           // prefer that copy for downloads while retaining the automatic source.
           const source =
             (await existingFile([
-              trustedImagePath(image, "saved", [saveDir]),
+              trustedImagePath(image, "saved", [saveDir,...storageRoots]),
             ])) || (await imageSource(image));
           if (source) return source;
         }
@@ -519,8 +576,15 @@ export function createStudioServer(options = {}) {
         if (error.code !== "ENOENT") throw error;
       }
     }
-    return path.join(resultDir, name);
+    // The legacy raw-result fallback also serves non-image attachments. A
+    // preview must always be backed by the exact, still-live history image.
+    return requireHistory ? null : path.join(resultDir, name);
   }
+
+  const thumbnails = createResultThumbnails({
+    resolveSource: name => resultFile(name, {requireHistory:true}),
+    imageExtension, maxInputBytes: MAX_IMAGE_TOTAL,
+  });
 
   async function writeOutput(bytes, entry, index, seed, directory) {
     await mkdir(directory, { recursive: true });
@@ -532,7 +596,7 @@ export function createStudioServer(options = {}) {
       const savedName = `${base}${collision ? `-${collision + 1}` : ""}${extension}`;
       const savedPath = path.join(directory, savedName);
       try {
-        await writeFile(savedPath, bytes, { flag: "wx" });
+        await writeNewFile(savedPath,bytes);
         return { savedName, savedPath };
       } catch (error) {
         if (error.code !== "EEXIST") throw error;
@@ -542,43 +606,49 @@ export function createStudioServer(options = {}) {
   }
 
   function outputWarning(entry) {
-    const message = `自动输出目录 ${outputDir} 暂时无法写入；图片已保留在项目 data/results，仍可预览或点击保存到收藏目录，不需要重新生成。`;
+    const message = `自动输出目录 ${outputDir} 暂时无法写入；图片已保留在 userdata/results，仍可预览或点击保存到收藏目录，不需要重新生成。`;
     if (!(entry.warnings || []).includes(message))
       (entry.warnings ||= []).push(message);
   }
 
   function prepareImage(bytes, payload, key, index, entry) {
     let recipe = nativeRecipe(payload, key);
+    // A damaged metadata chunk can throw before recipeForImage clears the
+    // request seed. Only the first result can fall back to that value.
+    let seed = index === 0 ? recipe.parameters.seed : undefined;
     if(entry.comparison)recipe.studio_comparison=entry.comparison;
     if(entry.postprocess)recipe.studio_postprocess=entry.postprocess;
     try {
       recipe = recipeForImage(bytes, recipe, index);
-      if (index > 0 && recipe.parameters.seed === undefined)
+      seed = recipe.parameters.seed;
+      if (index > 0 && seed === undefined)
         (entry.warnings ||= []).push(
           `第 ${index + 1} 张图未提供独立 seed；导入时保留其他参数，不猜测 seed。`,
         );
       return {
         bytes: withStudioMetadata(bytes, recipe),
-        seed: recipe.parameters.seed,
+        seed,
       };
     } catch {
       (entry.warnings ||= []).push(
         "此图的 PNG 元数据未能写入，已保留原图；完整参数仍可从历史记录恢复。",
       );
-      return { bytes, seed: recipe.parameters.seed };
+      return { bytes, seed };
     }
   }
 
-  async function persistImage(bytes, entry, index, payload, key) {
-    const prepared = prepareImage(bytes, payload, key, index, entry);
+  async function persistPrepared(prepared,entry,index,cacheOnly) {
+    const bytes=prepared.bytes;
     const name = `${entry.id}-${index + 1}${imageExtension(bytes)}`;
     const image = {
       name,
       url: `/api/results/${encodeURIComponent(name)}`,
       savedToLibrary: false,
     };
+    if (Number.isInteger(prepared.seed) && prepared.seed >= 0 && prepared.seed <= 0xffffffff)
+      image.seed = prepared.seed;
     // Keep a durable history cache without creating an output-directory copy.
-    if(!autoSaveOutput){image.url=await save(name,prepared.bytes);return image;}
+    if(!autoSaveOutput||cacheOnly){image.url=await save(name,prepared.bytes);return image;}
     try {
       const written = await writeOutput(
         prepared.bytes,
@@ -593,12 +663,59 @@ export function createStudioServer(options = {}) {
       image.url = await save(name, prepared.bytes);
       image.outputName = name;
       image.outputPath = path.join(resultDir, name);
+      image.outputDeferred=true;
       outputWarning(entry);
     }
     return image;
   }
 
-  async function saveResult(id, index) {
+  async function attachRound(sessionId,entry){
+    if(!sessionId||!entry.images.length)return;
+    try{await pickStore.attach(sessionId,entry);}
+    catch{(entry.warnings||=[]).push('图片已保存，加入本轮失败，可从图库手动加入。');}
+  }
+
+  // Hold only post-processed bytes locally, never credentials or gateway callbacks.
+  function retainResult(record){
+    const id=record.entry.id;
+    const discard=()=>{recoverable.delete(id);clearTimeout(record.expiry);};
+    record.expiry=setTimeout(discard,15*60*1000);
+    record.expiry.unref();
+    record.discard=discard;
+    recoverable.set(id,record);
+    while(recoverable.size>3)recoverable.values().next().value.discard();
+  }
+  async function finishResult(record){
+    const {entry,prepared,cacheOnly,pickSessionId}=record;
+    for(let i=entry.images.length;i<prepared.length;i++){
+      entry.images.push(await persistPrepared(prepared[i],entry,i,cacheOnly));
+    }
+    if(record.started)entry.durationMs=Date.now()-record.started;
+    entry.diagnostics={...entry.diagnostics,phase:'complete',elapsedMs:entry.durationMs};
+    await saveHistory(entry);
+    await attachRound(pickSessionId,entry);
+    return entry;
+  }
+  async function recoverResult(id){
+    if(!validId(id))throw new RequestError(400,'invalid_result','补存标识无效。');
+    if(saveLocks.has(id))throw new RequestError(409,'saving','正在保存，请稍候核对历史。');
+    const record=recoverable.get(id);
+    if(!record){
+      const previous=await historyEntry(id).catch(()=>null);
+      if(previous?.status==='success'&&previous.images?.length)return previous;
+      throw new RequestError(410,'expired','暂存数据已过期或服务已重启，请核对历史和本地文件。未重新生成。');
+    }
+    const task=finishResult(record);
+    saveLocks.set(id,task);
+    try{
+      const result=await task;
+      record.discard();
+      await Promise.allSettled([features.anlas.markRecovered(id),features.comparisons.markRecovered(result),generationJobs.markRecovered(result)]);
+      return result;
+    }catch{throw new RequestError(507,'local_save_failed','补存仍失败，请检查磁盘和目录权限。未重新生成。');}
+    finally{saveLocks.delete(id);}
+  }
+  async function saveResult(id, index, toOutput=false) {
     if(storageChanging)throw new RequestError(409,'storage_busy','保存目录正在更新，请稍后再保存。');
     await refreshStorage();
     if (!validId(id) || !Number.isInteger(index) || index < 0 || index > 31)
@@ -617,6 +734,30 @@ export function createStudioServer(options = {}) {
         const image = entry.images[index];
         if (!image || !internalImageName.test(image.name))
           throw new RequestError(404, "not_found", "历史记录中没有这张图片。");
+        if(image.deletedAt)throw new RequestError(404,'image_missing','该图片已不在历史中。');
+        if(toOutput){
+          if(!image.outputDeferred){
+            const output=await existingFile([trustedImagePath(image,'output',[outputDir])]);
+            if(!output)throw new RequestError(409,'not_deferred','该图片没有待补存的输出副本。');
+            return {id,index,image,alreadySaved:true,warnings:entry.warnings||[]};
+          }
+          const source=await imageSource(image);
+          if(!source)throw new RequestError(404,'image_missing','未找到可补存的缓存文件。');
+          let written;
+          try{
+            written=await writeOutput(await readFile(source),entry,index,image.seed,outputDir);
+            image.outputName=written.savedName;
+            image.outputPath=written.savedPath;
+            delete image.outputDeferred;
+            if(!entry.images.some(im=>im?.outputDeferred))entry.warnings=(entry.warnings||[]).filter(w=>!w.startsWith('自动输出目录 '));
+            await saveHistory(entry);
+            return {id,index,image,warnings:entry.warnings||[]};
+          }catch{
+            // Roll back this new copy only if the source is still intact.
+            if(written&&await existingFile([source]))await unlink(written.savedPath).catch(()=>{});
+            throw new RequestError(507,'output_unavailable','无法补存到输出目录，请检查空间和权限。历史缓存仍在。');
+          }
+        }
         const existingSaved = await existingFile([
           trustedImagePath(image, "saved", [saveDir]),
         ]);
@@ -812,6 +953,7 @@ export function createStudioServer(options = {}) {
       onProgress,
       onEvent,
       metadata = {},
+      pickSessionId,cacheOnly=false,
       preventDuplicate = false,
       canReconnect,
       retryBeforeSend,
@@ -829,7 +971,10 @@ export function createStudioServer(options = {}) {
     const profile=await refreshStorage();
     await duplicateGuard.ready();
     if(preventDuplicate)try{await duplicateGuard.assertAllowed(body,endpoint);}catch(e){throw new RequestError(e.status||409,e.code,e.message,{billingUnknown:false});}
-    const key = await loadKey();
+    const {key,scope,connectionId}=await configuration.credentials(profile);
+    const chargeable=!['GET','HEAD'].includes(method);
+    const availability=chargeable?await gatewayAvailability(connectionId):null;
+    await availability?.assertAllowed();
     const id = `${Date.now()}-${randomUUID().slice(0, 8)}`;
     const started = Date.now();
     const entry = {
@@ -844,7 +989,6 @@ export function createStudioServer(options = {}) {
     let abortedByClient = false;
     let timedOut = false;
     let contacted = false;
-    const chargeable=method!=='GET'&&body?.novelai?.endpoint!=='/ai/generate-image/suggest-tags';
     const transport={phase:'preparing',receivedBytes:0,startedAt:new Date(started).toISOString(),timeoutMs:requestTimeoutMs};
     const report=patch=>{Object.assign(transport,patch);entry.diagnostics={...transport,elapsedMs:Date.now()-started};try{onProgress?.({...entry.diagnostics});}catch{}};
     const externalAbort=()=>controller.abort();signal?.addEventListener('abort',externalAbort,{once:true});if(signal?.aborted)controller.abort();
@@ -959,6 +1103,7 @@ export function createStudioServer(options = {}) {
         if (!message && !/<(?:html|!doctype)/i.test(raw))
           message = raw.trim().slice(0, 1000);
         message ||= `网关返回 HTTP ${response.status}。`;
+        if(upstreamError?.code==='gateway_busy')message='网关已有请求在处理，暂不接受新的生图任务。停止本地接收不保证上游取消，请等待后再手动尝试。';
         if (response.status === 404 && route !== "/v1/images/generations")
           message +=
             " 当前聚合入口可能未开放此原生路径；图像功能请使用 OpenAI 图像封装端点。";
@@ -979,6 +1124,15 @@ export function createStudioServer(options = {}) {
       const contentType = entry.contentType.toLowerCase();
       const directImageExt = imageExtension(bytes);
       let imageBytes = [];
+      // Raw attachments are optional for an image result. A full cache must
+      // not discard the only copy of an already received PNG or ZIP stream.
+      async function saveResponse(name,raw){
+        try{return await save(name,raw);}
+        catch{
+          (entry.warnings||=[]).push('未能写入原始响应文件，请检查缓存目录和磁盘空间。');
+          return undefined;
+        }
+      }
       if(endpoint==='/ai/encode-vibe'&&!contentType.includes('json'))entry.rawUrl=await save(`${id}.bin`,bytes);
       else if (directImageExt) imageBytes.push(bytes);
       else if (
@@ -988,7 +1142,7 @@ export function createStudioServer(options = {}) {
         bytes[2] === 3 &&
         bytes[3] === 4
       ) {
-        entry.rawUrl = await save(`${id}.zip`, bytes);
+        entry.rawUrl = await saveResponse(`${id}.zip`, bytes);
         let total = 0;
         let count = 0;
         try {
@@ -1009,7 +1163,7 @@ export function createStudioServer(options = {}) {
           throw new RequestError(
             502,
             "invalid_archive",
-            "响应 ZIP 无法安全解析；原始响应已保留。",
+            entry.rawUrl?"响应 ZIP 无法安全解析；原始响应已保留。":"响应 ZIP 无法安全解析，原始响应写入失败。",
             { billingUnknown: true, rawUrl: entry.rawUrl },
           );
         }
@@ -1069,7 +1223,7 @@ export function createStudioServer(options = {}) {
           if (!imageBytes.length && raw.length <= 1024 * 1024)
             entry.json = value;
           entry.rawUrl = persist
-            ? await save(`${id}-response.json`, raw)
+            ? await saveResponse(`${id}-response.json`, raw)
             : undefined;
           if (!persist) entry.json = value;
         } catch (error) {
@@ -1086,7 +1240,7 @@ export function createStudioServer(options = {}) {
         entry.rawText = raw.slice(0, 65536);
         entry.rawTextTruncated = raw.length > 65536;
         entry.rawUrl = persist
-          ? await save(`${id}${isSSE ? ".sse" : ".txt"}`, raw)
+          ? await saveResponse(`${id}${isSSE ? ".sse" : ".txt"}`, raw)
           : undefined;
         if (isSSE) {
           const endpoint = body?.novelai?.endpoint || route;
@@ -1132,15 +1286,25 @@ export function createStudioServer(options = {}) {
           "解码后的图片超过本地结果上限。",
           { billingUnknown: true },
         );
-      report({phase:'saving'});
-      for (const [index, image] of imageBytes.entries()) {
-        entry.images.push(await persistImage(image, entry, index, body, key));
+      if(persist&&!imageBytes.length&&!entry.rawUrl){
+        throw new RequestError(507,'response_save_failed','未收到可用图片，原始响应无法写入。请先核对本地空间及上游记录。',{billingUnknown:true});
       }
-      entry.durationMs = Date.now() - started;
+      report({phase:'saving'});
+      const prepared=imageBytes.map((bytes,i)=>prepareImage(bytes,body,key,i,entry));
+      entry.durationMs=Date.now()-started;
+      if(persist){
+        duplicateGuard.remember(body,endpoint,imageBytes,entry);
+        const record={entry,prepared,pickSessionId,cacheOnly,started};
+        try{await finishResult(record);}
+        catch(cause){
+          if(!prepared.length)throw cause;
+          retainResult({...record,started:null,entry:structuredClone(entry)});
+          throw new RequestError(507,'local_save_failed','已收图，本地保存失败。最近三次失败结果最多暂存 15 分钟，请在服务重启前补存。',{billingUnknown:true,recoveryId:id});
+        }
+      }
       report({phase:'complete'});
-      if(persist)duplicateGuard.remember(body,endpoint,imageBytes,entry);
-      if (persist) await saveHistory(entry);
-      if(persist && body && body.novelai?.endpoint !== '/ai/generate-image/suggest-tags')await features.anlas.record(entry,body).catch(()=>{});
+      if(persist && body && body.novelai?.endpoint !== '/ai/generate-image/suggest-tags')await features.anlas.record(entry,body,scope).catch(()=>{});
+      if(entry.images.length||endpoint==='/ai/encode-vibe')await availability?.success().catch(()=>{});
       emit({ type: "result", result: entry });
       if (stream) res.end();
       return entry;
@@ -1193,10 +1357,12 @@ export function createStudioServer(options = {}) {
         else if(chargeable&&timedOut)error.message='已到任务等待时限，本次生图请求未发出。';
       }
       if(!chargeable)error.billingUnknown=false;
+      error.ledgerId=id;
       error.requestId ||= entry.requestId;
       error.aggregationRequestId ||= entry.aggregationRequestId;
       error.upstreamStatus ??= entry.upstreamStatus;
-      error.diagnostics={...transport,elapsedMs:Date.now()-started,...(typeof networkCode==='string'&&/^[A-Z0-9_]{1,50}$/.test(networkCode)?{networkCode}:{}),...((connectFailed||unsentFailure)?{requestSent:false}:{}),...(connectFailed?{connectTimeoutMs:GATEWAY_CONNECT_TIMEOUT_MS}:{}),abortedByClient,cancelled:!!signal?.aborted,timedOut};
+      error.diagnostics={...transport,elapsedMs:Date.now()-started,...(typeof networkCode==='string'&&/^[A-Z0-9_]{1,50}$/.test(networkCode)?{networkCode}:{}),...((!contacted||connectFailed||unsentFailure)?{requestSent:false}:{}),...(connectFailed?{connectTimeoutMs:GATEWAY_CONNECT_TIMEOUT_MS}:{}),abortedByClient,cancelled:!!signal?.aborted,timedOut};
+      await availability?.failure(error).catch(()=>{});
       entry.diagnostics=error.diagnostics;
       const detail = {
         message: error.message,
@@ -1208,14 +1374,15 @@ export function createStudioServer(options = {}) {
         billingUnknown: Boolean(error.billingUnknown),
         retryAfter: error.retryAfter,
         rawUrl: error.rawUrl,
+        recoveryId:error.recoveryId,
         diagnostics:error.diagnostics,
       };
       if (persist) {
         entry.status = "error";
         entry.error = detail;
         entry.durationMs = Date.now() - started;
-        await saveHistory(entry).catch(() => {});
-        if(body && body.novelai?.endpoint !== '/ai/generate-image/suggest-tags')await features.anlas.record(entry,body).catch(()=>{});
+        if(!error.recoveryId)await saveHistory(entry).catch(() => {});
+        if(body && body.novelai?.endpoint !== '/ai/generate-image/suggest-tags')await features.anlas.record(entry,body,scope).catch(()=>{});
       }
       if (stream) {
         emit({ type: "error", error: detail });
@@ -1361,9 +1528,9 @@ export function createStudioServer(options = {}) {
       }else if(url.pathname==='/api/generated-library/annotations'&&req.method==='POST'){
         try{json(res,200,await generatedLibrary.importAnnotations(await readJson(req,16*1024*1024)));}catch(e){throw new RequestError(400,'library_annotations',e.message);}
       }else if(['/api/generated-library/pause','/api/generated-library/resume'].includes(url.pathname)&&req.method==='POST'){
-        await readJson(req,1024);if(url.pathname.endsWith('/pause'))generatedLibrary.pause();else generatedLibrary.resume();json(res,200,await generatedLibrary.status());
+        clearTimeout(indexStartupTimer);indexStartupTimer=null;await readJson(req,1024);if(url.pathname.endsWith('/pause'))generatedLibrary.pause();else generatedLibrary.resume();json(res,200,await generatedLibrary.status());
       }else if(url.pathname==='/api/generated-library/rebuild'&&req.method==='POST'){
-        await readJson(req,1024);void generatedLibrary.rebuild().catch(()=>{});json(res,202,{started:true});
+        clearTimeout(indexStartupTimer);indexStartupTimer=null;await readJson(req,1024);void generatedLibrary.rebuild().catch(()=>{});json(res,202,{started:true});
       }else if(url.pathname==='/api/shutdown'&&req.method==='POST'){
         const installId=options.installId??process.env.FX_SHARE_INSTALL_ID;
         if(!installId||req.headers.origin!==`http://127.0.0.1:${port}`&&req.headers.origin!==`http://localhost:${port}`||req.headers['x-fx-action']!=='shutdown'||req.headers['x-fx-install-id']!==installId)throw new RequestError(403,'shutdown_forbidden','只能从当前安装的本地工作台退出服务。');
@@ -1405,7 +1572,9 @@ export function createStudioServer(options = {}) {
           desktopBusy:generationBusy||!!features.comparisons.active||inflightMutations>0,
           generationBusy,
           activeComparison: features.comparisons.active,
-          generationJobs:true,
+          gatewayAvailability:(await gatewayAvailability()).view(),
+          generationJobs:true,picks:true,
+          recoverableResults:Array.from(recoverable,([id,{entry,prepared}])=>({id,createdAt:entry.createdAt,count:prepared.length})),
           retryBeforeSend:true,
           gatewayTransport:!options.fetchImpl?{protocol:'http/1.1',requestDeadlineMs:timeoutMs,connectTimeoutMs:GATEWAY_CONNECT_TIMEOUT_MS,headersTimeoutMs:0,bodyTimeoutMs:0,automaticRetry:false}:{protocol:'injected'},
           opusBatch:true,
@@ -1451,9 +1620,9 @@ export function createStudioServer(options = {}) {
         try{const image=await atlasOriginal(url.searchParams.get('url'),{fetchImpl,signal:controller.signal});if(!res.destroyed){res.writeHead(200,{'Content-Type':image.contentType,'Content-Length':image.bytes.length,'Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'"});res.end(image.bytes);}}
         catch(e){throw new RequestError(502,'atlas_import_error',e.message);}finally{res.off('close',closed);}
       } else if (url.pathname==='/api/generation-jobs'&&req.method==='POST') {
-        const body=await readJson(req,maxInput);try{json(res,202,await generationJobs.start(body));}catch(e){throw new RequestError(e.status||400,e.code||'generation_job_error',e.message);}
+        const body=await readJson(req,maxInput);try{json(res,202,await generationJobs.start(body));}catch(e){throw new RequestError(e.status||400,e.code||'generation_job_error',e.message,{retryAfter:e.retryAfter});}
       } else if (/^\/api\/generation-jobs\/[a-f0-9-]{36}(?:\/stop)?$/.test(url.pathname)) {
-        try{const id=url.pathname.split('/')[3];if(req.method==='GET'&&!url.pathname.endsWith('/stop'))json(res,200,await generationJobs.get(id));else if(req.method==='POST'&&url.pathname.endsWith('/stop')){const body=await readJson(req,1024);json(res,200,await generationJobs.stop(id,{cancelCurrent:body.cancelCurrent??false}));}else throw new RequestError(405,'method_not_allowed','不支持此方法。');}catch(e){throw new RequestError(e.status||400,e.code||'generation_job_error',e.message);}
+        try{const id=url.pathname.split('/')[3];if(req.method==='GET'&&!url.pathname.endsWith('/stop'))json(res,200,await generationJobs.get(id));else if(req.method==='POST'&&url.pathname.endsWith('/stop')){const body=await readJson(req,1024);json(res,200,await generationJobs.stop(id,{cancelCurrent:body.cancelCurrent??false}));}else throw new RequestError(405,'method_not_allowed','不支持此方法。');}catch(e){throw new RequestError(e.status||400,e.code||'generation_job_error',e.message,{retryAfter:e.retryAfter});}
       } else if(url.pathname==='/api/danbooru/image'&&req.method==='GET'){
         const controller=new AbortController(),closed=()=>{if(!res.writableEnded)controller.abort();};res.once('close',closed);
         try{const image=await features.danbooruImage(url.searchParams.get('url'),controller.signal);if(!res.destroyed){res.writeHead(200,{'Content-Type':image.contentType,'Content-Length':image.bytes.length,'Cache-Control':'private, max-age=120','Content-Security-Policy':"default-src 'none'"});res.end(image.bytes);}}
@@ -1479,10 +1648,16 @@ export function createStudioServer(options = {}) {
       } else if (/^\/api\/(?:library|comparisons|anlas|artists|danbooru)(?:\/|$)/.test(url.pathname)) {
         const body=['POST','PUT'].includes(req.method)?await readJson(req,128*1024*1024):undefined;
         if(url.pathname==='/api/comparisons'&&req.method==='POST'&&(generationBusy||generationJobs.active))throw new RequestError(409,'generation_busy','当前图片生成尚未完成。');
-        try{json(res,200,await features.handle(url,req.method,body));}catch(e){throw new RequestError(e.status||400,e.code||'feature_error',e.message);}
-      } else if (url.pathname === "/api/save-result" && req.method === "POST") {
+        try{json(res,200,await features.handle(url,req.method,body));}catch(e){throw new RequestError(e.status||400,e.code||'feature_error',e.message,{retryAfter:e.retryAfter});}
+      } else if(url.pathname==='/api/picks'&&['GET','POST'].includes(req.method)){
+        const input=req.method==='GET'?Object.fromEntries(url.searchParams):await readJson(req,2*1024*1024);
+        json(res,200,await pickStore.request(input,req.method));
+      } else if(url.pathname==='/api/recover-result'&&req.method==='POST'){
+        const {id}=await readJson(req,4096);
+        json(res,200,await recoverResult(id));
+      } else if (['/api/save-result','/api/recover-output'].includes(url.pathname) && req.method === "POST") {
         const body = await readJson(req, 4096);
-        json(res, 200, await saveResult(body.id, body.index));
+        json(res, 200, await saveResult(body.id,body.index,url.pathname==='/api/recover-output'));
       } else if (url.pathname === "/api/save-edited-image") {
         if (req.method !== "POST")
           throw new RequestError(405, "method_not_allowed", "不支持此方法。");
@@ -1522,12 +1697,31 @@ export function createStudioServer(options = {}) {
           .sort()
           .reverse().filter(name=>!before||name<`${before}.json`);
         const found=[];
-        for(const name of names){
-          try{const entry=JSON.parse(await readFile(path.join(historyDir,name),'utf8'));if(entry&&typeof entry==='object'&&!Array.isArray(entry)&&entry.id===name.slice(0,-5)&&!(entry.images?.length&&entry.images.every(image=>image.deletedAt)))found.push({name,entry});}catch{}
-          if(found.length>limit)break;
+        const batchSize=32;
+        for(let offset=0;offset<names.length&&found.length<=limit;offset+=batchSize){
+          const slice=names.slice(offset,offset+batchSize);
+          const entries=await Promise.all(slice.map(name=>readHistoryEntryCached(name)));
+          for(let i=0;i<slice.length&&found.length<=limit;i++){
+            const name=slice[i],entry=entries[i];
+            if(entry&&typeof entry==='object'&&!Array.isArray(entry)&&entry.id===name.slice(0,-5)&&!(entry.images?.length&&entry.images.every(image=>image.deletedAt)))found.push({name,entry});
+          }
         }
         const page=found.slice(0,limit);
         json(res, 200, { entries:page.map(item=>item.entry),nextCursor:found.length>limit?page.at(-1).name.slice(0,-5):null });
+      } else if (url.pathname.startsWith("/api/thumbnails/") && ["GET","HEAD"].includes(req.method)) {
+        const name = url.pathname.slice("/api/thumbnails/".length);
+        if (url.search || !internalImageName.test(name))
+          throw new RequestError(404, "not_found", "缩略图不存在。");
+        if ((origin && origin !== `http://${req.headers.host}`) || req.headers["sec-fetch-site"] === "same-site")
+          throw new RequestError(403, "invalid_origin", "请从本机工作台查看缩略图。");
+        const bytes = await thumbnails(name);
+        res.writeHead(200, {
+          "Content-Type": "image/png",
+          "Content-Length": bytes.length,
+          "Cache-Control": "private, no-store",
+          "Cross-Origin-Resource-Policy": "same-origin",
+        });
+        res.end(req.method === "HEAD" ? undefined : bytes);
       } else if (
         url.pathname.startsWith("/api/results/") &&
         ["GET", "HEAD"].includes(req.method)
@@ -1682,14 +1876,20 @@ export function createStudioServer(options = {}) {
           upstreamStatus: error.upstreamStatus,
           retryAfter: error.retryAfter,
           rawUrl: error.rawUrl,
+          diagnostics:error.diagnostics,
+          recoveryId:error.recoveryId,
         },
       });
     } finally {if(mutation)inflightMutations--;}
   });
   server.requestTimeout = 300_000;
-  server.once('listening',()=>{void generatedLibrary.start().catch(()=>{});if(options.residentHost!==false)void startResidentHost({root:runtimeRoot,port:server.address().port,installId:options.installId??process.env.FX_SHARE_INSTALL_ID}).catch(()=>{console.warn('Resident launcher unavailable; the local web service remains available.');});});
+  server.once('listening',()=>{
+    const launch=()=>{indexStartupTimer=null;if(!shuttingDown)void refreshStorage().then(()=>generatedLibrary.start()).catch(()=>{});};
+    if(indexStartupDelayMs>0){indexStartupTimer=setTimeout(launch,indexStartupDelayMs);indexStartupTimer.unref();}
+    else launch();
+    if(options.residentHost!==false)void startResidentHost({root:runtimeRoot,port:server.address().port,installId:options.installId??process.env.FX_SHARE_INSTALL_ID}).catch(()=>{console.warn('Resident launcher unavailable; the local web service remains available.');});});
   const closeServer=server.close.bind(server);
-  server.close=callback=>{clearInterval(cleanupTimer);closeServer(async error=>{await libraryCleanup.close();await generatedLibrary.close().catch(()=>{});callback?.(error);});return server;};
+  server.close=callback=>{for(const record of recoverable.values())record.discard();clearTimeout(indexStartupTimer);clearInterval(cleanupTimer);closeServer(async error=>{await libraryCleanup.close();await generatedLibrary.close().catch(()=>{});callback?.(error);});return server;};
   server.headersTimeout = 15_000;
   server.once('close',()=>{for(const transport of transports.values())void transport.close().catch(()=>{});});
   return server;

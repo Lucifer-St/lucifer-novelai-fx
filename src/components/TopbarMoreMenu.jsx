@@ -1,69 +1,120 @@
-import {useEffect,useRef,useState} from 'react';
-import {BookOpen,Bot,Download,Keyboard,MoreHorizontal,RefreshCw,RotateCcw,Upload} from 'lucide-react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {EyeOff,BookOpen,Bot,Download,Keyboard,MoreHorizontal,RefreshCw,RotateCcw,Upload} from 'lucide-react';
+import {Images,Layers,Shirt,Image,Star,Pin,SlidersHorizontal,NotebookPen,ChevronDown} from 'lucide-react';
+import {Settings,GraduationCap,Layers2,Mail,MessageSquare} from 'lucide-react';
+import AtlasIcon from './AtlasIcon';
+import {ExstiaSkinBadge} from './ExstiaTheme';
 import './topbar-more.css';
 
-export default function TopbarMoreMenu({
-  page,
-  comparisonBusy,
-  onGlossary,
-  onAgent,
-  onShortcuts,
-  onResetLayout,
-  onResetParams,
-  onExportPreset,
-  onImportPreset,
-}){
+function Menu({label,title,icon,children,extraClass=''}){
+  const panel=useRef(null);
   const [open,setOpen]=useState(false);
   const host=useRef(null);
   const trigger=useRef(null);
 
-  useEffect(()=>{
+  const items=()=>[...panel.current.querySelectorAll('[role=menuitem]:not(:disabled)')];
+  useLayoutEffect(()=>{
     if(!open)return;
-    const onPointer=event=>{if(host.current&&!host.current.contains(event.target))setOpen(false);};
-    const onKey=event=>{
-      if(event.key==='Escape'&&!event.defaultPrevented){
-        event.preventDefault();
-        event.stopPropagation();
-        setOpen(false);
-        trigger.current?.focus({preventScroll:true});
-      }
+    const el=panel.current;
+    el.showPopover?.();
+    const place=()=>{
+      const r=trigger.current.getBoundingClientRect();
+      const maxX=document.documentElement.clientWidth-el.offsetWidth-10;
+      el.style.left=Math.max(10,Math.min(r.right-el.offsetWidth,maxX))+'px';
+      el.style.top=Math.max(8,Math.min(r.bottom+6,window.innerHeight-el.offsetHeight-8))+'px';
     };
-    document.addEventListener('pointerdown',onPointer,true);
-    document.addEventListener('keydown',onKey,true);
+    place();
+    items()[0]?.focus({preventScroll:true});
+    const closeOutside=e=>{if(!host.current.contains(e.target))setOpen(false);};
+    document.addEventListener('pointerdown',closeOutside,true);
+    document.addEventListener('focusin',closeOutside,true);
+    window.addEventListener('resize',place);
+    window.addEventListener('scroll',place,true);
     return()=>{
-      document.removeEventListener('pointerdown',onPointer,true);
-      document.removeEventListener('keydown',onKey,true);
+      document.removeEventListener('pointerdown',closeOutside,true);
+      document.removeEventListener('focusin',closeOutside,true);
+      window.removeEventListener('resize',place);
+      window.removeEventListener('scroll',place,true);
     };
   },[open]);
 
   function run(action){
     setOpen(false);
+    trigger.current?.focus({preventScroll:true});
     action?.();
   }
+  function navigate(event){
+    if(!open){
+      if(['ArrowDown','ArrowUp'].includes(event.key)){event.preventDefault();setOpen(true);}
+      return;
+    }
+    if(event.key==='Escape'){
+      event.preventDefault();event.stopPropagation();run();return;
+    }
+    const list=items(),current=list.indexOf(document.activeElement);
+    const to={ArrowDown:(current+1)%list.length,ArrowUp:(current+list.length-1)%list.length,Home:0,End:list.length-1}[event.key];
+    if(typeof to==='number'){event.preventDefault();list[to].focus();}
+  }
+  return <div className={`topbar-more ${extraClass}`} ref={host} onKeyDown={navigate}>
+    <button type="button" ref={trigger} className={`topbar-more-trigger${open?' is-open':''}`}
+      aria-label={label} aria-haspopup="menu" aria-expanded={open} title={title}
+      onClick={()=>setOpen(v=>!v)}>{icon}<span>{label==='更多工具'?'更多':label}</span>
+      {extraClass&&<ChevronDown size={13}/>}</button>
+    {open&&<div ref={panel} popover="manual" role="menu" className="topbar-more-menu" aria-label={title}>
+      {children(run)}
+    </div>}
+  </div>;
+}
 
-  return (
-    <div className="topbar-more" ref={host}>
-      <button
-        type="button"
-        ref={trigger}
-        className={`topbar-more-trigger${open?' is-open':''}`}
-        aria-label="更多工具"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        title="更多工具：词典、MCP、布局与配方导入导出"
-        onClick={()=>setOpen(v=>!v)}
-      >
-        <MoreHorizontal size={17} aria-hidden="true"/>
-        <span>更多</span>
-      </button>
-      {open&&(
-        <div className="topbar-more-menu" role="menu" aria-label="更多工作台工具">
+const sources=[
+  ['atlas','法典图鉴',AtlasIcon],['atlas-favorites','素材收藏',Star],
+  ['danbooru','D站图库',Image],['generated-library','生成图库',Images],
+];
+export function AssetMenu({onFeature}){
+  const key='lucifer-pinned-gallery-v1';
+  const [pin,setPin]=useState(()=>{try{return localStorage.getItem(key);}catch{return null;}});
+  const pinned=sources.find(([id])=>id===pin);
+  return <>
+    <Menu label="素材库" title="画师、素材和生成图库" icon={<Layers size={16}/>} extraClass="asset-menu">
+      {run=>sources.map(([id,label,Icon])=><div className="asset-choice" key={id}>
+        <button type="button" role="menuitem" onClick={()=>run(()=>onFeature(id))}><Icon size={16}/>{label}</button>
+        <button type="button" role="menuitem" className="pin-gallery" aria-label={`${pin===id?'取消置顶':'置顶'}${label}`}
+          title={pin===id?'取消置顶':'将这个入口固定在桌面顶栏'} data-pinned={pin===id}
+          onClick={()=>{
+            const next=pin===id?'':id;
+            setPin(next);
+            try{localStorage.setItem(key,next);}catch{}
+          }}><Pin size={14}/></button>
+      </div>)}
+    </Menu>
+    {pinned&&<button type="button" className="pinned-source" onClick={()=>onFeature(pin)}>{pinned[1]}</button>}
+  </>;
+}
+
+export default function TopbarMoreMenu({page,comparisonBusy,onFeature,onTools,skin,onGlossary,onAgent,
+  onSettings,onTutorial,onToggleBasic,basicMode,onReleaseCenter,onReleaseNotes,updateVersion,
+  onPrivacy,onShortcuts,onResetLayout,onResetParams,onExportPreset,onImportPreset}){
+  return <Menu label="更多工具" title="更多工作台工具" icon={<><MoreHorizontal size={17}/>{updateVersion&&<i className="fx-new-version" title={"发现新版 "+updateVersion}/>}</>}>
+    {run=><>
+          <button type="button" role="menuitem" onClick={()=>run(onSettings)}><Settings size={16}/>应用设置</button>
+          <button type="button" role="menuitem" onClick={()=>run(onTutorial)}><GraduationCap size={16}/>教程</button>
+          <button type="button" role="menuitem" aria-label="切换新手与完整模式" onClick={()=>run(onToggleBasic)}><Layers2 size={16}/>{basicMode?'展开完整功能':'回到新手模式'}</button>
+          <button type="button" role="menuitem" aria-label="更新 / 反馈" onClick={()=>run(onReleaseCenter)}><MessageSquare size={16}/>{updateVersion?'发现新版 '+updateVersion:'更新 / 反馈'}</button>
+          <button type="button" role="menuitem" aria-label="本次更新说明" onClick={()=>run(onReleaseNotes)}><Mail size={16}/>本次更新说明</button>
+          <hr/>
+          <button type="button" role="menuitem" onClick={()=>run(()=>onFeature('drafts'))}><NotebookPen size={16}/>草稿</button>
+          <button type="button" role="menuitem" onClick={()=>run(onTools)}><SlidersHorizontal size={16}/>图像工具 / API</button>
+          <button type="button" role="menuitem" onClick={()=>run(()=>onFeature('appearance'))}>
+            <ExstiaSkinBadge skin={skin}/><Shirt size={16}/>皮肤与加载画面
+          </button>
+          <hr/>
           <button type="button" role="menuitem" onClick={()=>run(onGlossary)}>
             <BookOpen size={15} aria-hidden="true"/><span>中文词典</span>
           </button>
           <button type="button" role="menuitem" onClick={()=>run(onAgent)}>
             <Bot size={15} aria-hidden="true"/><span>Agent / MCP 配置助手</span>
           </button>
+          <button type="button" role="menuitem" onClick={()=>run(onPrivacy)}><EyeOff size={15}/><span>隐私与遮挡</span></button>
           <button type="button" role="menuitem" onClick={()=>run(onShortcuts)}>
             <Keyboard size={15} aria-hidden="true"/><span>快捷键速查</span><kbd>?</kbd>
           </button>
@@ -85,8 +136,6 @@ export default function TopbarMoreMenu({
           <button type="button" role="menuitem" title="导入配方" onClick={()=>run(onImportPreset)}>
             <Upload size={15} aria-hidden="true"/><span>导入配方（JSON）</span>
           </button>
-        </div>
-      )}
-    </div>
-  );
+    </>}
+  </Menu>;
 }

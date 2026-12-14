@@ -404,10 +404,10 @@ export function normalizeImageMetadata(rawInput, info = {}) {
         candidates[key] = clean(value);
     }
   const { accepted: parameters, excluded: excludedParameters } =
-    partitionParameters(candidates);
+    partitionParameters(candidates, sourceSpec?.id || MODEL_ID);
   if (Object.keys(excludedParameters).length)
     warnings.push(
-      `以下未识别的图片内部字段仅保留供查看，不发送：${Object.keys(excludedParameters).join("、")}。`,
+      `以下字段不适用于导入模型、未被识别或属于内部信息，仅保留供查看，不发送：${Object.keys(excludedParameters).join("、")}。`,
     );
   const prompt =
     parameters.v4_prompt?.caption?.base_caption ??
@@ -669,7 +669,7 @@ export function applyMetadata(current, metadata, options = {}) {
     next.effort = incoming.effort;
     next.quarantinedParameters = {
       ...current.quarantinedParameters,
-      ...quarantineEntries(metadata.excludedParameters || {}, "图片元数据"),
+      ...quarantineEntries(metadata.excludedParameters || {}, "图片元数据", metadata.payload.model),
     };
     for (const [key, value] of Object.entries(p)) {
       if (parameterGroup(key) !== "settings") continue;

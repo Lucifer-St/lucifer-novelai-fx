@@ -1,15 +1,15 @@
 import {RELEASE_NOTES} from '../src/lib/release-notes.mjs';
 import {test,expect} from '@playwright/test';
 import {PNG} from 'pngjs';
-import {defaults} from '../src/lib/request.mjs';
+import {buildRequest,defaults} from '../src/lib/request.mjs';
 import {withStudioMetadata} from '../server/png-metadata.mjs';
 const png=new PNG({width:832,height:1216});for(let i=0;i<png.data.length;i+=4){png.data[i]=55;png.data[i+1]=100;png.data[i+2]=125;png.data[i+3]=255;}const image='data:image/png;base64,'+withStudioMetadata(PNG.sync.write(png),{model:'nai-diffusion-5-full',input:'Imported native garden',parameters:{width:832,height:1216,seed:123}}).toString('base64');
 const entry=i=>({id:'viewer-'+i,status:'success',createdAt:new Date(1791100000000-i*60000).toISOString(),prompt:'Preview '+i,durationMs:10700,requestUrl:'/api/results/fixture.json',rawUrl:'/api/results/raw.json',images:[{url:image+'#'+i,width:832,height:1216}]});
 async function setup(page,skin='classic',mobile=false){
  const writes=[],errors=[];let fail=false;
  await page.addInitScript(version=>localStorage.setItem('lucifer-share-release-seen-v1',version),RELEASE_NOTES.version);
- await page.addInitScript(({state,skin})=>{localStorage.setItem('novelai-studio-v1',JSON.stringify({version:1,state}));localStorage.setItem('lucifer-inspector-tab-v1','history');localStorage.setItem('lucifer-tag-suggestions-v1','off');localStorage.setItem('lucifer-share-setup-seen-v1','true');localStorage.setItem('lucifer-fx-appearance-v1',JSON.stringify({version:1,workbenchSkin:skin,loadingSkin:'classic',motion:'off',characterIcons:true}));},{state:{...defaults(),prompt:'A landscape preview'},skin});
- page.on('pageerror',e=>errors.push(e.message));await page.route('**/api/**',r=>{const req=r.request(),u=new URL(req.url()),p=u.pathname;const send=v=>r.fulfill({json:v});if(req.method()!=='GET')writes.push(p);if(p==='/api/status')return send({keyConfigured:true});if(p==='/api/settings')return send({tutorialComplete:true,beginner:false});if(p==='/api/models')return send({data:[{id:'nai-diffusion-5-full'}]});if(p==='/api/history')return fail?r.fulfill({status:503,json:{error:{message:'fixture unavailable'}}}):send({entries:u.searchParams.has('before')?[entry(30)]:Array.from({length:30},(_,i)=>entry(i)),nextCursor:u.searchParams.has('before')?null:'older'});return send({entries:[],categories:[],active:null,pricingPolicy:'opus',calibrations:[],phase:'idle'});});
+ await page.addInitScript(({state,skin})=>{localStorage.setItem('novelai-studio-v1',JSON.stringify({version:1,state}));localStorage.setItem('lucifer-inspector-tab-v1','history');localStorage.setItem('lucifer-tag-suggestions-v1','off');localStorage.setItem('lucifer-share-setup-seen-v1','true');localStorage.setItem('lucifer-share-auto-update-check-v1','off');localStorage.setItem('lucifer-fx-appearance-v1',JSON.stringify({version:1,workbenchSkin:skin,loadingSkin:'classic',motion:'off',characterIcons:true}));},{state:{...defaults(),prompt:'A landscape preview'},skin});
+ page.on('pageerror',e=>errors.push(e.message));await page.route('**/api/**',r=>{const req=r.request(),u=new URL(req.url()),p=u.pathname;const send=v=>r.fulfill({json:v});if(req.method()!=='GET')writes.push(p);if(p==='/api/results/fixture.json')return send(buildRequest({...defaults(),prompt:'A landscape preview',seed:123}));if(p==='/api/status')return send({keyConfigured:true});if(p==='/api/settings')return send({tutorialComplete:true,beginner:false});if(p==='/api/models')return send({data:[{id:'nai-diffusion-5-full'}]});if(p==='/api/history')return fail?r.fulfill({status:503,json:{error:{message:'fixture unavailable'}}}):send({entries:u.searchParams.has('before')?[entry(30)]:Array.from({length:30},(_,i)=>entry(i)),nextCursor:u.searchParams.has('before')?null:'older'});return send({entries:[],categories:[],active:null,pricingPolicy:'opus',calibrations:[],phase:'idle'});});
  await page.goto('/');await expect(page.locator('.history-item')).toHaveCount(30);if(mobile)await page.locator('.mobile-tabs').getByRole('button',{name:'历史',exact:true}).click();await page.locator('.history-item').first().click();await expect(page.getByAltText('生成结果 1')).toBeVisible();return{errors,writes,fail:()=>fail=true};
 }
 const scale=page=>page.getByLabel('图片缩放比例');
@@ -44,4 +44,14 @@ for(const skin of ['classic','book-contract','precure-scrapbook','exstia-magica'
 });
 
 
-test('result action row keeps primary actions and omits requested shortcuts',async({page})=>{await setup(page);const row=page.locator('.result-actions');for(const name of ['图像工具','反推草稿','ComfyUI 放大','创建 B','增强'])await expect(row.getByRole('button',{name,exact:true})).toHaveCount(0);for(const name of ['图生图','局部重绘','修图','复用参数','存为完整预设'])await expect(row.getByRole('button',{name,exact:true})).toBeVisible();await expect(row.getByRole('link',{name:'原始响应',exact:true})).toBeVisible();});
+test('result action row keeps primary actions and places the raw response in the recipe',async({page})=>{
+ const f=await setup(page),row=page.locator('.result-actions');
+ for(const name of ['图像工具','反推草稿',/放大$/,'创建 B','增强'])await expect(row.getByRole('button',{name,exact:true})).toHaveCount(0);
+ for(const name of ['图生图','局部重绘','修图','复用参数','存为完整预设'])await expect(row.getByRole('button',{name,exact:true})).toBeVisible();
+ await row.getByRole('button',{name:'配方速览',exact:true}).click();
+ const recipe=page.getByRole('region',{name:'当前图片配方速览'});
+ await expect(recipe.locator('code')).toHaveText('123');
+ const raw=recipe.getByRole('link',{name:'原始响应',exact:true});
+ await expect(raw).toBeVisible();await expect(raw).toHaveAttribute('href','/api/results/raw.json');
+ expect(f.writes).toEqual([]);expect(f.errors).toEqual([]);
+});

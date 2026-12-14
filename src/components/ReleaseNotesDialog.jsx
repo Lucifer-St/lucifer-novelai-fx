@@ -85,7 +85,7 @@ export default function ReleaseNotesDialog({release,onClose}){
      {!artFailed&&<img src="/assets/release-notes/sugar-guide.png" alt="" width="1086" height="1448" decoding="async" draggable={false} onError={()=>setArtFailed(true)}/>}
     </aside>
     <footer className="release-notes-footer">
-     <p className="release-notes-reopen"><Mail size={16} aria-hidden="true"/><span>可从信箱再次查看</span></p>
+     <p className="release-notes-reopen"><Mail size={16} aria-hidden="true"/><span>可从「更多 → 本次更新说明」再次查看</span></p>
      <button ref={dismissRef} className="release-notes-dismiss" type="button" onClick={dismiss}>我知道了<ArrowRight size={17} aria-hidden="true"/></button>
     </footer>
    </div>

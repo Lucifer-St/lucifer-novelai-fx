@@ -1,3 +1,4 @@
+import {openWorkbenchTool} from './fixtures/workbench-nav.mjs';
 import {RELEASE_NOTES} from '../src/lib/release-notes.mjs';
 import {test,expect} from '@playwright/test';
 import {mkdir} from 'node:fs/promises';
@@ -35,7 +36,7 @@ test('changing skin preserves manual editor height, scroll, caret, controls and 
  await page.getByRole('tab',{name:'负面 Undesired Content',exact:true}).click();const negative=page.getByLabel('负面提示词',{exact:true});
  const inventory=()=>page.locator('.studio button,.studio input,.studio select,.studio textarea').evaluateAll(els=>els.filter(el=>el.getClientRects().length).map(el=>[el.tagName,el.getAttribute('aria-label')||el.textContent.trim(),el.type||'',el.disabled]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))));
  const before=await inventory();for(const name of ['Sacred Lineage','经典版','Sacred Lineage']){
-  await page.getByLabel('皮肤与加载画面',{exact:true}).click();await page.getByRole('radio',{name,exact:true}).check();await page.getByLabel('关闭功能面板',{exact:true}).click();
+  await openWorkbenchTool(page,'皮肤与加载画面');await page.getByRole('radio',{name,exact:true}).check();await page.getByLabel('关闭功能面板',{exact:true}).click();
   await expect(negative).toBeVisible();await expect(negative).toHaveValue(weighted);await checkPaint(negative);expect(await inventory()).toEqual(before);expect(await editor.evaluate(el=>el.style.height)).toBe('620px');
  }
  await page.getByRole('tab',{name:'正面 Prompt',exact:true}).click();expect(await positive.evaluate(el=>[el.selectionStart,el.selectionEnd,el.scrollTop])).toEqual([14,25,140]);await checkPaint(positive);

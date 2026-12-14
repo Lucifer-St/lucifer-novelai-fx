@@ -1,3 +1,4 @@
+import {openWorkbenchTool} from './fixtures/workbench-nav.mjs';
 import {RELEASE_NOTES} from '../src/lib/release-notes.mjs';
 import {test,expect} from '@playwright/test';
 import {mkdir} from 'node:fs/promises';
@@ -17,7 +18,7 @@ async function setup(page,{fail=false,skin='classic',queryTimeout=false,allPages
   return r.fulfill({status:418,json:{error:{message:'Unexpected request '+p}}});
  });await page.goto('/',{waitUntil:'domcontentloaded'});await expect(page.getByLabel('正面提示词',{exact:true})).toBeEditable();await expect(page.locator('.app')).toHaveAttribute('data-workbench-skin',skin);if(await page.getByLabel('关闭更新说明').isVisible())await page.getByLabel('关闭更新说明').click();await mkdir(evidence,{recursive:true});return{calls,requests,errors};
 }
-const open=p=>p.getByRole('button',{name:'D站图库',exact:true}).click();
+const open=p=>openWorkbenchTool(p,'D站图库');
 
 for(const mobile of [false,true])test(`query timeout offers explicit narrower filters without an automatic fallback (${mobile?'mobile':'desktop'})`,async({page})=>{
  const c=await setup(page,{queryTimeout:true});if(mobile)await page.setViewportSize({width:390,height:844});await open(page);await expect(page.getByRole('alert')).toContainText('数据库查询超时');await expect(page.getByLabel('Danbooru 上传时间')).toHaveValue('all');await page.waitForTimeout(600);expect(c.calls.filter(x=>x.p==='/api/danbooru/posts')).toHaveLength(1);
@@ -74,7 +75,7 @@ test('clipboard denial offers the exact requested raw text as a selectable fallb
 
 for(const skin of ['classic','book-contract','symphonic','elixir','lemmtear'])test(`gallery and added navigation fit ${skin} at 1024 and 390`,async({page})=>{
  const c=await setup(page,{skin});await page.setViewportSize({width:1024,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(1024);
- await open(page);await page.getByRole('button',{name:'查看图片 #100',exact:true}).click();await expect(page.getByLabel('待复制标签')).toBeVisible();await page.screenshot({path:evidence+`/${skin}-detail.png`});await page.getByLabel('关闭功能面板').click();await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);await expect(page.getByRole('button',{name:'D站图库',exact:true})).toBeVisible();expect(c.errors).toEqual([]);
+ await open(page);await page.getByRole('button',{name:'查看图片 #100',exact:true}).click();await expect(page.getByLabel('待复制标签')).toBeVisible();await page.screenshot({path:evidence+`/${skin}-detail.png`});await page.getByLabel('关闭功能面板').click();await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);await page.getByRole('button',{name:'素材库',exact:true}).click();await expect(page.getByRole('menuitem',{name:'D站图库',exact:true})).toBeVisible();expect(c.errors).toEqual([]);
 });
 
 test.beforeEach(async({page})=>{await page.addInitScript(version=>{try{localStorage.setItem('lucifer-share-release-seen-v1',version);localStorage.setItem('lucifer-share-setup-seen-v1','true');}catch{}},RELEASE_NOTES.version);});
@@ -92,7 +93,7 @@ test('atlas resource failures identify only the public service and remain explic
  const c=await setup(page);let resourceReads=0;
  await page.route('**/api/atlas/frame?**',r=>r.fulfill({contentType:'text/html',body:'<html><body>Atlas fixture<script>parent.postMessage({type:"lucifer-atlas-ready"},"*");setTimeout(()=>parent.postMessage({type:"lucifer-atlas-resource-request",id:"fixture",url:"https://assets.quicktagcloud.com/data/test.json"},"*"),100);</script></body></html>'}));
  await page.route('**/api/atlas/resource?**',r=>{resourceReads++;return r.fulfill({status:502,json:{error:{message:'法典图鉴域名解析失败。请检查网络后手动重试。'}}});});
- await page.getByRole('button',{name:'法典图鉴',exact:true}).click();await expect(page.getByRole('alert')).toContainText('法典图鉴域名解析失败');await expect(page.getByLabel('刷新法典图鉴')).toBeEnabled();await page.waitForTimeout(150);expect(resourceReads).toBe(1);await expect(page.getByTitle('法典图鉴原站')).toHaveAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads');expect(c.errors).toEqual([]);
+ await openWorkbenchTool(page,'法典图鉴');await expect(page.getByRole('alert')).toContainText('法典图鉴域名解析失败');await expect(page.getByLabel('刷新法典图鉴')).toBeEnabled();await page.waitForTimeout(150);expect(resourceReads).toBe(1);await expect(page.getByTitle('法典图鉴原站')).toHaveAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads');expect(c.errors).toEqual([]);
 });
 
 test('custom page numbers reject ambiguous input and preserve the frozen page size',async({page})=>{

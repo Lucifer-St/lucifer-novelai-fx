@@ -31,6 +31,8 @@
 .library-group-controls select{min-width:0;max-width:220px}
 .gl-batch-bar{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;border:1px solid color-mix(in srgb,var(--gl-accent) 35%,var(--gl-line));border-radius:9px;background:var(--gl-tint);font-size:12px}
 .gl-batch-bar label{display:flex;align-items:center;gap:4px}.gl-batch-count{font-weight:600;margin-right:auto}
+.gl-backup summary{cursor:pointer;padding:4px 0}
+.gl-backup[open] label{margin:2px 0 6px}
 .generated-library-notice,.generated-library-warning{font-size:12px;padding:7px 10px;border-radius:7px;background:var(--gl-tint)}
 .generated-library-warning{background:color-mix(in srgb,#e0a040 18%,var(--gl-panel));color:inherit}
 
@@ -43,13 +45,7 @@
 .gl-compare-slot small{font-size:10px;color:var(--gl-muted)}.gl-compare-slot.is-empty{border-style:dashed;opacity:.75;padding:6px 10px}
 .gl-compare-summary{color:var(--gl-accent);font-weight:600;margin-right:auto}
 .gl-icon{min-width:24px;min-height:24px;padding:0 6px;line-height:1}
-.generated-library-compare-images{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.gl-compare figure{margin:0;background:var(--gl-panel);border-radius:8px;padding:8px;min-width:0}
-.gl-compare figcaption,.gl-compare figure small{display:block;font-size:11px;overflow-wrap:anywhere}
-.gl-compare figure img{width:100%;height:min(220px,28dvh);object-fit:contain}
-.generated-library-differences{max-height:200px;overflow:auto;margin-top:8px}
-.generated-library-differences>div{display:grid;grid-template-columns:minmax(110px,.7fr) repeat(2,minmax(0,1fr));gap:8px;padding:5px;border-bottom:1px solid var(--gl-line);font-size:11px;overflow-wrap:anywhere}
-.generated-library-differences>p{font-size:12px;color:var(--gl-muted)}
+.generated-library-differences{max-height:min(34dvh,350px);overflow:auto}
 
 /* Grid + detail split */
 .gl-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);gap:14px;min-height:0}
@@ -122,7 +118,6 @@
  .generated-library{padding:12px}
  .gl-filter-drawer,.gl-manage-drawer{grid-template-columns:minmax(0,1fr)}
  .generated-library-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- .generated-library-compare-images{grid-template-columns:1fr}
  .gl-compare-slot{max-width:100%;flex:1 1 100%}
  .library-group-controls select{max-width:150px}
 }

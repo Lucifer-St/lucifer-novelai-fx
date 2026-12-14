@@ -11,7 +11,7 @@
 .character .prompt-card-strip>header>div{margin-left:auto}
 .studio.settings-hidden{grid-template-columns:minmax(390px,500px) minmax(300px,1fr) 58px}
 .studio.settings-hidden>.right-panel{display:block}
-.right-panel.collapsed-inspector{padding:16px;overflow:hidden}
+.right-panel.collapsed-inspector{padding:16px 15px;overflow:hidden}
 .collapsed-inspector .inspector-heading{justify-content:flex-end}
 .collapsed-inspector-label{writing-mode:vertical-rl;letter-spacing:3px;font-size:11px;color:#8ca1bc;margin:5px auto;display:block}
 .generation-settings-workspace{max-width:1080px;margin:0 auto;padding:25px;background:white;border:1px solid #dce7f5;border-radius:12px}

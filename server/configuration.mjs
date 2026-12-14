@@ -3,7 +3,7 @@ import {mkdir,readFile,writeFile,rename,unlink,access} from 'node:fs/promises';
 import {constants} from 'node:fs';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,createHash} from 'node:crypto';
 import {FeatureError} from './local-store.mjs';
 const exec=promisify(execFile);
 const powerShell=path.join(process.env.SystemRoot||'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe');
@@ -41,13 +41,39 @@ export function createConfiguration({directory,root,vault=createWindowsVault()})
  const defaults=()=>({version:1,...normalizeProfile(),outputDirectory:path.join(root,'userdata','output'),saveDirectory:path.join(root,'userdata','saved'),storageRoots:[],autoSaveOutput:true,beginner:true,tutorialComplete:false});
  async function raw(){try{const d={...defaults(),...JSON.parse(await readFile(path.join(directory,'settings.json'),'utf8'))};if(d.outputDirectory==='@app/output')d.outputDirectory=defaults().outputDirectory;if(d.saveDirectory==='@app/saved')d.saveDirectory=defaults().saveDirectory;return d;}catch(e){if(e.code!=='ENOENT')throw e;return defaults();}}
  async function save(config){await mkdir(directory,{recursive:true});const stored={...config};if(stored.outputDirectory===defaults().outputDirectory)stored.outputDirectory='@app/output';if(stored.saveDirectory===defaults().saveDirectory)stored.saveDirectory='@app/saved';const tmp=path.join(directory,'settings.'+randomUUID()+'.tmp');await writeFile(tmp,JSON.stringify(stored,null,2));await rename(tmp,path.join(directory,'settings.json'));}
- const publicConfig=d=>{const {secret,...safe}=d;return {...safe,keyConfigured:!!secret,platform:'windows',defaultPaths:{output:path.join(root,'userdata','output'),saved:path.join(root,'userdata','saved')}};};
+ // Each credential update gets an opaque local ID. Never put the key or its
+ // ciphertext into the ledger. Legacy profiles keep their identity until edited.
+ function connectionScope(d){
+  return createHash('sha256').update(JSON.stringify([d.provider,d.baseURL,d.credentialId||'legacy'])).digest('hex');
+ }
+ function billingScope(d){
+  if(d.provider!=='openai'||!d.secret||!d.baseURL)return null;
+  const {baseURL}=normalizeProfile(d);
+  if(new URL(baseURL).origin===OFFICIAL)return null;
+  return connectionScope(d);
+ }
+ const publicConfig=d=>{const {secret,credentialId,...safe}=d;return {...safe,keyConfigured:!!secret,platform:'windows',defaultPaths:{output:path.join(root,'userdata','output'),saved:path.join(root,'userdata','saved')}};};
  return {
   get:async()=>publicConfig(await raw()),
+  connectionScope:async()=>connectionScope(await raw()),
+  async gatewayProfile(){
+   const d=await raw(),scope=billingScope(d);
+   if(!scope)return null;
+   // URL and key must come from the same read, including during a settings change.
+   const {baseURL}=normalizeProfile(d);
+   const url=new URL('api/log/token',baseURL.replace(/\/v1$/,'')+'/');
+   return {scope,url,loadKey:()=>vault.open(d.secret)};
+  },
+  async credentials(profile){
+   const d=await raw();
+   if(profile.provider!==d.provider||profile.baseURL!==d.baseURL)throw new FeatureError('连接已变更，请重新确认请求。','configuration_changed',409);
+   if(!d.secret)throw new FeatureError('请在设置中填写自己的 API Token / Key。','not_configured',409);
+   return {key:await vault.open(d.secret),scope:billingScope(d),connectionId:connectionScope(d)};
+  },
   async key(){const d=await raw();if(!d.secret)throw new FeatureError('请在设置中填写自己的 API Token / Key。','not_configured',409);return vault.open(d.secret);},
   update(body){const run=chain.then(async()=>{const old=await raw(),profile=normalizeProfile({...old,...body}),next={...old,...profile};
    if(body.clearKey)delete next.secret;
-   if(typeof body.key==='string'&&body.key.trim()){const key=body.key.trim();if(!profile.baseURL)throw new FeatureError('请填写 API 地址。');if(key.length>8192||/[\r\n]/.test(key))throw new FeatureError('密钥格式无效。');next.secret=await vault.seal(key);}
+   if(typeof body.key==='string'&&body.key.trim()){const key=body.key.trim();if(!profile.baseURL)throw new FeatureError('请填写 API 地址。');if(key.length>8192||/[\r\n]/.test(key))throw new FeatureError('密钥格式无效。');next.secret=await vault.seal(key);next.credentialId=randomUUID();}
    // Credentials are never silently reused for a different destination.
    if((profile.provider!==old.provider||profile.baseURL!==old.baseURL)&&!body.key?.trim())delete next.secret;
    if(body.autoSaveOutput!==undefined){if(typeof body.autoSaveOutput!=='boolean')throw new FeatureError('自动保存设置必须为开关值。');next.autoSaveOutput=body.autoSaveOutput;}

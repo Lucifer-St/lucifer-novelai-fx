@@ -17,7 +17,8 @@ const cards=[
 
 async function setup(page,{mobile=false}={}){
  const writes=[],errors=[];
- await page.addInitScript(version=>{localStorage.setItem('lucifer-share-release-seen-v1',version);localStorage.setItem('lucifer-share-setup-seen-v1','true');},RELEASE_NOTES.version);
+ await page.addInitScript(version=>{localStorage.setItem('lucifer-share-release-seen-v1',version);
+  localStorage.setItem('lucifer-share-auto-update-check-v1','off');localStorage.setItem('lucifer-share-setup-seen-v1','true');},RELEASE_NOTES.version);
  await page.addInitScript(state=>{localStorage.setItem('novelai-studio-v1',JSON.stringify({version:1,state}));localStorage.setItem('lucifer-inspector-tab-v1','history');localStorage.setItem('lucifer-tag-suggestions-v1','off');localStorage.setItem('lucifer-share-setup-seen-v1','true');localStorage.setItem('lucifer-fx-appearance-v1',JSON.stringify({version:1,workbenchSkin:'classic',loadingSkin:'classic',motion:'off',characterIcons:true}));},{...defaults(),prompt:'keep my prompt'});
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/api/**',r=>{const req=r.request(),u=new URL(req.url()),p=u.pathname,send=v=>r.fulfill({json:v});if(req.method()!=='GET')writes.push(p);
@@ -59,6 +60,59 @@ test('saved-only filter is view-only and keeps the current selection',async({pag
  expect(f.writes).toEqual([]);expect(f.errors).toEqual([]);
 });
 
+test('saved siblings keep original indices for click, arrow keys and quick actions; only previews use small images',async({page})=>{
+ const f=await setup(page),id='1800000000000-abcde123',reads=[];
+ const images=Array.from({length:5},(_,i)=>{
+  const name=`${id}-${i+1}.png`;
+  return {name,url:'/api/results/'+name,savedToLibrary:i>=1&&i<=3,deletedAt:i===1?'2026-12-01':undefined,seed:i===2?0:undefined};
+ });
+ const batch={...entry(0),id,images};
+ await page.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async value=>{window.copiedSeed=value;}}}));
+ await page.route('**/api/**',route=>{
+  const p=new URL(route.request().url()).pathname;
+  if(p==='/api/history')return route.fulfill({json:{entries:[batch],nextCursor:null}});
+  if(p==='/api/generated-library')return route.fulfill({json:{items:[4,3].map(i=>({
+   result_id:id,image_index:i,created_at:batch.createdAt,filename:images[i].name,url:images[i].url,hasFile:true,
+  }))}});
+  const index=images.findIndex(image=>p===image.url||p==='/api/thumbnails/'+image.name);
+  if(index<0)return route.fallback();
+  reads.push(p);
+  if(index===3&&p.startsWith('/api/thumbnails/'))return route.fulfill({status:422,body:''});
+  return route.fulfill({contentType:'image/png',body:png(colors[index])});
+ });
+ await page.reload();
+ const cells=page.locator('.history-cell'),items=page.locator('.history-item'),filter=page.getByRole('button',{name:'仅已保存'});
+ await expect(items).toHaveCount(1);await items.first().click();
+ await expect(page.locator('.history-saved-mark')).toHaveCount(0);
+ await filter.click();
+ await expect(items).toHaveCount(2);
+ await expect(page.getByText('当前查看的图片未保存')).toBeVisible();
+ await expect(page.locator('.history-item.selected')).toHaveCount(0);
+ await expect(items.first().locator('img')).toHaveAttribute('src','/api/thumbnails/'+images[2].name);
+ await expect(items.first().locator('img')).toHaveAttribute('loading','lazy');
+ await expect(items.last().locator('img')).toHaveAttribute('src',images[3].url);
+ expect(reads.some(p=>p.endsWith(images[1].name))).toBe(false);
+ await items.first().click();
+ await expect(page.getByAltText('生成结果 3')).toHaveAttribute('src',images[2].url);
+ await items.first().press('ArrowDown');
+ await expect(page.getByAltText('生成结果 4')).toHaveAttribute('src',images[3].url);
+ await expect(items.last()).toHaveAttribute('aria-pressed','true');
+ await expect(cells.last().getByRole('button',{name:/复制 Seed/})).toBeDisabled();
+ await cells.first().hover();await cells.first().getByRole('button',{name:/复制 Seed/}).click();
+ await expect.poll(()=>page.evaluate(()=>window.copiedSeed)).toBe('0');
+ await filter.click();
+ await expect(items.first()).toHaveAttribute('data-image-index','3');
+ await expect(page.locator('.history-saved-mark')).toHaveCount(1);
+ await page.getByRole('button',{name:'搜索图库',exact:true}).click();
+ const thumbs=page.locator('.generated-library-thumb img');
+ await expect(thumbs.first()).toHaveAttribute('src','/api/thumbnails/'+images[4].name);
+ await expect(thumbs.last()).toHaveAttribute('src',images[3].url);
+ expect(reads).not.toContain(images[4].url);
+ await page.locator('.gl-card-open').first().click();
+ await expect(page.locator('.gl-detail-preview img')).toHaveAttribute('src',images[4].url);
+ expect(f.writes).toEqual([]);expect(f.errors).toEqual([]);
+});
+
 test('hover quick actions set img2img source, add a precise reference and copy the seed without generating',async({page,context})=>{
  await context.grantPermissions(['clipboard-read','clipboard-write']);
  const f=await setup(page),cell=page.locator('.history-cell').nth(3),quick=cell.locator('.history-quick');
@@ -91,5 +145,32 @@ test('mobile keeps quick actions reachable and keyboard flipping does not leave 
  const f=await setup(page,{mobile:true});await expect(page.locator('.history-cell').first().locator('.history-quick')).toHaveCSS('opacity',/0|1/);
  await page.locator('.history-item').first().focus();await page.keyboard.press('ArrowDown');await expect.poll(()=>selectedTitle(page)).toBe('History 1');await expect(page.locator('.history-item').nth(1)).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
+ expect(f.writes).toEqual([]);expect(f.errors).toEqual([]);
+});
+
+test('library import previews before writing, can be cancelled and keeps conflicts local',async({page})=>{
+ const f=await setup(page),requests=[];
+ const summary={added:1,skipped:2,conflicts:1};
+ const bundle={entries:cards};
+ await page.route('**/api/library/import**',route=>{
+  const req=route.request(),path=new URL(req.url()).pathname;
+  requests.push({path,body:req.postDataJSON()});
+  return route.fulfill({json:path.endsWith('/preview')?summary:{...summary,entries:[cards[0]]}});
+ });
+ await page.getByRole('button',{name:'卡片 / 预设',exact:true}).click();
+ const choose=()=>page.locator('.library-toolbar input[type=file]').setInputFiles({
+  name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bundle)),
+ });
+ await choose();
+ const preview=page.getByRole('region',{name:'资料库导入预览'});
+ await expect(preview).toContainText('同 ID 冲突保留本地 1 条');
+ await preview.getByRole('button',{name:'取消导入'}).click();
+ await expect(preview).toHaveCount(0);
+ expect(requests).toEqual([{path:'/api/library/import/preview',body:bundle}]);
+ await choose();
+ await preview.getByRole('button',{name:'确认导入新增条目'}).click();
+ await expect(page.locator('.library-workspace')).toContainText('实际新增 1 条，跳过 2 条，冲突保留 1 条');
+ expect(requests.map(r=>r.path)).toEqual(['/api/library/import/preview','/api/library/import/preview','/api/library/import']);
+ expect(requests.at(-1).body).toEqual(bundle);
  expect(f.writes).toEqual([]);expect(f.errors).toEqual([]);
 });

@@ -14,9 +14,8 @@
 .share-basic-note{font-size:11px;line-height:1.7;padding:12px 0}.share-basic .comparison-controls:not(:has(> .comparison-enable input:checked)),.share-basic .opus-batch-controls{display:none}.share-basic .advanced-creation-fields{display:none}.share-basic .feature-nav .share-full-only{display:none}
 .app[data-platform=desktop] .prompt-mode-tabs button{white-space:nowrap}
 .app[data-platform=desktop] .prompt-mode-tabs button span{white-space:normal}
-@media(min-width:901px) and (max-width:1800px){.app[data-platform=desktop].themed-workbench .topbar{height:auto;min-height:96px;flex-wrap:wrap;row-gap:7px;padding-top:8px;padding-bottom:8px}.app[data-platform=desktop].themed-workbench .topbar>.feature-nav{order:10;flex:0 0 100%;justify-content:flex-start;flex-wrap:wrap;position:static}}
 .app[data-workbench-skin=lemmtear] .mobile-tabs button.selected{color:var(--fx-on,#10272f)}
-@media(min-width:901px) and (max-width:1800px){.app .topbar{height:auto;min-height:96px;flex-wrap:wrap;row-gap:7px;padding-top:8px;padding-bottom:8px}.app .topbar>.feature-nav{order:10;flex:0 0 100%;justify-content:flex-start;flex-wrap:wrap}.app .topbar>:is(.brand,nav,button,.connection){flex-shrink:0}.app .topbar button{white-space:nowrap}}
 @media(max-width:900px){.share-settings,.share-glossary{padding:16px}.share-opus-grid{grid-template-columns:1fr}.share-directory{flex-wrap:wrap}.share-directory input{flex-basis:100%}.share-tabs button{flex:1}.glossary-terms{max-height:40vh}}
 
 .folder-shortcut{display:inline-flex;align-items:center;justify-content:center;padding:7px;flex:none!important}.statusbar .folder-shortcut{border:0;background:transparent;color:inherit;min-height:26px}.share-directory input{flex:1;min-width:0}.share-directory>button{flex:none}@media(max-width:600px){.share-directory{flex-wrap:wrap}.share-directory input{flex-basis:100%}}
+.fx-new-version{width:7px;height:7px;border-radius:50%;background:var(--fx-accent,#267be5);flex:none}

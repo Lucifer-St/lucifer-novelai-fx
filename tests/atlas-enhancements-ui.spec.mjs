@@ -1,3 +1,4 @@
+import {openWorkbenchTool} from './fixtures/workbench-nav.mjs';
 import {test,expect} from '@playwright/test';
 import {RELEASE_NOTES} from '../src/lib/release-notes.mjs';
 import {defaults} from '../src/lib/request.mjs';
@@ -88,7 +89,7 @@ async function setup(page){
 
 test('independent favorites panel displays cards, closes detail only on Escape, and sends image to precise reference',async({page})=>{
  const {errors}=await setup(page);
- await page.getByRole('button',{name:'★ 我的收藏',exact:true}).click();
+ await openWorkbenchTool(page,'素材收藏');
  await expect(page.locator('.lfav-card')).toHaveCount(1);
  await page.locator('.lfav-card').first().click();
  const detail=page.locator('.lfav-detail');
@@ -110,7 +111,7 @@ test('independent favorites panel displays cards, closes detail only on Escape, 
 
 test('atlas toolbar sends current entry image to precise reference without closing atlas',async({page})=>{
  const {errors}=await setup(page);
- await page.getByRole('button',{name:'法典图鉴',exact:true}).click();
+ await openWorkbenchTool(page,'法典图鉴');
  const dialog=page.getByRole('dialog',{name:'法典图鉴',exact:true});
  await expect(dialog).toBeVisible();
  await expect(dialog.getByRole('button',{name:'设为参考图',exact:true})).toHaveCount(0);

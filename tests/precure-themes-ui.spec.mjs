@@ -1,3 +1,4 @@
+import {openWorkbenchTool} from './fixtures/workbench-nav.mjs';
 import {RELEASE_NOTES} from '../src/lib/release-notes.mjs';
 import {test,expect} from '@playwright/test';
 import {defaults} from '../src/lib/request.mjs';
@@ -15,7 +16,7 @@ test('approved Precure choices stay local, preserve editing and loading preferen
  const ctx=await setup(page);await expect(page.getByLabel('正面提示词',{exact:true})).toBeVisible();expect(ctx.art).toEqual([]);
  await page.getByLabel('正面提示词',{exact:true}).evaluate(el=>el.style.height='350px');await page.getByLabel('正面提示词',{exact:true}).evaluate(el=>el.setSelectionRange(3,9));
  for(const [id,name] of skins){
-  await page.getByLabel('皮肤与加载画面',{exact:true}).click();await page.getByRole('radio',{name,exact:true}).check();await page.getByLabel('关闭功能面板').click();
+  await openWorkbenchTool(page,'皮肤与加载画面');await page.getByRole('radio',{name,exact:true}).check();await page.getByLabel('关闭功能面板').click();
   await expect(page.locator('.app')).toHaveAttribute('data-workbench-skin',id);await expect(page.getByLabel('正面提示词',{exact:true})).toHaveValue('0.7::soft light::, blue sky');
   expect(await page.getByLabel('正面提示词',{exact:true}).evaluate(el=>el.getBoundingClientRect().height)).toBeLessThan(280);expect(await page.getByLabel('正面提示词',{exact:true}).evaluate(el=>[el.selectionStart,el.selectionEnd])).toEqual([3,9]);
   expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),APPEARANCE_KEY)).toEqual({version:1,workbenchSkin:id,loadingSkin:'random',motion:'off',characterDecorations:false});

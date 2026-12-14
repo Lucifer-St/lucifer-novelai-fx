@@ -159,3 +159,57 @@ test("recovery leaves incomplete manual JSON intact for ordinary preflight error
   assert.equal(next.extraJSON, old.extraJSON);
   assert.throws(() => buildRequest(next), /格式错误/);
 });
+
+test('V5 recovery isolates hidden model-incompatible overrides without changing creative state', () => {
+  const old = {...cleanState(), overrides:{skip_cfg_above_sigma:19, steps:18, cfg_rescale:.3}, promptCards:[{id:'keep'}]};
+  const original = structuredClone(old), recovered = recoverParameterState(old);
+  assert.equal(recovered.changed, true);
+  assert.deepEqual(recovered.removed, ['skip_cfg_above_sigma']);
+  assert.equal(recovered.state.quarantinedParameters.skip_cfg_above_sigma.value, 19);
+  assert.match(recovered.state.quarantinedParameters.skip_cfg_above_sigma.reason, /V5/);
+  assert.equal(buildRequest(recovered.state).novelai.body.parameters.skip_cfg_above_sigma, undefined);
+  assert.equal(buildRequest(recovered.state).novelai.body.parameters.steps, 18);
+  assert.deepEqual(recovered.state.promptCards, old.promptCards);
+  assert.equal(recovered.state.prompt, old.prompt);
+  assert.equal(recoverParameterState(recovered.state).changed, false);
+  assert.deepEqual(old, original);
+});
+
+test('numeric V5 image metadata and history preserve incompatible values only in quarantine', () => {
+  const metadata = normalizeImageMetadata({Comment:JSON.stringify({model:'nai-diffusion-5-full',prompt:'new garden',seed:42,skip_cfg_above_sigma:19,steps:18})});
+  assert.equal(metadata.parameters.skip_cfg_above_sigma, undefined);
+  assert.equal(metadata.excludedParameters.skip_cfg_above_sigma, 19);
+  assert.match(metadata.warnings.join(), /skip_cfg_above_sigma/);
+  const imported = applyMetadata(cleanState(), metadata);
+  assert.equal(imported.quarantinedParameters.skip_cfg_above_sigma.value,19);
+  assert.match(imported.quarantinedParameters.skip_cfg_above_sigma.reason,/V5/);
+  assert.equal(imported.prompt,'new garden');
+  assert.doesNotThrow(()=>validateRequest(imported,buildRequest(imported)));
+  const payload = buildRequest(cleanState());payload.novelai.body.parameters.skip_cfg_above_sigma=19;
+  const restored = stateFromPayload(payload);
+  assert.equal(restored.quarantinedParameters.skip_cfg_above_sigma.value,19);
+  assert.doesNotThrow(()=>buildRequest(restored));
+  assert.equal(payload.novelai.body.parameters.skip_cfg_above_sigma,19);
+});
+
+test('model-aware recovery retains V4.5 sampling values and isolates V5-only hints', () => {
+  for(const model of ['nai-diffusion-4-5-full','nai-diffusion-4-5-curated']){
+    const old={...cleanState(),...defaults(model),prompt:'garden',seed:42,overrides:{skip_cfg_above_sigma:19,tag_hint_qt:1}};
+    const next=recoverParameterState(old).state;
+    assert.equal(buildRequest(next).novelai.body.parameters.skip_cfg_above_sigma,19);
+    assert.equal(next.quarantinedParameters.tag_hint_qt.value,1);
+    const metadata=normalizeImageMetadata({Comment:JSON.stringify({model,prompt:'portrait',skip_cfg_above_sigma:19})});
+    assert.equal(metadata.parameters.skip_cfg_above_sigma,19);
+    assert.equal(buildRequest(applyMetadata(cleanState(),metadata)).novelai.body.parameters.skip_cfg_above_sigma,19);
+  }
+});
+
+test('legacy JSON is recovered by model but deliberate extension JSON remains an explicit validation error', () => {
+  const extraJSON=JSON.stringify({skip_cfg_above_sigma:19,steps:18});
+  const legacy=recoverParameterState({...cleanState(),parameterPolicyVersion:0,extraJSON}).state;
+  assert.equal(legacy.quarantinedParameters.skip_cfg_above_sigma.value,19);
+  assert.deepEqual(JSON.parse(legacy.extraJSON),{steps:18});
+  const manual=recoverParameterState({...cleanState(),extraJSON}).state;
+  assert.equal(manual.extraJSON,extraJSON);
+  assert.throws(()=>buildRequest(manual),e=>/skip_cfg_above_sigma/.test(e.message)&&!/参考图/.test(e.message));
+});

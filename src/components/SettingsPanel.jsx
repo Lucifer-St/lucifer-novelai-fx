@@ -7,6 +7,11 @@ import ReferencePanel from './ReferencePanel';
 import V5PreciseReference from './V5PreciseReference';
 import './ratio-presets.css';
 
+const PRECOMPUTED_OPUS_RATIOS = OPUS_RATIO_PRESETS.map((preset) => ({
+  ...preset,
+  ...opusDimensionsForRatio(preset.w, preset.h),
+}));
+
 const sizes = [
   [832, 1216, "标准 · 竖图"],
   [1216, 832, "标准 · 横图"],
@@ -25,7 +30,7 @@ const samplers = [
   "k_dpmpp_sde",
 ];
 
-export default function SettingsPanel({ state: s, update, setState, onJSON, comparisonEnabled=false,suggestionMode='off',onSuggestionMode,onToggleSuggestions }) {
+export default function SettingsPanel({ state: s, update, setState, onJSON, comparisonEnabled=false,suggestionMode='off',onSuggestionMode,onToggleSuggestions,children }) {
   const medium=isMediumEffort(s);
   const effectiveModel=requestModel(s);
   const setSize = (width, height) => setState((v) => ({ ...v, width, height }));
@@ -67,9 +72,6 @@ export default function SettingsPanel({ state: s, update, setState, onJSON, comp
           使用 {modelSpec(effectiveModel).name} Inpainting。白色区域重新生成，其余保留。
         </small>
       )}
-      <V5PreciseReference state={s} setState={setState}/>
-      {isV45(s.model)&&<ReferencePanel state={s} setState={setState}/>}
-      <div>
       <section>
         <div className="section-label">
           <h3>图像尺寸</h3>
@@ -100,16 +102,15 @@ export default function SettingsPanel({ state: s, update, setState, onJSON, comp
             <small>≤ 1,048,576 px</small>
           </div>
           <div className="ratio-presets-grid">
-            {OPUS_RATIO_PRESETS.map(preset=>{
-              const computed=opusDimensionsForRatio(preset.w,preset.h);
-              const active=Number(s.width)===computed.width&&Number(s.height)===computed.height;
+            {PRECOMPUTED_OPUS_RATIOS.map(preset=>{
+              const active=Number(s.width)===preset.width&&Number(s.height)===preset.height;
               return (
                 <button
                   type="button"
                   key={preset.label}
                   aria-pressed={active}
-                  title={`设为 ${preset.label}（${computed.width} × ${computed.height}，${((computed.width*computed.height)/1e6).toFixed(2)} MP）`}
-                  onClick={()=>setSize(computed.width,computed.height)}
+                  title={`设为 ${preset.label}（${preset.width} × ${preset.height}，${((preset.width*preset.height)/1e6).toFixed(2)} MP）`}
+                  onClick={()=>setSize(preset.width,preset.height)}
                 >
                   {preset.label}
                 </button>
@@ -149,8 +150,25 @@ export default function SettingsPanel({ state: s, update, setState, onJSON, comp
           value={s.n}
           onChange={(v) => update("n", v)}
         />:<p className="hint">对照模式每个方案生成 1 张；总量由对照轮数决定。</p>}
+        <div className="seed-row advanced-creation-fields">
+          <NumberField
+            label="随机种子 Seed"
+            min={-1}
+            max={4294967295}
+            value={s.seed}
+            onChange={(v) => update("seed", v)}
+          />
+          <button
+            title="恢复随机种子（-1）"
+            aria-label="恢复随机种子（-1）"
+            onClick={() => update("seed", -1)}
+          >
+            <Dices size={17} />
+          </button>
+        </div>
+        <small className="advanced-creation-fields">-1 每次随机；实际 seed 会保存在请求记录。</small>
       </section>
-      <div className="advanced-creation-fields"><section>
+      <section className="advanced-creation-fields">
         {!medium&&<Slider
           label="采样步数 Steps"
           value={s.steps}
@@ -179,26 +197,9 @@ export default function SettingsPanel({ state: s, update, setState, onJSON, comp
           <code>Karras</code>
           <small>V5 官方固定调度</small>
         </div>}
-        <div className="seed-row">
-          <NumberField
-            label="随机种子 Seed"
-            min={-1}
-            max={4294967295}
-            value={s.seed}
-            onChange={(v) => update("seed", v)}
-          />
-          <button
-            title="恢复随机种子（-1）"
-            aria-label="恢复随机种子（-1）"
-            onClick={() => update("seed", -1)}
-          >
-            <Dices size={17} />
-          </button>
-        </div>
-        <small>-1 每次随机；实际 seed 会保存在请求记录。</small>
       </section>
       {s.mode !== "generate" && (
-        <section>
+        <section className="advanced-creation-fields">
           <Slider
             label="变化强度 Strength"
             value={s.strength}
@@ -211,6 +212,10 @@ export default function SettingsPanel({ state: s, update, setState, onJSON, comp
           />
         </section>
       )}
+      {children}
+      <V5PreciseReference state={s} setState={setState}/>
+      {isV45(s.model)&&<ReferencePanel state={s} setState={setState}/>}
+      <div className="advanced-creation-fields">
       {!isV45(effectiveModel)&&<Toggle
         label="Transparent BG · 透明背景"
         checked={!!transparent}
@@ -219,11 +224,10 @@ export default function SettingsPanel({ state: s, update, setState, onJSON, comp
       />}
       {!isV45(effectiveModel)&&<details className="v5-text-settings"><summary>画面文字 · V5</summary><label htmlFor="v5-image-text">需要画在图中的文字</label><textarea id="v5-image-text" value={s.imageText||''} onChange={e=>update('imageText',e.target.value)} placeholder="原文会加入最终 Text: 区块"/><Toggle label="提取引号内文字" checked={s.autoText} onChange={v=>update('autoText',v)} help="生成前整理成 Text:，不改写编辑区原文；手写 Text: 时以手写内容为准。"/></details>}
       </div>
-<section className="suggestion-settings">
+      <section className="suggestion-settings">
         <Toggle label="开启关联词建议" checked={suggestionMode!=='off'} onChange={onToggleSuggestions} help="候选显示在 Prompt 下方，不遮挡正文。"/>
         {suggestionMode!=='off'&&<><Select label="标签建议模式" value="local" onChange={onSuggestionMode} options={[{value:'local',label:'仅本地 Danbooru · 不调用网关'}]}/><p className="hint">分享版使用随包本地词表；补全不提交 API 请求。</p></>}
       </section>
-      </div>
       <button className="wide request-button" onClick={onJSON}>
         查看完整请求 JSON
       </button>

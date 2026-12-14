@@ -14,5 +14,11 @@ self.onmessage=async ({data})=>{
     return;
   }
   const {id,query}=data;
-  try{self.postMessage({id,tags:searchTagIndex(await index(),query)});}catch{self.postMessage({id,error:'本地词表暂不可用'});}
+  try{
+    const current=await index();
+    const tags=data.type==='artists'
+      ?current.tags.filter(t=>t.category===1).sort((a,b)=>b.count-a.count).map(t=>t.name)
+      :searchTagIndex(current,query);
+    self.postMessage({id,tags});
+  }catch{self.postMessage({id,error:'本地词表暂不可用'});}
 };

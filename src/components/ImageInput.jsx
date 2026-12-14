@@ -76,7 +76,7 @@ export default function ImageInput({
   async function inspectCurrent() {
     if (!value || !onInspect) return;
     try {
-      if (originalFile.current?.source === value)
+      if (originalFile.current && originalFile.current.source === value)
         return onInspect(originalFile.current.file);
       const [header, encoded] = value.split(",");
       const bytes = Uint8Array.from(atob(encoded), (char) =>
@@ -167,7 +167,7 @@ export default function ImageInput({
           </span>
         )}
       </button>
-      {metadata?.source === value && (
+      {metadata && metadata.source === value && (
         <p className="image-metadata" title={metadata.name}>
           {metadata.name} · {metadata.width} × {metadata.height}
         </p>

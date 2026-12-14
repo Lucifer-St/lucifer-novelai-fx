@@ -1,3 +1,4 @@
+import {openWorkbenchTool} from './fixtures/workbench-nav.mjs';
 import path from 'node:path';
 import {RELEASE_NOTES} from '../src/lib/release-notes.mjs';
 import {test,expect} from '@playwright/test';
@@ -63,6 +64,6 @@ test('quick card tray is inline, keeps canvas clear, supports continuous picking
 });
 test('cards/presets, drafts and atlas have separate entries and mobile crop remains usable',async({page})=>{
  const ctx=await setup(page);await page.getByRole('button',{name:'卡片 / 预设',exact:true}).click();const dialog=page.getByRole('dialog');await expect(dialog.getByRole('button',{name:'提示词卡片',exact:true})).toBeVisible();await expect(dialog.getByRole('button',{name:'完整预设',exact:true})).toBeVisible();await expect(dialog.getByRole('button',{name:'草稿',exact:true})).toHaveCount(0);await expect(dialog.getByRole('button',{name:'法典图鉴',exact:true})).toHaveCount(0);await close(page);
- await page.getByRole('button',{name:'草稿',exact:true}).click();await expect(page.getByRole('button',{name:'保存当前草稿',exact:true})).toBeVisible();await close(page);await page.getByRole('button',{name:'法典图鉴',exact:true}).click();await expect(page.getByTitle('法典图鉴原站')).toBeVisible();await expect(page.locator('.atlas-nav svg')).toHaveCount(1);await close(page);
+ await openWorkbenchTool(page,'草稿');await expect(page.getByRole('button',{name:'保存当前草稿',exact:true})).toBeVisible();await close(page);await openWorkbenchTool(page,'法典图鉴');await expect(page.getByTitle('法典图鉴原站')).toBeVisible();await expect(page.getByRole('dialog',{name:'法典图鉴',exact:true})).toBeVisible();await close(page);
  await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'卡片 / 预设',exact:true}).click();await page.getByRole('button',{name:'新建卡片',exact:true}).click();await page.locator('.cover-image-input input[type=file]').setInputFiles({name:'wide.png',mimeType:'image/png',buffer:PNG});await expect(page.getByRole('dialog',{name:'裁剪卡片封面'})).toBeVisible();await expect(page.getByRole('button',{name:'使用这个封面',exact:true})).toBeInViewport();expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);await page.screenshot({path:evidence+'/mobile-crop.png'});expect(ctx.errors).toEqual([]);
 });

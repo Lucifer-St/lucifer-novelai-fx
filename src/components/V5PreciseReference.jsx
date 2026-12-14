@@ -1,5 +1,5 @@
 import {DanFavoriteButton} from './DanFavoriteButton';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {ChevronDown,ScanFace,Trash2} from 'lucide-react';
 import {createPreciseReference,ensurePreciseReferenceVariants} from '../lib/image.mjs';
 import {isV45,MAX_PRECISE_REFERENCES,supportsPreciseReference} from '../lib/model-policy.mjs';
@@ -19,6 +19,17 @@ const v45Types=[
   {value:'style',label:'风格'},
   {value:'character&style',label:'角色与风格'},
 ];
+
+// Let native details remember manual toggles until a new image or slot arrives.
+export function ReferenceDisclosure({count,children,...props}){
+  const panel=useRef(null);
+  const previous=useRef(count);
+  useLayoutEffect(()=>{
+    if(count>previous.current)panel.current.open=true;
+    previous.current=count;
+  },[count]);
+  return <details {...props} ref={panel} open={count>0}>{children}</details>;
+}
 
 export default function V5PreciseReference({state,setState}){
   const refs=state.precise||[];
@@ -69,9 +80,12 @@ export default function V5PreciseReference({state,setState}){
   }
   const edit=(id,patch)=>setState(old=>({...old,precise:(old.precise||[]).map(ref=>ref.id===id?{...ref,...patch}:ref)}));
   const remove=id=>setState(old=>({...old,precise:(old.precise||[]).filter(ref=>ref.id!==id)}));
-  const status=!allowed?'局部重绘暂停使用':count&&enabled?`${count} 张启用 · 每张生成 +${count*5} Anlas`:refs.length?'已暂停 · 跨模型保留':v45?'角色与风格 · 跨模型共享':'角色、风格与衣装 · 跨模型共享';
+  let status=v45?'未添加 · 角色与风格':'未添加 · 角色、风格与衣装';
+  if(!allowed)status=refs.length?`局部重绘暂停使用 · 保留 ${refs.length} 张`:'局部重绘暂停使用';
+  else if(count&&enabled)status=`${count} 张启用 · 每张生成 +${count*5} Anlas`;
+  else if(refs.length)status=`已暂停 · 保留 ${refs.length} 张`;
 
-  return <details className="v5-precise" open>
+  return <ReferenceDisclosure className="v5-precise" count={refs.length}>
     <summary>
       <span className="v5-precise-icon"><ScanFace size={18} aria-hidden="true"/></span>
       <span><strong>精准参考</strong><small>{status}</small></span>
@@ -125,5 +139,5 @@ export default function V5PreciseReference({state,setState}){
         {error&&<p role="alert" className="field-error">{error}</p>}
       </>}
     </div>
-  </details>;
+  </ReferenceDisclosure>;
 }

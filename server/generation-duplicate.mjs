@@ -33,7 +33,14 @@ export function createGenerationDuplicateGuard({historyDir,resultDir}){
   remember(payload,endpoint,images,entry){
    if(!images.length)return;
    const request=generationFingerprint(payload,endpoint);let image=null;
-   if(request){const native=recipeForImage(images.at(-1),payload?.novelai?.body||payload,images.length-1);native.parameters.n_samples=1;image=generationFingerprint(native,endpoint);}
+   if(request){
+    // A damaged metadata block must not turn a persisted result into a
+    // retryable failure. Keep the request fingerprint even without a sample seed.
+    let native;
+    try{native=recipeForImage(images.at(-1),payload?.novelai?.body||payload,images.length-1);}
+    catch{native=null;}
+    if(native){native.parameters.n_samples=1;image=generationFingerprint(native,endpoint);}
+   }
    last={request,image};entry.generationFingerprint=last;
   }
  };

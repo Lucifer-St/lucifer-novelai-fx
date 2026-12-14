@@ -52,3 +52,42 @@ test('closing while a background scan is active stops before closing SQLite',asy
  assert.equal(index.status().running,false);
  await rm(path.join(dataDir,'generated-library'),{recursive:true,force:true});
 });
+
+test('throttled scan paces writes, wakes promptly on pause/resume/stop, and skips unchanged zero-image entries',async t=>{
+ const dataDir=await fixture(t);
+ for(let n=0;n<18;n++)await add(dataDir,entry(n));
+ const emptyItem={...entry(99),images:[]};
+ await add(dataDir,emptyItem,{request:false});
+ let resolveChecks=0;
+ const index=createHistoryIndex({
+  dataDir,
+  resolveImage:async()=>{resolveChecks++;return true;},
+  throttle:{skipBatchSize:6,writeBatchSize:3,sliceBudgetMs:50,skipDelayMs:8,writeDelayMs:12,restRatio:0,maxDelayMs:50},
+ });
+ const t0=performance.now();
+ await index.start();
+ const firstElapsed=performance.now()-t0;
+ assert.equal(index.status().indexed,18);
+ assert.equal(index.status().scanned,19);
+ assert.ok(firstElapsed>=50,`expected throttled first scan to pace writes (${Math.round(firstElapsed)}ms)`);
+ // Second scan should skip all 18 indexed + 1 zero-image entry without re-resolving images.
+ const checksBeforeRescan=resolveChecks;
+ await index.start();
+ assert.equal(resolveChecks,checksBeforeRescan);
+ assert.equal(index.status().scanned,19);
+ // Pause & close during a long throttle delay should wake immediately rather than waiting for the timer.
+ const slow=createHistoryIndex({
+  dataDir,
+  resolveImage:async()=>true,
+  throttle:{skipBatchSize:2,writeBatchSize:2,sliceBudgetMs:50,skipDelayMs:5000,writeDelayMs:5000,restRatio:0,maxDelayMs:5000},
+ });
+ const pending=slow.start();
+ await new Promise(resolve=>setTimeout(resolve,30));
+ const stopStart=performance.now();
+ slow.pause();
+ slow.resume();
+ await slow.close();
+ await pending;
+ assert.ok(performance.now()-stopStart<500,'close/wake should cancel throttle timers promptly');
+ await index.close();
+});

@@ -1,0 +1,111 @@
+/* Compact workbench header. The active skin owns its colours and artwork. */
+.app .topbar.studio-header {
+  min-height:60px;height:auto;flex-wrap:wrap;gap:10px;padding:10px 18px;align-items:center;
+}
+.app .studio-header.topbar > .feature-nav {
+  display:flex;flex:0 1 auto;align-items:center;gap:4px;order:0;border:0;padding:0;
+}
+.app .studio-header .feature-nav > button,
+.app .studio-header .feature-nav .asset-menu .topbar-more-trigger,
+.app .studio-header>.anlas-toolbar button {
+  display:inline-flex;align-items:center;gap:6px;min-height:34px;
+  padding:6px 10px;font-size:13px;white-space:nowrap;border-radius:8px;
+}
+.app .studio-header .feature-nav .asset-menu .topbar-more-trigger {
+  background:transparent;border:1px solid transparent;color:var(--fx-accent,#275da8);
+}
+.app .studio-header .feature-nav .asset-menu .topbar-more-trigger:is(:hover,.is-open),
+.app .studio-header .feature-nav>button:not([data-character-role]):hover {
+  background:var(--fx-tint,#ecf4ff);
+}
+.app .studio-header>.anlas-toolbar {margin-left:auto;flex-shrink:0}
+.app .studio-header>.anlas-toolbar button {color:var(--fx-muted,#526888);font-size:12px}
+.app .studio-header.topbar .image-import-button,
+.app .studio-header.topbar .clipboard-import,
+.app .studio-header .topbar-more-trigger {min-height:34px;display:inline-flex;align-items:center;gap:6px;font-size:12px}
+.app .studio-header.topbar button[aria-haspopup=menu] {white-space:nowrap}
+.app .studio-header .topbar-more-menu {
+  position:fixed;inset:auto;margin:0;max-height:calc(100dvh - 20px);max-width:calc(100vw - 20px);
+  overflow:auto;overscroll-behavior:contain;z-index:100;box-sizing:border-box;
+}
+.app .studio-header .topbar-more-menu[popover]:not(:popover-open) {display:none}
+.app .studio-header .topbar-more-menu .asset-choice {display:flex;align-items:stretch;gap:2px}
+.app .studio-header .topbar-more-menu button[role=menuitem] {
+  display:flex;align-items:center;gap:10px;min-height:36px;justify-content:flex-start;
+  background:transparent;color:var(--fx-text,#314e73);border:0;
+  font-size:13px;text-align:left;padding:7px 11px;border-radius:7px;
+}
+.app .studio-header .asset-choice>button:first-child {flex:1}
+.app .studio-header .topbar-more-menu button[role=menuitem]:is(:hover,:focus-visible,[data-pinned=true]) {
+  background:var(--fx-tint,#edf5ff);color:var(--fx-accent,#246bcd)
+}
+.app .studio-header .topbar-more-menu button[role=menuitem]:focus-visible {outline:2px solid var(--fx-accent,#286ecf);outline-offset:-2px}
+.app .studio-header .topbar-more-menu .pin-gallery {opacity:.78}
+.app .studio-header .topbar-more-menu .pin-gallery[data-pinned=true] svg {fill:currentColor}
+.app .studio .canvas-column>.canvas.has-artwork {background:#e7ebf1;background-image:none}
+.app.themed-workbench .studio .canvas-column>.canvas.has-artwork {background:color-mix(in srgb,var(--fx-panel,#323946) 92%,#798497)}
+.app.viewer-focused .studio .canvas-column>.canvas.has-artwork {background:#101720}
+.app .mobile-tabs .fresh-result {font-weight:600;color:var(--fx-accent,#155dce);border-color:currentColor}
+.app .mobile-tabs .fresh-result:before {content:"";border-radius:50%;display:inline-block;width:7px;height:7px;margin-right:5px;background:currentColor}
+.app .generate-dock>.prompt-dock-options label {font-size:11px}
+@media(min-width:901px) and (max-width:1220px){
+  .app .studio-header.topbar{gap:6px;padding:8px 12px}
+  .app .studio-header.topbar .brand{font-size:17px}
+  .app .studio-header .feature-nav>button,
+  .app .studio-header .feature-nav .asset-menu .topbar-more-trigger {padding-inline:7px;font-size:12px}
+  .app .studio-header.topbar .clipboard-import>span,
+  .app .studio-header.topbar .image-import-button>span{display:none}
+}
+@media(max-width:900px){
+  .app .studio-header.topbar{gap:6px;min-height:0;padding:7px 10px;flex-wrap:wrap}
+  .app .studio-header.topbar .brand{font-size:16px;gap:5px;flex:1}
+  .app .studio-header.topbar .brand svg{width:18px}
+  .app .studio-header.topbar>.feature-nav{
+    order:5;flex:1 0 auto;width:auto;flex-wrap:nowrap;gap:1px;
+  }
+  .app .studio-header.topbar>.anlas-toolbar{order:6;margin-left:0}
+  .app .studio-header.topbar>.anlas-toolbar button {padding:4px 6px;font-size:11px}
+  .app .studio-header.topbar .feature-nav .topbar-more-trigger,
+  .app .studio-header.topbar .feature-nav>button:not([data-character-role]),
+  .app .studio-header.topbar .feature-nav>button[data-character-role] {
+    min-height:32px;font-size:12px;padding:5px 7px;border:0;background:var(--fx-tint,#f2f6fd);gap:4px;
+  }
+  .app .studio-header.topbar .feature-nav .pinned-source,
+  .app .studio-header.topbar .image-import-button span,
+  .app .studio-header.topbar .clipboard-import span,
+  .app .studio-header.topbar>.topbar-more>.topbar-more-trigger span{display:none}
+  .app .studio-header.topbar>.image-import-button,
+  .app .studio-header.topbar>.topbar-more>.topbar-more-trigger,
+  .app .studio-header.topbar>.clipboard-import{height:32px;min-height:32px;padding:6px 7px}
+  .app .studio-header.topbar>.connection{order:0;margin:0;font-size:10px;gap:3px;padding:2px 3px 2px 6px}
+  .app .studio-header.topbar .topbar-more-menu button[role=menuitem]{min-height:41px;font-size:14px}
+  .app .studio:is(.mobile-prompt,.mobile-canvas)>.right-panel.inspector-switcher{display:none}
+  .app .studio.mobile-prompt .left-panel{overflow:visible;min-height:0}
+  .app .studio.mobile-prompt .left-panel>.generate-dock{
+    position:sticky;bottom:0;z-index:5;padding:8px 12px max(9px,env(safe-area-inset-bottom));
+    background:var(--fx-panel,#fff);box-shadow:0 -3px 12px rgba(30,52,88,.06);
+  }
+  .app .studio.mobile-prompt textarea{scroll-margin-bottom:136px}
+}
+@media(max-width:560px){
+  .app .studio-header.topbar .brand>span{font-size:0}
+  .app .studio-header.topbar .brand>span>em{font-size:15px}
+  .app .studio-header.topbar .feature-nav .asset-menu .topbar-more-trigger>svg:first-child{display:none}
+}
+@media(max-width:365px){
+  .app .studio-header.topbar .brand>svg,.app .studio-header.topbar .feature-nav .draw-entry svg{display:none}
+  .app .studio-header.topbar{gap:4px;padding-inline:6px}
+}
+
+@media(min-width:901px){
+  .app .studio-header.topbar .connection{margin-left:2px}
+}
+@media(min-width:1221px){
+  .app .studio-header.topbar .clipboard-import>span{display:inline}
+}
+@media(max-width:900px){
+  .app .studio-header.topbar>.image-import-button{order:1}
+  .app .studio-header.topbar>.clipboard-import{order:2}
+  .app .studio-header.topbar>.topbar-more{order:3}
+  .app .studio-header.topbar>.feature-nav{flex-basis:65%}
+}

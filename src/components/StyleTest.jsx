@@ -56,9 +56,9 @@ export function useStyleTest(text,trial,label){
       else setPanel({key,open:true,plan});
     }catch(error){setPanel({key,open:true,error:error.message});}
   }
-  const button=<button className="sd-try" aria-label={label+' 1girl 测试'} aria-expanded={visible} onClick={click}
+  const button=<button className="sd-try" aria-label={label+' 1girl 测试'} aria-description={quick&&!result&&!blocked?'点击立即生成 1 张，可能消耗额度。':'查看试画参数或结果。'} aria-expanded={visible} onClick={click}
     title={quick?'一键生成 1 张，可能消耗额度':'查看测试参数与预计消耗'}>
-    <FlaskConical size={14}/>{visible?'返回配方':result?.running?'测试中…':result?.url?'查看测试图':result?.error?'查看失败原因':'1girl 测试'}
+    <FlaskConical size={14}/>{visible?'返回配方':result?.running?'测试中…':result?.url?'查看测试图':result?.error?'查看失败原因':quick&&!blocked?'立即生成 1 张':'预览试画'}
   </button>;
   if(!visible)return {button,panel:null};
   const plan=current?.plan;

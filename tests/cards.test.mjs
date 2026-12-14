@@ -31,7 +31,16 @@ test('card categories and separate full presets import/export without overwritin
  const dir=await mkdtemp(path.join(os.tmpdir(),'fx-cards-test-'));t.after(()=>rm(dir,{recursive:true,force:true}));const lib=createLibrary(dir);
  const categories=await lib.addCategory('镜头');assert.ok(categories.includes('服装'));assert.ok(categories.includes('镜头'));
  const a=await lib.put({...card,kind:'snippet',id:undefined});const b=await lib.put({kind:'preset',title:'完整场景',category:'场景',text:'lake',payload:{state:{...defaults(),prompt:'lake',steps:23,scale:5}}});assert.equal((await lib.get(b.id)).payload.state.steps,23);
- const bundle=await lib.export();assert.ok(bundle.categories.includes('镜头'));await lib.import(bundle);assert.equal((await lib.list()).length,4);assert.equal((await lib.get(a.id)).title,'水彩画风');
+ const bundle=await lib.export();assert.ok(bundle.categories.includes('镜头'));const preview=await lib.previewImport(bundle);
+ assert.equal(preview.skipped,2);assert.equal(preview.added,0);
+ assert.deepEqual(await lib.import(bundle),[]);assert.equal((await lib.list()).length,2);
+ const changed={...bundle,entries:[{...a,text:'changed'}, {...a,id:undefined,title:'新画风',text:'blue wash'}]};
+ const plan=await lib.previewImport(changed);
+ assert.equal(plan.conflicts,1);assert.equal(plan.added,1);assert.equal((await lib.list()).length,2);
+ const result=await lib.importDetailed(changed);
+ assert.equal(result.entries.length,1);assert.equal(result.conflicts,1);
+ assert.equal((await lib.list()).length,3);assert.equal((await lib.get(a.id)).text,'watercolor');
+ assert.equal((await lib.previewImport(changed)).skipped,1);
 });
 test('Opus estimate matches single, batch, size, steps and paid fallback rules',()=>{
  const state={...defaults(),prompt:'a garden',width:832,height:1216,steps:25,n:1};

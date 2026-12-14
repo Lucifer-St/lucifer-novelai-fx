@@ -1,3 +1,4 @@
+import { saveBlob } from "../lib/platform.mjs";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   SlidersHorizontal,
@@ -25,10 +26,10 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import FeatureDialog from "./FeatureDialog";
+import ShareExport from "./ShareExport";
 import MaskEditor from "./MaskEditor";
 import { ActiveSliderContext, AdjustPanel, AnnotatePanel, CropPanel, EnhancePanel, InpaintPanel, MosaicPanel, TextPanel } from "./PhotoEditorInspector";
 import { api } from "../lib/api.mjs";
-import { saveBlob } from "../lib/platform.mjs";
 import * as E from "../lib/photo-editor-engine.mjs";
 import "./photo-editor.css";
 import "./photo-editor-wiring.css";
@@ -54,6 +55,7 @@ import "./photo-editor-wiring.css";
  *
  * @typedef {Object} PhotoEditorProps
  * @property {PhotoEditorSource | null} [initialImage]
+ * @property {boolean} [shareBlocked] The initial image is marked private in the picker.
  * @property {'adjust' | 'crop' | 'mosaic' | 'text' | 'annotate' | 'inpaint' | 'enhance'} [initialMode]
  * @property {string | null} [initialMask]
  * @property {{width:number,height:number} | null} [initialTarget] workbench width/height used while geometry is untouched
@@ -178,6 +180,7 @@ function rectFromOutputPoints(a, b, square, width, height) {
 /** @param {PhotoEditorProps} props */
 export default function PhotoEditorDialog({
   initialImage = null,
+  shareBlocked = false,
   initialMode = "adjust",
   initialMask = null,
   initialTarget = null,
@@ -889,6 +892,7 @@ export default function PhotoEditorDialog({
 
   useEffect(() => {
     const down = (event) => {
+      if (event.target?.closest?.(".share-export-dialog")) return;
       const state = latest.current;
       const typing = isTypingTarget(event.target);
       if (!typing && !event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === "h" && !event.repeat && state.doc) {
@@ -961,7 +965,7 @@ export default function PhotoEditorDialog({
       const { blob, width, height } = await E.exportPhotoDocument(pipeline, doc, { createCanvas, mime: format, stripStealth: stripMetadata });
       const name = E.exportFileName(filename || source?.name, format);
       await saveBlob(blob, name);
-      setToast({ kind: "success", text: `已生成本地副本 ${name}（${width} × ${height}${stripMetadata ? "，已剥离隐写与元数据" : ""}），原图未改动。` });
+      setToast({ kind: "success", text: `已生成本地副本 ${name}（${width} × ${height}），原图未改动。对外使用请选「导出分享副本」。` });
     } catch (err) {
       setToast({ kind: "error", text: err.message || "导出失败。" });
     } finally {
@@ -1108,7 +1112,7 @@ export default function PhotoEditorDialog({
   openLocalFileRef.current = openLocalFile;
   useEffect(() => {
     const paste = (event) => {
-      if (isTypingTarget(event.target)) return;
+      if (isTypingTarget(event.target) || event.target?.closest?.(".share-export-dialog")) return;
       const file = [...(event.clipboardData?.files || [])].find((item) => item.type.startsWith("image/"));
       if (!file) return;
       event.preventDefault();
@@ -1151,6 +1155,7 @@ export default function PhotoEditorDialog({
 
   const modeLabel = PHOTO_EDITOR_MODES.find((item) => item.id === mode)?.label;
   const hasImage = Boolean(doc);
+  const privateSource = shareBlocked && source?.url === (initialImage?.dataUrl || initialImage?.url);
   const boxes = mode === "text" ? textBoxes() : [];
   const displayWidth = out ? out.width * displayScale : 0;
   const displayHeight = out ? out.height * displayScale : 0;
@@ -1792,7 +1797,7 @@ export default function PhotoEditorDialog({
 
               <label className="pe-privacy-toggle" title={stripMetadata ? undefined : "PNG 文字元数据因重新编码本来就不会带出；关闭后只保留像素中的隐写位。"}>
                 <input type="checkbox" checked={stripMetadata} onChange={(event) => setStripMetadata(event.target.checked)} />
-                <span>导出时剥离 PNG 隐写与提示词元数据（防泄露）</span>
+                <span>本地另存和下载时清理隐写（分享副本始终去参数并核验）</span>
               </label>
 
               <div className="pe-footer-actions">
@@ -1801,7 +1806,7 @@ export default function PhotoEditorDialog({
                   className="pe-btn pe-btn-primary"
                   data-pe-action="save-library"
                   disabled={!hasImage || Boolean(busy)}
-                  title="另存为保存目录里的新文件，不覆盖原图"
+                  title="另存为保存目录目录里的新文件，不覆盖原图"
                   onClick={saveToLibrary}
                 >
                   <Save size={14} />
@@ -1811,6 +1816,16 @@ export default function PhotoEditorDialog({
                   <Download size={14} />
                   <span>{busy === true ? "导出中…" : "下载副本"}</span>
                 </button>
+                <ShareExport
+                  className="pe-btn pe-btn-wide"
+                  disabled={Boolean(busy) || privateSource}
+                  label={privateSource ? "私密原图 · 已停用分享" : undefined}
+                  image={pipeline && doc && {
+                    ...E.outputSize(doc),
+                    render: canvas => pipeline.render(doc, { target: canvas, scale: 1 }),
+                    description: `修图结果 · ${doc.geometry.crop ? "已裁剪" : "未裁剪"} · ${doc.mosaic.length ? "请核对打码区域" : "未打码"}。`,
+                  }}
+                />
                 {onSendToImg2Img ? (
                   <button type="button" className="pe-btn" data-pe-action="send-img2img" disabled={!hasImage || Boolean(busy)} title="把当前修图结果设为图生图底图（不会提交生成）" onClick={() => sendTo("img2img")}>
                     <ImagePlus size={14} />

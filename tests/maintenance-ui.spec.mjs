@@ -1,3 +1,4 @@
+import {openWorkbenchTool} from './fixtures/workbench-nav.mjs';
 import {test,expect} from '@playwright/test';
 import {RELEASE_NOTES} from '../src/lib/release-notes.mjs';
 
@@ -23,7 +24,7 @@ test('backup preview gates preferences-only restore and history loads older reco
   return send({entries:[]});
  });
  await page.goto('/');await expect(page.locator('.history-item')).toHaveCount(200);
- await page.getByLabel('应用设置',{exact:true}).click();await page.getByRole('tab',{name:'备份迁移'}).click();
+ await openWorkbenchTool(page,'应用设置');await page.getByRole('tab',{name:'备份迁移'}).click();
  const backup={format:'lucifer-fx-share-backup',version:1,library:{format:'lucifer-library',version:1,categories:[],entries:[]},settings:{provider:'official'},preferences:{'lucifer-history-collapsed-v1':'false'}};
  await page.getByLabel('选择工具备份').setInputFiles({name:'fixture-backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
  await expect(page.getByText('当前备份：fixture-backup.json')).toBeVisible();

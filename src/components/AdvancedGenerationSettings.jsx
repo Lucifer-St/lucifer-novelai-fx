@@ -65,7 +65,7 @@ export default function AdvancedGenerationSettings({state:s,update,onJSON}) {
             已隔离的旧参数 · {Object.keys(s.quarantinedParameters).length} 项
           </summary>
           <p className="parameter-explanation">
-            这些字段不在当前生成接口的参数表中，或是官方客户端会移除的调试信息。原值保留在这里，避免影响生图；提示词和正常参数未被清空。
+            这些字段不适用于当前模型、不在当前接口参数表中，或属于内部调试信息。原值保留在这里供查看，不会自动发送；提示词和正常参数未被清空。
           </p>
           <pre>{JSON.stringify(s.quarantinedParameters, null, 2)}</pre>
         </details>

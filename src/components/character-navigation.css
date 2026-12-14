@@ -1,0 +1,101 @@
+/* Keep the current prompt and cast reachable inside the existing prompt scroller. */
+.studio .left-scroll > .prompt-navigation {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  flex: none;
+  container-type: inline-size;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  background: var(--fx-panel, #fff);
+}
+.prompt-navigation > [role=tablist] {
+  display: flex;
+  flex: none;
+  gap: 12px;
+}
+.prompt-navigation :is([role=tab], .prompt-return, .count) {
+  white-space: nowrap;
+  flex: none;
+}
+.prompt-navigation .count {
+  font-variant-numeric: tabular-nums;
+  color: var(--fx-accent, #4c7fb6);
+  background: var(--fx-tint, #eef5ff);
+}
+.studio .left-scroll .prompt-navigation button[role=tab][aria-selected=true] {
+  color: var(--fx-accent, #2478ed);
+  border-bottom-color: currentColor;
+}
+.character-jumps {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  margin-left: auto;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding: 3px 0;
+}
+.studio .prompt-navigation .character-jumps > button {
+  flex: 0 1 auto;
+  gap: 4px;
+  padding: 2px 6px;
+  min-width: 29px;
+  min-height: 29px;
+  max-width: 112px;
+  border: 1px solid var(--fx-line, #dce6f2);
+  border-radius: 7px;
+  color: var(--fx-text, #415f7e);
+  background: var(--fx-field, #fff);
+  font-size: 12px;
+}
+.character-jumps > button > span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.studio .prompt-navigation .character-jumps > button:is(:hover, [aria-current=true], :focus-visible) {
+  border-color: var(--fx-accent, #297fe5);
+  background: var(--fx-tint, #edf5ff);
+  color: var(--fx-accent, #2169ba);
+}
+.studio .prompt-navigation .character-jumps > button.is-paused {
+  color: var(--fx-muted, #65758d);
+  border-style: dashed;
+  text-decoration: line-through;
+}
+.studio .left-scroll :is(.character, .prompt-content, .prompt-layout-section :is(button, textarea, input)) {
+  scroll-margin-top: 48px;
+}
+.studio .character-head-actions > button {
+  min-height: 30px;
+  min-width: 30px;
+  background: var(--fx-field, #fff);
+}
+.studio .character-head-actions > button:hover:not(:disabled) { background: var(--fx-tint, #edf5ff); }
+.studio .character-head-actions .character-remove {
+  margin-left: 9px;
+}
+.studio .character-head-actions .character-remove:is(:hover,:focus-visible) {
+  border-color: #d25362;
+  color: #d25362;
+}
+.studio .character-head-row .character-fold-button { white-space: nowrap; flex: none; }
+@container (max-width: 285px) {
+  .character-jumps > button > span { display: none; }
+}
+@media (max-width: 900px) {
+  /* The document scrolls on mobile. Reserve the sticky 36px tabs and their padding. */
+  .studio.mobile-prompt .left-scroll:has(.character-jumps) { overflow: visible; }
+  .studio.mobile-prompt .left-scroll > .prompt-navigation { top: 53px; z-index: 4; }
+  .studio.mobile-prompt .left-scroll :is(.character, .prompt-content, .prompt-layout-section :is(button, textarea, input)) {
+    scroll-margin-top: 105px;
+  }
+  .studio .character-head-actions > button,
+  .studio .prompt-navigation .character-jumps > button {
+    min-height: 34px;
+    min-width: 34px;
+  }
+}

@@ -1,4 +1,20 @@
 export const MAX_IMAGE_BYTES = 64 * 1024 * 1024;
+// Native drags can originate from an in-memory preview. Decode locally:
+// the workbench CSP permits data: images but deliberately disallows fetch(data:).
+export async function resultBlob(url){
+  if(typeof url==='string'&&url.startsWith('data:')){
+    const header=/^data:(image\/(?:png|jpeg|webp));base64,/i.exec(url);
+    if(!header)throw Error('不支持的内嵌图像格式。');
+    const data=url.slice(header[0].length).split('#',1)[0];
+    if(data.length>Math.ceil(MAX_IMAGE_BYTES/3)*4)throw Error('内嵌图片过大。');
+    const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(data):Uint8Array.from(atob(data),v=>v.charCodeAt(0));
+    return new Blob([bytes],{type:header[1]});
+  }
+  const response=await fetch(url);
+  if(!response.ok)throw Error('读取原图失败，请核对历史文件。');
+  return response.blob();
+}
+
 export const IMAGE_ACCEPT = "image/png,image/jpeg,image/webp";
 
 const SUPPORTED_IMAGE_TYPES = new Set([

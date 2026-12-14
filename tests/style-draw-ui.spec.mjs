@@ -144,7 +144,7 @@ test('prepares AB and ABC without spending, restores, then submits a single expl
   await expect.poll(()=>calls.length).toBe(1);
   expect(calls[0].p).toBe('/api/comparisons');
   const {config,state}=calls[0].body;
-  expect(config).toMatchObject({rounds:1,locked:true,mode:'ABC'});
+  expect(config).toMatchObject({rounds:1,locked:false,mode:'ABC'});
   const prompts=[state.prompt,config.overrides.B.prompt,config.overrides.C.prompt];
   expect(new Set(prompts).size).toBe(3);
   expect(prompts.every(s=>s.startsWith('cityscape, blue sky, '))).toBeTruthy();

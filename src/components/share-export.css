@@ -1,0 +1,44 @@
+.share-export-dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 28px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: inherit;
+  box-shadow: 0 20px 80px rgb(11 24 48 / 24%);
+}
+.share-export-dialog[open] {display: flex; flex-direction: column;}
+.share-export-dialog::backdrop {background: rgb(18 27 43 / 52%);}
+.share-export-dialog :is(header, footer) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px;
+}
+.share-export-dialog h2 {margin: 0; font-size: 16px;}
+.share-export-dialog header button {padding: 4px; min-height: 30px; border: 0;}
+.share-export-body {padding: 0 16px 12px; overflow: auto; overscroll-behavior: contain;}
+.share-export-body p {font-size: 13px; line-height: 1.6; margin: 6px 0 0;}
+.share-export-body [role=status] {display: flex; align-items: center; gap: 6px; font-weight: 600;}
+.share-export-body [role=alert] {color: #b83645;}
+.share-export-grid {display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px;}
+.share-export-dialog figure {margin: 0; text-align: center; font-size: 12px;}
+.share-export-dialog figure img {
+  display: block;
+  width: 100%;
+  height: min(44dvh, 460px);
+  border-radius: 8px;
+  object-fit: contain;
+  background: repeating-conic-gradient(#d9dfe8 0 25%, #f6f8fb 0 50%) 0 0 / 22px 22px;
+}
+.share-export-grid figure img {height: 130px;}
+.share-export-dialog figcaption {padding: 5px 0;}
+.share-export-dialog footer {justify-content: flex-end; border-top: 1px solid var(--line);}
+.share-export-dialog button[draggable=true] {cursor: grab; user-select: none;}
+@media(max-width: 480px) {
+  .share-export-dialog footer > * {flex: 1 1 auto; padding-inline: 6px; font-size: 12px;}
+}

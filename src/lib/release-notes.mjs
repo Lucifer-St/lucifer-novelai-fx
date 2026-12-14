@@ -1,11 +1,12 @@
 import archive from './windows-release-archive.json' with {type:'json'};
 import {RELEASE_CONFIG} from '../../shared/release-config.mjs';
 import {isAndroid} from './platform.mjs';
-const WINDOWS_NOTES={version:RELEASE_CONFIG.version,title:'更新说明',date:'2026-12-12',features:[
- {title:'画风抽卡，先看样张再选人',description:'在「画风抽卡」按画风抽取三组配方，或输入部分名字、别名和风格，照着样张勾选画师。点图查看相近画师，或把同一位画师的 V4.5 和 V5 样张并排看。法典样张按需联网读取。'},
- {title:'只换一位，或收藏整组',description:'锁定喜欢的画师和权重，点「变体」换掉其余画师。勾选两张可以混合。爱心收藏单卡，「收藏整组」保留 A/B/C 的顺序和权重。未收藏的轮次不自动保存。'},
- {title:'在卡片里做 1girl 测试',description:'使用工作台模型、默认尺寸和标准质量标签。三张卡共用测试种子，在卡内直接看结果，不动原稿。抽卡不消耗生图额度，试画按服务计费。默认先确认，开启「一键试画」后点击测试即提交一张。'},
- {title:'从图包或剪贴板拆解画风',description:'在法典图片详情点「拆解画风」，逐个查看配方里的画师和权重。「剪贴板读图」在导入图片旁。监听默认关闭，开启后只在读图页处于前台时读取。图片直链会请求原站。'}
+const WINDOWS_NOTES={version:RELEASE_CONFIG.version,title:'更新说明',date:'2026-12-13',features:[
+ {title:'把一轮图挑成一组',description:'在历史里点「新建本轮挑片」，选出喜欢的单张，调整顺序。导出分享副本时，在本机检查并移除生成参数，原图保留。'},
+ {title:'看清这次会发几笔请求',description:'点生成按钮下的单行摘要查看用量，在 Anlas 面板设置本轮提交上限。逐张与 ABC 对照按请求数计算。兼容网关可手动核对有完整请求 ID 的账目。'},
+ {title:'等得久时知道下一步怎么做',description:'进度区会提示当前阶段。结果未知时先查历史和账单。已收到图片但保存失败时，有恢复数据就能单独补存，无需再次生成。'},
+ {title:'把常用入口放在手边',description:'「素材库」可以置顶常用图库。「更多」里有设置、皮肤、更新与反馈。用顶栏时钟或 Ctrl + Shift + H 切到桌面时钟，点底部箭头再点「继续」返回。'},
+ {title:'编辑和对照更顺手',description:'在角色之间快速切换，应用卡片前检查变化。对照结果可并排查看，按单张回看配方和种子。'}
 ]};
 export const RELEASE_SEEN_KEY='lucifer-share-release-seen-v1';
 export function needsReleaseNotes(storage){try{return storage.getItem(RELEASE_SEEN_KEY)!==RELEASE_NOTES.version;}catch{return true;}}

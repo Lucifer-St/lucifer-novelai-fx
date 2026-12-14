@@ -1236,20 +1236,24 @@ details[open] summary {
     min-height: 27px;
   }
   .mobile-tabs {
-    background: #fff;
-    border-color: #e4edf8;
-    padding: 8px 15px;
-    gap: 8px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    border-color: #e2ebf7;
+    padding: 8px 12px;
+    gap: 6px;
   }
   .mobile-tabs button {
-    background: #fff;
-    border-color: #dce7f5;
-    color: #8196b3;
+    background: #f4f8fe;
+    border-color: #e1ebf7;
+    color: #6b82a1;
+    border-radius: 8px;
+    font-weight: 500;
   }
   .mobile-tabs button.selected {
-    background: #eef6ff;
-    color: #2679e5;
-    border-color: #b7d2f6;
+    background: #e9f3ff;
+    color: #1f72e3;
+    border-color: #b4d0f6;
+    box-shadow: 0 1px 3px rgba(34, 94, 180, 0.1);
   }
   .studio,
   .studio.settings-hidden {
@@ -1495,5 +1499,3 @@ input[type="range"]::-moz-range-thumb {
   background: #3a8ff7;
   border: 2px solid #fff;
 }
-
-.history-actions{display:flex;align-items:center;gap:6px}.history-panel.is-collapsed .section-label{margin-bottom:0}.history-strip[hidden]{display:none}

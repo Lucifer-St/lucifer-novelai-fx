@@ -64,36 +64,80 @@ const WeightedPromptInput = forwardRef(function WeightedPromptInput(
   }
   useImperativeHandle(forwardedRef, () => input.current);
 
-  // Change only layout: the native textarea keeps its selection, IME and undo.
-  // Observe width, not height, so a native resize drag is not immediately undone.
+  // Reuse one offscreen measurement textarea instead of creating/destroying DOM on every keystroke.
+  const measureState = useRef(null);
   useLayoutEffect(() => {
     if (!autoResize || !active) return;
-    const textarea=input.current;
-    const measurement=document.createElement("textarea");
-    measurement.tabIndex=-1;measurement.readOnly=true;measurement.setAttribute("aria-hidden","true");
-    Object.assign(measurement.style,{position:"fixed",left:"-10000px",top:"0",height:"0",minHeight:"0",maxHeight:"none",overflow:"hidden",visibility:"hidden",pointerEvents:"none",resize:"none"});
+    const textarea = input.current;
+    const measurement = document.createElement("textarea");
+    measurement.tabIndex = -1;
+    measurement.readOnly = true;
+    measurement.setAttribute("aria-hidden", "true");
+    Object.assign(measurement.style, {
+      position: "fixed",
+      left: "-10000px",
+      top: "0",
+      height: "0",
+      minHeight: "0",
+      maxHeight: "none",
+      overflow: "hidden",
+      visibility: "hidden",
+      pointerEvents: "none",
+      resize: "none",
+    });
     document.body.appendChild(measurement);
-    function fitContent(){
-      if(!textarea.clientWidth)return;
-      const style=getComputedStyle(textarea),border=parseFloat(style.borderTopWidth)+parseFloat(style.borderBottomWidth);
-      const min=parseFloat(style.minHeight)||100,max=parseFloat(style.maxHeight)||600;
-      const scroll=textarea.scrollTop;
-      // Measure out of flow: never collapse the real editor or its scroll ancestors.
-      for(const property of [...mirrorProperties,'boxSizing','borderTopWidth','borderBottomWidth','borderLeftWidth','borderRightWidth','borderStyle'])measurement.style[property]=style[property];
-      measurement.style.width=`${textarea.getBoundingClientRect().width}px`;
-      measurement.value=String(value);
-      const height=Math.ceil(Math.max(min,Math.min(max,measurement.scrollHeight+border)));
-      if(textarea.style.height!==`${height}px`)textarea.style.height=`${height}px`;
-      textarea.scrollTop=scroll;
+    const state = { measurement, border: 0, min: 100, max: 600, value: String(value) };
+    measureState.current = state;
+
+    function syncStyleAndFit() {
+      if (!textarea.clientWidth) return;
+      const style = getComputedStyle(textarea);
+      state.border = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+      state.min = parseFloat(style.minHeight) || 100;
+      state.max = parseFloat(style.maxHeight) || 600;
+      for (const property of [...mirrorProperties, "boxSizing", "borderTopWidth", "borderBottomWidth", "borderLeftWidth", "borderRightWidth", "borderStyle"]) {
+        measurement.style[property] = style[property];
+      }
+      measurement.style.width = `${textarea.getBoundingClientRect().width}px`;
+      measurement.value = state.value;
+      const scroll = textarea.scrollTop;
+      const height = Math.ceil(Math.max(state.min, Math.min(state.max, measurement.scrollHeight + state.border)));
+      if (textarea.style.height !== `${height}px`) textarea.style.height = `${height}px`;
+      textarea.scrollTop = scroll;
     }
-    fitContent();
-    let width=textarea.clientWidth;
-    const observer=new ResizeObserver(()=>{const next=textarea.clientWidth;if(next!==width){width=next;fitContent();}});
+
+    syncStyleAndFit();
+    let width = textarea.clientWidth;
+    const observer = new ResizeObserver(() => {
+      const next = textarea.clientWidth;
+      if (next !== width) {
+        width = next;
+        syncStyleAndFit();
+      }
+    });
     observer.observe(textarea);
-    window.addEventListener('resize',fitContent);
-    document.fonts?.addEventListener('loadingdone',fitContent);
-    return()=>{observer.disconnect();measurement.remove();window.removeEventListener('resize',fitContent);document.fonts?.removeEventListener('loadingdone',fitContent);};
-  },[autoResize,active,value,resizeKey]);
+    window.addEventListener("resize", syncStyleAndFit);
+    document.fonts?.addEventListener("loadingdone", syncStyleAndFit);
+    return () => {
+      if (measureState.current === state) measureState.current = null;
+      observer.disconnect();
+      measurement.remove();
+      window.removeEventListener("resize", syncStyleAndFit);
+      document.fonts?.removeEventListener("loadingdone", syncStyleAndFit);
+    };
+  }, [autoResize, active, resizeKey]);
+
+  useLayoutEffect(() => {
+    const state = measureState.current;
+    const textarea = input.current;
+    if (!autoResize || !active || !state || !textarea) return;
+    state.value = String(value);
+    state.measurement.value = state.value;
+    const scroll = textarea.scrollTop;
+    const height = Math.ceil(Math.max(state.min, Math.min(state.max, state.measurement.scrollHeight + state.border)));
+    if (textarea.style.height !== `${height}px`) textarea.style.height = `${height}px`;
+    textarea.scrollTop = scroll;
+  }, [autoResize, active, value]);
 
   function syncScroll() {
     if (!input.current || !mirror.current) return;

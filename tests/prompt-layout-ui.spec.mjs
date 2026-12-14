@@ -1,3 +1,4 @@
+import {openWorkbenchTool} from './fixtures/workbench-nav.mjs';
 import {test,expect} from '@playwright/test';
 import {defaults} from '../src/lib/request.mjs';
 import {APPEARANCE_KEY,WORKBENCH_SKINS} from '../src/lib/loading-skins.mjs';
@@ -17,7 +18,7 @@ async function setup(page,skin='classic'){
  });await page.goto('/');const release=page.getByRole('button',{name:'关闭更新说明',exact:true});if(await release.isVisible())await release.click();await expect(page.getByLabel('正面提示词',{exact:true})).toBeEditable();return {calls,errors,payloads};
 }
 async function chooseLayout(page,mode){
- await page.getByRole('button',{name:'图像工具 / API',exact:true}).click();await page.getByRole('button',{name:'工作区布局',exact:true}).click();
+ await openWorkbenchTool(page,'图像工具 / API');await page.getByRole('button',{name:'工作区布局',exact:true}).click();
  await expect(page.getByRole('button',{name:'执行当前请求',exact:true})).toHaveCount(0);await expect(page.getByRole('radio')).toHaveCount(2);
  await page.getByRole('radio',{name:mode==='merged'?/合并滚动布局/:/经典标签布局/}).check();await page.getByRole('button',{name:'创作',exact:true}).click();
 }
@@ -29,7 +30,7 @@ test('layout entry is tools-only; textarea identity, undo, selection, width and 
  await page.evaluate(()=>{window.editorNodes=Array.from(document.querySelectorAll('textarea[data-prompt-field]'));});expect(await page.evaluate(()=>window.editorNodes.length)).toBe(6);
  await page.getByRole('separator',{name:'调整提示词与图片栏宽度',exact:true}).press('ArrowRight');const width=await page.locator('.left-panel').evaluate(el=>el.getBoundingClientRect().width),savedWidth=await page.evaluate(()=>localStorage.getItem('lucifer-panel-layout-v1'));
  await positive.fill('garden');await positive.press('End');await positive.press('X');await positive.evaluate(el=>el.setSelectionRange(1,4));
- await page.getByRole('button',{name:'图像工具 / API',exact:true}).click();await page.keyboard.press('Control+Enter');expect(ctx.payloads).toHaveLength(0);expect(await intact(page)).toBe(true);
+ await openWorkbenchTool(page,'图像工具 / API');await page.keyboard.press('Control+Enter');expect(ctx.payloads).toHaveLength(0);expect(await intact(page)).toBe(true);
  await page.getByRole('button',{name:'工作区布局',exact:true}).click();await page.getByRole('radio',{name:/合并滚动布局/}).check();await page.getByRole('button',{name:'创作',exact:true}).click();
  expect(await intact(page)).toBe(true);expect(await positive.evaluate(el=>[el.selectionStart,el.selectionEnd])).toEqual([1,4]);await positive.focus();await positive.press('Control+z');await expect(positive).toHaveValue('garden');
  await expect(page.getByLabel('负面提示词',{exact:true})).toBeVisible();await expect(page.getByLabel('角色 1 正面提示词',{exact:true})).toBeVisible();await expect(page.getByLabel('角色 2 负面提示词',{exact:true})).toBeVisible();
@@ -41,7 +42,7 @@ test('layout entry is tools-only; textarea identity, undo, selection, width and 
  await chooseLayout(page,'merged');await expect(positive).toBeHidden();await expect(page.getByLabel('角色 1 正面提示词',{exact:true})).toBeHidden();
  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('lucifer-prompt-layout-v1')).mode)).toBe('merged');await page.reload();await expect(page.getByRole('button',{name:'主提示词',exact:true})).toHaveAttribute('aria-expanded','false');await expect(page.getByRole('button',{name:'角色 1',exact:true})).toHaveAttribute('aria-expanded','false');await expect(page.getByRole('button',{name:'角色 2',exact:true})).toHaveAttribute('aria-expanded','true');
  await page.getByTitle('移除角色 1',{exact:true}).click();await expect(page.getByRole('button',{name:'角色 1',exact:true})).toHaveAttribute('aria-expanded','true');await expect(page.getByLabel('角色 1 负面提示词',{exact:true})).toHaveValue('coat');
- await page.getByRole('button',{name:'图像工具 / API',exact:true}).click();await page.getByRole('button',{name:'工作区布局',exact:true}).click();await mkdir('.local/agent-layout-20260926/ui',{recursive:true});await page.screenshot({path:'.local/agent-layout-20260926/ui/tools-layout-settings.png'});
+ await openWorkbenchTool(page,'图像工具 / API');await page.getByRole('button',{name:'工作区布局',exact:true}).click();await mkdir('.local/agent-layout-20260926/ui',{recursive:true});await page.screenshot({path:'.local/agent-layout-20260926/ui/tools-layout-settings.png'});
  expect(ctx.errors).toEqual([]);
 });
 
@@ -49,7 +50,7 @@ test('merged role cards keep their exact target and removable span through foldi
  const ctx=await setup(page);await chooseLayout(page,'merged');const rack=page.getByRole('region',{name:'角色 1 正面卡片',exact:true}),input=page.getByLabel('角色 1 正面提示词',{exact:true});
  await rack.getByRole('button',{name:'添加卡片',exact:true}).click();await rack.getByLabel('使用卡片 布局测试卡',{exact:true}).click();await expect(input).toHaveValue(/silver ribbon/);const after=await input.inputValue();
  await page.getByRole('button',{name:'角色 1',exact:true}).click();await chooseLayout(page,'classic');await page.getByRole('tab',{name:/^角色/}).click();await expect(input).toHaveValue(after);await expect(rack.getByLabel('编辑已用卡片 布局测试卡')).toBeVisible();
- const before=ctx.calls.filter(c=>c.path==='/api/library').length;await page.getByRole('button',{name:'图像工具 / API',exact:true}).click();await page.getByRole('button',{name:'工作区布局',exact:true}).click();await page.getByRole('radio',{name:/合并滚动布局/}).check();await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));expect(ctx.calls.filter(c=>c.path==='/api/library').length).toBe(before);
+ const before=ctx.calls.filter(c=>c.path==='/api/library').length;await openWorkbenchTool(page,'图像工具 / API');await page.getByRole('button',{name:'工作区布局',exact:true}).click();await page.getByRole('radio',{name:/合并滚动布局/}).check();await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));expect(ctx.calls.filter(c=>c.path==='/api/library').length).toBe(before);
  await page.getByRole('button',{name:'创作',exact:true}).click();await page.getByRole('button',{name:'角色 1',exact:true}).click();await rack.getByLabel('移除卡片 布局测试卡',{exact:true}).click();await expect(input).toHaveValue(roles[0].prompt);await expect(page.getByLabel('角色 2 正面提示词',{exact:true})).toHaveValue(roles[1].prompt);expect(ctx.payloads).toEqual([]);expect(ctx.errors).toEqual([]);
 });
 

@@ -1,3 +1,4 @@
+import {openWorkbenchTool} from './fixtures/workbench-nav.mjs';
 import {test,expect} from '@playwright/test';
 import {mkdir} from 'node:fs/promises';
 import {RELEASE_CONFIG} from '../shared/release-config.mjs';
@@ -35,7 +36,7 @@ test('public workbench keeps Claire, Teresa logo, editable prompts and compact L
 test('unconfigured update and feedback remain honest, previewed and local',async({page})=>{
  const outgoing=[];page.on('request',r=>{if(new URL(r.url()).origin!==new URL(test.info().project.use.baseURL).origin)outgoing.push(r.url());});
  await page.goto('/');
- await page.getByRole('button',{name:'更新 / 反馈',exact:true}).click();
+ await openWorkbenchTool(page,'更新 / 反馈');
  const dialog=page.getByRole('dialog',{name:'更新与反馈'});
  await expect(dialog).toContainText(RELEASE_CONFIG.version);
  await dialog.getByRole('button',{name:'检查更新',exact:true}).click();
@@ -65,7 +66,7 @@ test('release fixtures render update states and delayed checks never block the w
  const states=['update_available','current','no_release','network_error','repository_error'];
  for(const status of states){
   await page.route('**/api/check-updates',route=>route.fulfill({json:{status,currentVersion:RELEASE_CONFIG.version,latestVersion:status==='update_available'?'1.3.0':undefined,message:'隔离状态夹具',releaseNotesText:status==='update_available'?'修复窗口布局\n<script>not executable</script>':undefined,links:{},diagnostics:{appVersion:RELEASE_CONFIG.version,platform:'windows'}}}));
-  await page.getByRole('button',{name:'更新 / 反馈',exact:true}).click();
+  await openWorkbenchTool(page,'更新 / 反馈');
   const dialog=page.getByRole('dialog',{name:'更新与反馈'});
   await expect(dialog.getByRole('button',{name:'检查更新',exact:true})).toBeEnabled();
   await dialog.getByRole('button',{name:'检查更新',exact:true}).click();
@@ -75,7 +76,7 @@ test('release fixtures render update states and delayed checks never block the w
   await page.unroute('**/api/check-updates');
  }
  let finish;await page.route('**/api/check-updates',async route=>{await new Promise(r=>finish=r);await route.fulfill({json:{status:'network_error',currentVersion:RELEASE_CONFIG.version,message:'fixture'}});});
- await page.getByRole('button',{name:'更新 / 反馈',exact:true}).click();
+ await openWorkbenchTool(page,'更新 / 反馈');
  await page.getByRole('button',{name:'检查更新',exact:true}).click();
  await expect(page.getByRole('button',{name:'正在检查…',exact:true})).toBeDisabled();
  await page.getByRole('button',{name:'关闭更新与反馈'}).click();

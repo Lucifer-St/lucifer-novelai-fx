@@ -21,6 +21,7 @@ export default function ToolsPanel({
   model,
   onSubmit,
   busy,
+  onUseResult,
   onError,
   source,
   onSource,
@@ -366,7 +367,8 @@ export default function ToolsPanel({
       )}
       {result && tab !== "generation" && tab !== "layout" && (
         <section className="tool-output">
-          <h3>最近请求结果</h3>
+          <h3>当前查看的结果</h3>
+          {onUseResult&&<button type="button" onClick={onUseResult}>用当前画布图作为输入</button>}
           <div>
             {result.images?.map((im) => (
               <a key={im.url} href={im.url} download={im.name}>

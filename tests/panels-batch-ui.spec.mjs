@@ -7,8 +7,9 @@ const old={id:'old',createdAt:'2026-09-21T00:00:00Z',prompt:'previous garden',im
 const evidence='.local/panels-qa';
 async function setup(page,{n=3,steps=25}={}){
  const calls=[],errors=[];let job=null;
- page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(s=>{localStorage.setItem('lucifer-share-setup-seen-v1','true');localStorage.setItem('lucifer-tag-suggestions-v1','off');if(!localStorage.getItem('novelai-studio-v1'))localStorage.setItem('novelai-studio-v1',JSON.stringify({version:1,state:s}));},{...defaults(),prompt:'a quiet lake',seed:42,n,steps});
+ page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(s=>{localStorage.setItem('lucifer-share-setup-seen-v1','true');localStorage.setItem('lucifer-share-auto-update-check-v1','off');localStorage.setItem('lucifer-tag-suggestions-v1','off');if(!localStorage.getItem('novelai-studio-v1'))localStorage.setItem('novelai-studio-v1',JSON.stringify({version:1,state:s}));},{...defaults(),prompt:'a quiet lake',seed:42,n,steps});
  await page.route('**/api/**',async route=>{const p=new URL(route.request().url()).pathname,method=route.request().method(),body=route.request().postDataJSON()||{};calls.push({p,method,body});const send=x=>route.fulfill({json:x});
+  if(p==='/api/picks')return send({version:1,revision:0,activeId:'',sessions:[],privateKeys:[]});
   if(p==='/api/settings')return send({provider:'native',keyConfigured:true,beginner:false,tutorialComplete:true});
   if(p==='/api/status')return send({keyConfigured:true,generationJobs:true,opusBatch:true,generationBusy:!!job&&['queued','running','stopping'].includes(job.status),activeGeneration:job&&['queued','running','stopping'].includes(job.status)?{id:job.id,status:job.status}:null});
   if(p==='/api/models')return send({data:[{id:'nai-diffusion-5-full'}]});
@@ -33,8 +34,13 @@ test('batch fills slots incrementally, refresh never resubmits and completion pr
  const reads=ctx.calls.filter(c=>c.p.startsWith('/api/generation-jobs/')&&c.method==='GET').length;await page.reload();await expect(page.locator('.history-item')).toHaveCount(4);await expect(page.getByRole('region',{name:'逐张生成结果',exact:true})).toHaveCount(0);expect(ctx.calls.filter(c=>c.p.startsWith('/api/generation-jobs/')&&c.method==='GET')).toHaveLength(reads);expect(ctx.calls.filter(c=>c.method!=='GET')).toHaveLength(1);expect(ctx.errors).toEqual([]);
 });
 test('batch stop leaves completed slots available and out-of-limit parameters never submit',async({page})=>{
- const ctx=await setup(page);await page.getByLabel('Opus 0 Anlas 模式（多图限定）',{exact:true}).check();await page.locator('.generate').click();ctx.finish(0);await expect(page.getByRole('button',{name:'第 1 张 · 已完成',exact:true})).toBeEnabled();await page.getByRole('button',{name:'停止后续图片',exact:true}).click();await expect(page.getByRole('region',{name:'逐张生成结果',exact:true})).toContainText('已停止后续任务');await page.getByRole('button',{name:'第 1 张 · 已完成',exact:true}).click();await expect(page.getByAltText('生成结果 1')).toBeVisible();expect(ctx.calls.filter(c=>c.p==='/api/generation-jobs'&&c.method==='POST')).toHaveLength(1);expect(ctx.errors).toEqual([]);
- await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('novelai-studio-v1'));s.state.steps=29;localStorage.setItem('novelai-studio-v1',JSON.stringify(s));});await page.reload();await page.locator('.generate').click();await expect(page.getByRole('alert')).toContainText('步数超过 28');expect(ctx.calls.filter(c=>c.p==='/api/generation-jobs'&&c.method==='POST')).toHaveLength(1);
+ const ctx=await setup(page);await page.getByLabel('Opus 0 Anlas 模式（多图限定）',{exact:true}).check();await page.locator('.generate').click();await expect(page.getByRole('region',{name:'逐张生成结果'})).toContainText('0/3');ctx.finish(0);await expect(page.getByRole('button',{name:'第 1 张 · 已完成',exact:true})).toBeEnabled();await page.getByRole('button',{name:'停止后续图片',exact:true}).click();await expect(page.getByRole('region',{name:'逐张生成结果',exact:true})).toContainText('已停止后续任务');await page.getByRole('button',{name:'第 1 张 · 已完成',exact:true}).click();await expect(page.getByAltText('生成结果 1')).toBeVisible();expect(ctx.calls.filter(c=>c.p==='/api/generation-jobs'&&c.method==='POST')).toHaveLength(1);expect(ctx.errors).toEqual([]);
+ // pagehide persists the editor draft. Edit the live control so the restored state is the one under test.
+ const steps=page.getByLabel('采样步数 Steps 数值',{exact:true});
+ await steps.fill('29');await steps.blur();await expect(steps).toHaveValue('29');
+ await page.reload();await expect(steps).toHaveValue('29');
+ await expect(page.getByLabel('Opus 0 Anlas 模式（多图限定）',{exact:true})).toBeChecked();
+ await page.locator('.generate').click();await expect(page.getByRole('alert')).toContainText('步数超过 28');expect(ctx.calls.filter(c=>c.p==='/api/generation-jobs'&&c.method==='POST')).toHaveLength(1);
  await page.getByRole('button',{name:'关闭逐张生成结果',exact:true}).click();await expect(page.getByRole('region',{name:'逐张生成结果',exact:true})).toHaveCount(0);expect(await page.evaluate(()=>localStorage.getItem('lucifer-last-opus-batch-v1'))).toBeNull();await expect(page.locator('.history-item')).toHaveCount(2);expect(ctx.calls.filter(c=>c.method!=='GET')).toHaveLength(2);
 });
 

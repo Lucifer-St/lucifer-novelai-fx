@@ -5,6 +5,11 @@ export function atlasParts(favoritesRevision=0){
  const bootstrap=`<base href="${ATLAS_ORIGIN}/"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://novelai.quicktagcloud.com; style-src 'unsafe-inline' https://novelai.quicktagcloud.com; img-src data: blob: https://novelai.quicktagcloud.com https://assets.quicktagcloud.com; connect-src https://novelai.quicktagcloud.com https://assets.quicktagcloud.com; font-src https://novelai.quicktagcloud.com; media-src https://assets.quicktagcloud.com; object-src 'none'; frame-src 'none'; form-action 'none'"><style id="lucifer-no-intro">#introStage,.intro-stage{display:none!important}</style>
 <script>
 (()=>{
+ addEventListener('keydown',event=>{
+   if((event.ctrlKey||event.metaKey)&&event.shiftKey&&!event.altKey&&/^Key[HJKY]$/.test(event.code)){
+     parent.postMessage({type:'lucifer-atlas-cover',code:event.code},'*');
+   }
+ },true);
  const saved=__LUCIFER_ATLAS_STORAGE__,localValues=new Map(Object.entries(saved));
  const favoritesRevision=${Number(favoritesRevision)||0};
  const change=operation=>parent.postMessage({type:'lucifer-atlas-storage-change',operation:{...operation,favoritesRevision}},'*');

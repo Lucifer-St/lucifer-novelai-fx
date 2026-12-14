@@ -1,57 +1,61 @@
-import {useEffect,useRef,useState} from 'react';
+import {copyText} from '../lib/platform.mjs';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {Copy,FileText,GitCompareArrows,Hash,X} from 'lucide-react';
-import {api} from '../lib/api.mjs';
-import {stateFromPayload} from '../lib/request.mjs';
+import {readResultRecipe,resultRequestUrl} from '../lib/result-recipe.mjs';
 import {modelSpec} from '../lib/model-policy.mjs';
 import './result-recipe.css';
 
-const recipeCache=new Map();
-
-export default function ResultRecipePopover({selected,onLockSeed,onCreateB,onNotice,onError}){
+export default function ResultRecipePopover({selected,index,onLockSeed,onCreateB,onNotice,onError}){
   const [open,setOpen]=useState(false);
   const [loading,setLoading]=useState(false);
   const [recipe,setRecipe]=useState(null);
   const host=useRef(null);
+  const flyout=useRef(null);
   const trigger=useRef(null);
+  const url=resultRequestUrl(selected,index);
 
   useEffect(()=>{
-    setOpen(false);
-    setRecipe(selected?.id&&recipeCache.has(selected.id)?recipeCache.get(selected.id):null);
-  },[selected?.id]);
-
-  useEffect(()=>{
-    if(!open||!selected?.requestUrl)return;
-    if(recipeCache.has(selected.id)){setRecipe(recipeCache.get(selected.id));return;}
+    if(!open||!url)return;
     let alive=true;
     setLoading(true);
-    api(selected.requestUrl)
-      .then(payload=>{
-        if(!alive)return;
-        const parsed=stateFromPayload(payload);
-        const body=payload?.novelai?.body||{};
-        const p=body.parameters||{};
-        const data={
-          model:modelSpec(parsed.model).name.replace(/^NovelAI Diffusion\s+/,''),
-          effort:parsed.effort,
-          width:p.width??parsed.width,
-          height:p.height??parsed.height,
-          steps:p.steps??parsed.steps,
-          scale:p.scale??parsed.scale,
-          cfg_rescale:p.cfg_rescale??parsed.cfg_rescale,
-          sampler:p.sampler??parsed.sampler,
-          seed:p.seed??parsed.seed,
-          prompt:parsed.prompt||'',
-          negative:parsed.negative||'',
-          characters:parsed.characters||[],
-        };
-        recipeCache.set(selected.id,data);
-        while(recipeCache.size>60)recipeCache.delete(recipeCache.keys().next().value);
-        setRecipe(data);
-      })
-      .catch(e=>{if(alive)onError?.(e.message||'无法读取本次配方。');})
+    readResultRecipe(selected,index).then(parsed=>{
+      if(!alive)return;
+      const {effort,width,height,steps,scale,cfg_rescale,sampler,prompt,negative,characters}=parsed;
+      setRecipe({model:modelSpec(parsed.model).name.replace(/^NovelAI Diffusion\s+/,''),effort,
+        width,height,steps,scale,cfg_rescale,sampler,prompt,negative,characters,
+        seed:parsed.seed===-1?null:parsed.seed});
+    }).catch(error=>{if(alive){setRecipe(null);onError?.(error.message);}})
       .finally(()=>{if(alive)setLoading(false);});
     return()=>{alive=false;};
-  },[open,selected?.id,selected?.requestUrl]);
+  },[open,url,selected,index]);
+
+  // Top layer keeps the active theme while escaping the canvas clipping region.
+  useLayoutEffect(()=>{
+    if(!open)return;
+    const panel=flyout.current;
+    panel.showPopover?.();
+    function position(){
+      const box=trigger.current.getBoundingClientRect();
+      const w=document.documentElement.clientWidth,h=window.innerHeight;
+      const mobile=w<=640;
+      const {width,height}=panel.getBoundingClientRect();
+      const x=mobile?(w-width)/2:Math.min(w-width-10,Math.max(10,box.right-width));
+      const y=mobile?h-height-10:box.top>=height+18?box.top-height-8:Math.min(h-height-10,box.bottom+8);
+      panel.style.left= Math.max(8,x)+'px';
+      panel.style.top= Math.max(8,y)+'px';
+    }
+    position();
+    const observer=new ResizeObserver(position);
+    observer.observe(panel);
+    observer.observe(host.current.closest('.canvas-column')||trigger.current);
+    window.addEventListener('resize',position);
+    window.addEventListener('scroll',position,true);
+    return()=>{
+      observer.disconnect();
+      window.removeEventListener('resize',position);
+      window.removeEventListener('scroll',position,true);
+    };
+  },[open]);
 
   useEffect(()=>{
     if(!open)return;
@@ -74,14 +78,14 @@ export default function ResultRecipePopover({selected,onLockSeed,onCreateB,onNot
 
   async function copyPrompt(text,label){
     try{
-      await navigator.clipboard.writeText(text);
+      await copyText(text);
       onNotice?.(`已复制${label}。`);
     }catch{
       onError?.('剪贴板不可用，请手动选中复制。');
     }
   }
 
-  if(!selected?.requestUrl)return null;
+  if(!url)return null;
 
   return (
     <div className="result-recipe-anchor" ref={host}>
@@ -96,9 +100,10 @@ export default function ResultRecipePopover({selected,onLockSeed,onCreateB,onNot
         <FileText size={14} aria-hidden="true"/> 配方速览
       </button>
       {open&&(
-        <section className="result-recipe-popover" role="region" aria-label="当前图片配方速览">
+        <section ref={flyout} popover="manual" className="result-recipe-popover" role="region" aria-label="当前图片配方速览">
           <header>
-            <strong>配方速览</strong>
+            <strong>配方速览{selected.images?.length>1?` · 第 ${index+1} 张`:''}</strong>
+            {selected.rawUrl&&<a href={selected.rawUrl} download>原始响应</a>}
             <button type="button" aria-label="关闭配方速览" onClick={()=>setOpen(false)}><X size={14}/></button>
           </header>
           {loading&&!recipe?<p className="hint">正在读取配方…</p>:recipe?(
@@ -110,8 +115,9 @@ export default function ResultRecipePopover({selected,onLockSeed,onCreateB,onNot
                 <span><b>Guidance</b>{recipe.scale}</span>
                 {Number.isFinite(recipe.cfg_rescale)&&<span><b>PGR</b>{recipe.cfg_rescale}</span>}
                 <span><b>Sampler</b>{recipe.sampler}</span>
-                <span><b>Seed</b><code>{recipe.seed}</code></span>
+                <span><b>Seed</b><code>{recipe.seed??'未知'}</code></span>
               </div>
+              {recipe.seed===null&&<small>缺少这张图的独立 Seed。复用时将使用随机种子。</small>}
               <div className="result-recipe-actions">
                 <button type="button" disabled={recipe.seed===undefined||recipe.seed===null} onClick={()=>{onLockSeed?.(recipe.seed);setOpen(false);}}>
                   <Hash size={13}/> 锁定 Seed
@@ -125,6 +131,7 @@ export default function ResultRecipePopover({selected,onLockSeed,onCreateB,onNot
                   </button>
                 )}
               </div>
+              <a href={url} download title="此请求记录可能包含参考图和私密提示词">下载原请求 JSON</a>
               <div className="result-recipe-prompts">
                 <div>
                   <small>正面提示词</small>

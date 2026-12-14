@@ -1,0 +1,66 @@
+/* Cover the document before the first render, including native top-layer content. */
+html[data-fx-shield=on] body>:not(.fx-guard),
+html[data-fx-shield=on] :is(dialog,[popover]):not(.fx-guard){display:none!important}
+html[data-fx-shield=on] :is(dialog,[popover]):not(.fx-guard)::backdrop{background:transparent!important}
+html[data-fx-hide-covers] :is(.hanging-card-frame,.quick-card,.quick-card-rack,.library-card,.library-card-open,.preset-card,.style-draw-card) img{visibility:hidden!important}
+html[data-fx-hide-thumbs] :is(.history-thumbnail,.generated-library-thumb,.opus-batch-strip,.gl-compare-slot) img{filter:blur(17px)!important;pointer-events:none}
+html[data-fx-hide-thumbs] :is(.history-thumbnail,.generated-library-thumb,.opus-batch-strip button,.gl-compare-slot){overflow:hidden}
+dialog.fx-guard{position:fixed;inset:0;width:min(410px,94vw);height:max-content;max-height:92dvh;margin:auto;padding:0;background:white;color:#263950;border:0;border-radius:17px;box-shadow:0 18px 64px #1e395326;font:14px/1.55 "Microsoft YaHei UI",sans-serif}
+.fx-guard::backdrop{background:#243a5266}
+.fx-guard section{padding:24px}
+.fx-guard header,.fx-guard label,.fx-guard .guard-actions{display:flex;align-items:center;gap:10px}
+.fx-guard h2{font-size:18px;margin:0}
+.fx-guard .guard-actions{justify-content:flex-end;flex-wrap:wrap}
+.fx-guard .guard-settings{margin:12px 0 0;padding:0 0 14px;border-block:1px solid #dce6ef}
+.fx-guard label{margin-top:12px;font-size:13px}
+.fx-guard input{width:16px;height:16px;margin:0}
+.fx-guard select{margin-left:auto;width:auto;max-width:62%;padding:4px 8px;font-size:13px}
+.fx-guard p{margin:12px 0 18px;color:#53677e;font-size:12px}
+.fx-guard button{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:8px 14px;background:white;color:#294e74;border:1px solid #c7d7e8;border-radius:8px}
+.fx-guard button.guard-primary{background:#195fbb;border-color:#195fbb;color:white}
+.app .studio-header.topbar>.fx-shield-button{display:inline-flex;flex-shrink:0;align-items:center;justify-content:center;min-width:30px;min-height:32px;padding:5px}
+/* One line at any editor width, including the split view. */
+.app .generate-dock{container:fx-dock / inline-size}
+.app .generate-dock .fx-quote-note{
+  display:flex;justify-content:space-between;align-items:center;gap:6px;
+  width:100%;min-width:0;min-height:20px;margin:3px 0 -3px;padding:0 2px;
+  border:0;box-shadow:none;background:none;color:var(--fx-muted,#526985);
+  font-size:11px;line-height:1.35;font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap
+}
+.app .generate-dock button.fx-quote-note:hover{color:var(--fx-accent,#185cb3);background:var(--fx-tint,#edf4fa)}
+.fx-quote-note :is(.fx-quote-plan,.fx-quote-cost,.fx-quote-seed,.fx-cache-only){display:flex;align-items:center;gap:5px}
+.fx-quote-note .fx-quote-plan{min-width:0;overflow:hidden}
+.fx-quote-plan .fx-quote-seed{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fx-quote-note .fx-quote-cost{flex:none}
+.fx-quote-note :is(.fx-quote-seed,.fx-quote-size,.fx-cache-only,.fx-budget-left){border-left:1px solid var(--fx-line,#d7e0eb);padding-left:9px;margin-left:4px}
+.fx-quote-note svg{flex:none}
+.app .generate-dock .fx-quote-message{display:block;text-align:center;line-height:20px;overflow:hidden;text-overflow:ellipsis}
+.app .generate-dock .fx-quote-message.is-caution{color:var(--fx-accent,#744f14)}
+.fx-quote-plan:has(.fx-cache-only):has(.fx-budget-left) .fx-quote-size{display:none}
+@container fx-dock (width < 396px){
+  .fx-quote-note .fx-quote-seed{display:none}
+  .fx-quote-plan:has(.fx-cache-only,.fx-budget-left) .fx-quote-size{display:none}
+}
+@container fx-dock (width < 300px){
+  .fx-quote-note .fx-quote-size,.fx-quote-plan>svg,.fx-cache-only svg{display:none}
+  .fx-quote-note :is(.fx-cache-only,.fx-budget-left){margin:0;padding-left:4px}
+}
+.app .studio-header .connection[data-wait=slow]{color:#87510e;background:#fff5de;border-color:#e7c184}
+.app .studio-header .connection[data-wait=slow] .dot{background:#d6871f;box-shadow:0 0 0 3px #e3a1312e}
+.pending-image>.generation-progress-detail.fx-transfer{
+  padding:6px 12px;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px
+}
+.fx-transfer .fx-transfer-text{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px;overflow-wrap:anywhere}
+.fx-transfer .fx-transfer-text strong{font-size:12px}
+.fx-transfer .fx-transfer-text span{font-size:11px}
+.fx-transfer[data-slow] .fx-transfer-text strong,.fx-transfer[data-slow]>small{color:#ffd08c}
+.pending-image>.fx-transfer>button{margin:0;grid-row:1/3}
+.pending-image>.fx-transfer>small{font-size:11px;line-height:1.5}
+.app .fx-result-context{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;color:var(--fx-text,#395670);background:var(--fx-tint,#eef6ff);font-size:12px;line-height:1.45;padding:5px 10px;flex:none;max-height:76px;overflow:auto}
+.fx-result-context button{color:var(--fx-accent,#1d63b9);border:none;background:none;padding:3px;font-size:12px}
+.fx-result-context span{flex:1;min-width:130px}
+.app .fx-failed-task{max-height:min(27dvh,210px);overflow:auto;flex:none}
+.app .fx-private-note{margin:auto;padding:12px;color:var(--fx-text,#52637c)}
+@media(min-width:901px) and (max-width:1080px){.app .studio-header.topbar .brand>span{font-size:0}.app .studio-header.topbar .brand>span>em{font-size:15px}.app .studio-header.topbar{gap:4px}}
+@media(max-width:425px){.app .studio-header.topbar>.connection>span:not(.dot){font-size:10px}.app .studio-header.topbar>.connection{padding:2px}.app .studio-header.topbar{gap:4px}.app .studio-header.topbar>.fx-shield-button{min-width:28px;padding:3px}.app .studio-header.topbar>.brand svg{display:none}}
+@media(max-width:345px){.app .studio-header.topbar .brand>span>em{font-size:12px}.app .studio-header.topbar{padding-inline:5px;gap:3px}.app .studio-header.topbar>.image-import-button,.app .studio-header.topbar>.clipboard-import{padding:5px}}

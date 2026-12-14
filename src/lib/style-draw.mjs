@@ -190,7 +190,7 @@ export function styleComparison(base,config,texts){
   });
   return {
     state:{...base,...variants[0]},
-    config:{...config,enabled:true,mode:variants.length===2?'AB':'ABC',rounds:1,locked:true,
+    config:{...config,enabled:true,mode:variants.length===2?'AB':'ABC',rounds:1,locked:false,
       overrides:{B:variants[1],C:variants[2]||{}}},
   };
 }

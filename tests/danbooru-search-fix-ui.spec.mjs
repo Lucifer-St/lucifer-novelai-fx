@@ -1,3 +1,4 @@
+import {openWorkbenchTool} from './fixtures/workbench-nav.mjs';
 import {test,expect} from '@playwright/test';import {mkdir} from 'node:fs/promises';import path from 'node:path';
 import {studioFixture} from './fixtures/studio.mjs';import {defaults} from '../src/lib/request.mjs';import pkg from '../package.json' with {type:'json'};
 const evidence='.local/danbooru-search-20260929/ui';
@@ -13,7 +14,7 @@ async function setup(page,{skin='classic',policy='opus'}={}){
 }
 for(const mobile of [false,true])test(`Chinese boy completion survives IME, chooses English and sends an actual two-tag query (${mobile})`,async({page})=>{
  const c=await setup(page,{skin:mobile?'precure-days':'classic'});try{
-  if(mobile)await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'D站图库',exact:true}).click();await expect(page.getByRole('button',{name:'查看图片 #123',exact:true})).toBeVisible();await page.waitForTimeout(550);
+  if(mobile)await page.setViewportSize({width:390,height:844});await openWorkbenchTool(page,'D站图库');await expect(page.getByRole('button',{name:'查看图片 #123',exact:true})).toBeVisible();await page.waitForTimeout(550);
   const input=page.getByLabel('Danbooru 搜索标签');await input.focus();
   await input.evaluate(el=>{el.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true,data:''}));Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'男孩');el.dispatchEvent(new InputEvent('input',{bubbles:true,data:'男孩',isComposing:true,inputType:'insertCompositionText'}));});
   await expect(input).toHaveAttribute('aria-expanded','false');await input.dispatchEvent('compositionend',{data:'男孩'});
@@ -24,16 +25,16 @@ for(const mobile of [false,true])test(`Chinese boy completion survives IME, choo
  }finally{await c.cleanup();}
 });
 test('missing Chinese match is visible and can be reopened with the keyboard',async({page})=>{
- const c=await setup(page);try{await page.getByRole('button',{name:'D站图库',exact:true}).click();const input=page.getByLabel('Danbooru 搜索标签');await input.fill('不存在的猫猫星球词语');await expect(page.locator('.danbooru-completion')).toContainText('暂未收录');await input.press('Escape');await expect(input).toHaveAttribute('aria-expanded','false');await input.press('ArrowDown');await expect(page.locator('.danbooru-completion')).toContainText('暂未收录');expect(c.errors).toEqual([]);}finally{await c.cleanup();}
+ const c=await setup(page);try{await openWorkbenchTool(page,'D站图库');const input=page.getByLabel('Danbooru 搜索标签');await input.fill('不存在的猫猫星球词语');await expect(page.locator('.danbooru-completion')).toContainText('暂未收录');await input.press('Escape');await expect(input).toHaveAttribute('aria-expanded','false');await input.press('ArrowDown');await expect(page.locator('.danbooru-completion')).toContainText('暂未收录');expect(c.errors).toEqual([]);}finally{await c.cleanup();}
 });
 test('failed local lexicon is reported and a new focus retries without a remote tag request',async({page})=>{
- const c=await setup(page);try{await page.route('**/tag-data/danbooru.json',r=>r.fulfill({status:503,body:'fixture unavailable'}));await page.getByRole('button',{name:'D站图库',exact:true}).click();const input=page.getByLabel('Danbooru 搜索标签');await input.fill('男孩');await expect(page.locator('.danbooru-completion')).toContainText('词库读取失败');await input.press('Tab');await page.unroute('**/tag-data/danbooru.json');await input.focus();await expect(page.locator('.danbooru-completion [role=option]').filter({hasText:/^1boy/}).first()).toBeVisible();expect(c.queries).toHaveLength(1);expect(c.errors).toEqual([]);}finally{await c.cleanup();}
+ const c=await setup(page);try{await page.route('**/tag-data/danbooru.json',r=>r.fulfill({status:503,body:'fixture unavailable'}));await openWorkbenchTool(page,'D站图库');const input=page.getByLabel('Danbooru 搜索标签');await input.fill('男孩');await expect(page.locator('.danbooru-completion')).toContainText('词库读取失败');await input.press('Tab');await page.unroute('**/tag-data/danbooru.json');await input.focus();await expect(page.locator('.danbooru-completion [role=option]').filter({hasText:/^1boy/}).first()).toBeVisible();expect(c.queries).toHaveLength(1);expect(c.errors).toEqual([]);}finally{await c.cleanup();}
 });
 
 test('detail tag actions, spaced phrases and Enter versus Tab',async({page})=>{
  const c=await setup(page);
  try{
-  await page.getByRole('button',{name:'D站图库',exact:true}).click();
+  await openWorkbenchTool(page,'D站图库');
   const item=page.getByRole('button',{name:'查看图片 #123',exact:true});
   const input=page.getByLabel('Danbooru 搜索标签');
   await item.click();
@@ -73,7 +74,7 @@ for (const width of [1440,390]) test('search history restores pages, filters and
    const id=(q.get('q')==='sky'?200:q.get('q')==='forest'?300:100)+Number(q.get('page'));
    return route.fulfill({json:{posts:[{id,rating:'g',tags:{general:['sky']}}],hasMore:true,page:Number(q.get('page'))}});
   });
-  await page.getByRole('button',{name:'D站图库',exact:true}).click();
+  await openWorkbenchTool(page,'D站图库');
   const back=page.getByRole('button',{name:'上一次搜索结果',exact:true});
   const forward=page.getByRole('button',{name:'下一次搜索结果',exact:true});
   const input=page.getByLabel('Danbooru 搜索标签');

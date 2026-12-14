@@ -205,7 +205,7 @@ test('AB and ABC plans use the same actual seed, scene, negative and characters,
     const plan = planComparison(prepared.state, prepared.config, { seedFactory: () => nextSeed++ });
     assert.deepEqual({ base, config }, original);
     assert.equal(plan.noAnlas, true);
-    assert.equal(plan.locked, true);
+    assert.equal(plan.locked, false);
     assert.equal(plan.rounds, 1);
     assert.equal(plan.mode, count === 2 ? 'AB' : 'ABC');
     assert.equal(plan.jobs.length, count);

@@ -1,3 +1,4 @@
+import {openWorkbenchTool} from './fixtures/workbench-nav.mjs';
 import {test,expect} from '@playwright/test';
 import {mkdir} from 'node:fs/promises';
 import {RELEASE_CONFIG} from '../shared/release-config.mjs';
@@ -45,7 +46,7 @@ test('drawing styles in beginner mode keeps the prompt and exposes all pending c
   await page.goto('/');
   const notes=page.getByRole('dialog',{name:'更新说明'});
   await expect(notes).toContainText(RELEASE_CONFIG.version);
-  await expect(notes).toContainText('画风抽卡');
+  await expect(notes).toContainText('本轮挑片');
   await notes.getByRole('button',{name:'我知道了'}).click();
   const prompt=page.locator('#positive');
   const base='rain, violet umbrella';
@@ -136,7 +137,7 @@ test('a pack opens as individual artist references with independent model switch
   await page.goto('/');
   const prompt=page.locator('#positive');
   await prompt.fill('keep me');
-  await page.getByRole('button',{name:'法典图鉴',exact:true}).click();
+  await openWorkbenchTool(page,'法典图鉴');
   await page.frameLocator('.atlas-dialog iframe').locator('#open').click();
   await page.locator('.atlas-dialog').getByRole('button',{name:'拆解画风',exact:true}).click();
   const panel=page.locator('dialog.sd-dialog');

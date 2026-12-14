@@ -3,14 +3,15 @@ import {isV45,modelSpec,isMediumEffort,requestModel,snapCharacterCoordinate} fro
 import {characterField,promptElementId} from '../lib/prompt-targets.mjs';
 import TagSuggestionSlot from './TagSuggestionSlot';
 import PromptCardStrip from './PromptCardStrip';
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Plus, Trash2, Move, ChevronDown, ChevronRight, ArrowUp, ArrowDown, Copy, Sparkles } from "lucide-react";
 import { Toggle, NumberField } from "./Fields";
 import {applyNegativePreset,negativePresets,qualityPresets,splitNegativePreset} from '../lib/official-presets.mjs';
 import {bracketsToNumericWeights,cleanPromptText,convertSdToNovelAI,dedupePromptTags,estimatePromptTokens} from '../lib/prompt-tools.mjs';
 import WeightedPromptInput from "./WeightedPromptInput";
 import "../prompt-layout.css";
-export default function PromptPanel({ state: s, update, tab, setTab,cardSelection,savingCard,onSaveCard,onRemoveCard,onCardLibrary,onEditCard,onPickCard,libraryRevision,onReplacePromptRange,suggestionMode,onPosition,appearanceKey="classic", active=true, layout={mode:"classic",characters:{}}, onToggleMain, onToggleCharacter, onToggleField }) {
+import "./character-navigation.css";
+export default function PromptPanel({ state: s, update, tab, setTab,cardSelection,savingCard,onSaveCard,onRemoveCard,onCardLibrary,onEditCard,onPickCard,onApplyCardChange,libraryRevision,onReplacePromptRange,suggestionMode,onPosition,appearanceKey="classic", active=true, layout={mode:"classic",characters:{}}, onToggleMain, onToggleCharacter, onToggleField, onRemoveCharacter }) {
   const [selectedPromptMode, setPromptMode] = useState("positive");
   const medium=isMediumEffort(s);
   const promptMode=medium?"positive":selectedPromptMode;
@@ -19,6 +20,24 @@ export default function PromptPanel({ state: s, update, tab, setTab,cardSelectio
   const [composingField,setComposingField]=useState(null);
   const [toolsField,setToolsField]=useState(null);
   const toolsHost=useRef(null);
+  // Native beforeinput includes paste and composition, which React's synthetic
+  // beforeinput may omit. Never cancel it or rewrite the browser's selection.
+  const pendingInput=useRef(null);
+  useEffect(()=>{
+    const capture=({target,inputType})=>{
+      if(!target.dataset?.promptField)return;
+      pendingInput.current={target,inputType,before:target.value,start:target.selectionStart,end:target.selectionEnd};
+    };
+    document.addEventListener('beforeinput',capture,true);
+    return ()=>document.removeEventListener('beforeinput',capture,true);
+  },[]);
+  function changePrompt(event){
+    const el=event.target,inputType=event.nativeEvent?.inputType;
+    const snapshot=pendingInput.current;
+    pendingInput.current=null;
+    const range=snapshot?.target===el&&snapshot.inputType===inputType?snapshot:undefined;
+    update(el.dataset.promptField,el.value,inputType,range);
+  }
   useEffect(()=>{
     if(!toolsField)return;
     const onPointer=event=>{if(toolsHost.current&&!toolsHost.current.contains(event.target))setToolsField(null);};
@@ -62,8 +81,36 @@ export default function PromptPanel({ state: s, update, tab, setTab,cardSelectio
     </>;
   };
   const merged=layout.mode==='merged',mainOpen=!merged||!layout.mainCollapsed;
+  const enabledCount=s.characters.filter(c=>c.enabled!==false).length;
+  const maxCharacters=modelSpec(requestModel(s)).webCapabilities.maxCharacters;
+  const [focusedRole,setFocusedRole]=useState(null);
+  const [jump,setJump]=useState(null);
+  function jumpToEditor(id){
+    if(!merged)setTab(id?'characters':'prompt');
+    else if(id&&layout.characters?.[id])onToggleCharacter?.(id);
+    else if(!id&&!mainOpen)onToggleMain?.();
+    const roleField=merged?'prompt':roleMode(id);
+    const mainField=!merged&&promptMode==='negative'?'negative':'prompt';
+    setJump({field:id?characterField(id,roleField):mainField});
+  }
+  // Wait until React has revealed the existing textarea. Keep its native selection and undo stack.
+  useLayoutEffect(()=>{
+    if(!jump)return;
+    const input=document.getElementById(promptElementId(jump.field));
+    input?.focus({preventScroll:true});
+    input?.closest('.character, .prompt-content')?.scrollIntoView({block:'start',inline:'nearest'});
+  },[jump]);
   const negativePreset=splitNegativePreset(s.negative,s.model).preset;
-  const cardStrip = (owner, field, key, label) => <PromptCardStrip key={field} cards={validCards(owner[key+'Cards'],owner[key])} field={field} label={label} selection={cardSelection} saving={savingCard} onSave={onSaveCard} onRemove={onRemoveCard} onLibrary={onCardLibrary} onEdit={onEditCard} onPick={onPickCard} libraryRevision={libraryRevision} active={active&&(!merged?tab==='characters':!layout.characters?.[owner.id])&&!(merged&&layout.fields?.[field])&&(merged||roleMode(owner.id)===key)}/>;
+  const cardStrip = (owner, field, key, label) => {
+    const visible=owner===s
+      ? mainOpen&&(merged||tab==='prompt'&&promptMode===(key==='prompt'?'positive':'negative'))
+      : merged?!layout.characters?.[owner.id]:tab==='characters'&&roleMode(owner.id)===key;
+    return <PromptCardStrip key={field} field={field} label={label} text={owner[key]||''}
+      cards={validCards(owner[key+'Cards'],owner[key]||'',field)} paused={owner.enabled===false}
+      selection={cardSelection} saving={savingCard} onSave={onSaveCard} onRemove={onRemoveCard}
+      onLibrary={onCardLibrary} onEdit={onEditCard} onPick={onPickCard} onApplyChange={onApplyCardChange}
+      libraryRevision={libraryRevision} active={active&&visible&&!(medium&&key==='negative')&&!(merged&&layout.fields?.[field])}/>;
+  };
   function switchPromptTab(event) {
     if (medium || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     event.preventDefault();
@@ -92,39 +139,44 @@ export default function PromptPanel({ state: s, update, tab, setTab,cardSelectio
     update("characters", copy);
   };
   const duplicateChar = (c, index) => {
-    const max = modelSpec(requestModel(s)).webCapabilities.maxCharacters;
-    if (s.characters.length >= max) return;
+    if (s.characters.length >= maxCharacters) return;
     const copy = [...s.characters];
+    const id=crypto.randomUUID();
     copy.splice(index + 1, 0, {
       ...c,
-      id: crypto.randomUUID(),
+      id,
       name: c.name ? `${c.name} 副本` : "",
       promptCards: undefined,
       negativeCards: undefined,
     });
     update("characters", copy);
+    jumpToEditor(id);
   };
+  const count=s.characters.length>0&&<span className="count">启用 {enabledCount} / {s.characters.length}</span>;
   return (
     <>
-      <div className="tabs" role="tablist" aria-label="提示内容" hidden={merged}>
-        {[
-          ["prompt", "提示词"],
-          ["characters", "角色"],
-        ].map(([id, label]) => (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => setTab(id)}
-          >
-            {label}
-            {id === "characters" && s.characters.length > 0 ? (
-              <span className="count">{s.characters.length}</span>
-            ) : null}
-          </button>
-        ))}
+      <div className="tabs prompt-navigation" hidden={merged&&!s.characters.length}>
+        <div role="tablist" aria-label="提示内容" hidden={merged}>
+          <button type="button" role="tab" aria-selected={tab==='prompt'} onClick={()=>jumpToEditor(null)}>提示词</button>
+          <button type="button" role="tab" aria-selected={tab==='characters'} onClick={()=>setTab('characters')}>角色{count}</button>
+        </div>
+        {merged&&<button type="button" className="prompt-return" aria-label="返回主提示词" onClick={()=>jumpToEditor(null)}>主词</button>}
+        {merged&&count}
+        {s.characters.length>0&&<div className="character-jumps" role="group" aria-label="角色直达">
+          {s.characters.map((c,i)=>{
+            const name=c.name?.trim();
+            const paused=c.enabled===false;
+            const label=`跳到角色 ${i+1}${name?' · '+name:''}${paused?' · 已停用':''}`;
+            return <button key={c.id} type="button" title={label} aria-label={label}
+              className={paused?'is-paused':''}
+              aria-current={(merged||tab==='characters')&&focusedRole===c.id?'true':undefined}
+              onClick={()=>jumpToEditor(c.id)}>
+              <b>{i+1}</b>{name&&s.characters.length<=2&&<span>{name}</span>}
+            </button>;
+          })}
+        </div>}
       </div>
-      <div className="prompt-content prompt-layout-section" hidden={!merged&&tab!=="prompt"}>
+      <div className="prompt-content prompt-layout-section" hidden={!merged&&tab!=="prompt"} onFocusCapture={()=>setFocusedRole(null)}>
           <div className="prompt-layout-heading" hidden={!merged}><button type="button" aria-expanded={mainOpen} aria-controls="main-prompt-editor main-prompt-extras" onClick={onToggleMain}>{mainOpen?<ChevronDown size={16}/>:<ChevronRight size={16}/>}主提示词</button><small>正面 / 负面</small></div>
           <div id="main-prompt-editor" className="prompt-editor" hidden={!mainOpen} title="提示词随内容伸缩，也可拖动输入框右下角调整">
             <div
@@ -181,7 +233,7 @@ export default function PromptPanel({ state: s, update, tab, setTab,cardSelectio
                 }
                 value={s.prompt}
                 spellCheck="false"
-                onChange={(e) => update("prompt", e.target.value,e.nativeEvent?.inputType)}
+                onChange={changePrompt}
               />
               <div className="prompt-editor-footer">
                 <label className="official-preset-control">官方正面预设<select aria-label="官方正面预设" value={qualityPresets(s.model).includes(s.qualityPreset)?s.qualityPreset:'standard'} disabled={!s.quality} onChange={e=>update('qualityPreset',e.target.value)}><option value="standard">Standard · 标准</option>{qualityPresets(s.model).includes('light')&&<option value="light">Light · 轻量</option>}</select></label>
@@ -216,7 +268,7 @@ export default function PromptPanel({ state: s, update, tab, setTab,cardSelectio
                 placeholder="描述你希望避免出现的内容…"
                 value={s.negative}
                 spellCheck="false"
-                onChange={(e) => update("negative", e.target.value,e.nativeEvent?.inputType)}
+                onChange={changePrompt}
               />
               <div className="prompt-editor-footer">
                 <div className="prompt-presets official-preset-controls">
@@ -228,7 +280,9 @@ export default function PromptPanel({ state: s, update, tab, setTab,cardSelectio
           </div>
           <div id="main-prompt-extras" className="main-prompt-extras" hidden={!mainOpen}>
           <TagSuggestionSlot id="main-tag-suggestions" mode={suggestionMode}/>
-          {['prompt','negative'].map(key=><div key={key} hidden={(medium&&key==='negative')||(merged?!!layout.fields?.[key]:promptMode!==(key==='prompt'?'positive':'negative'))}><PromptCardStrip label={merged?(key==='prompt'?'本次正面卡片':'本次负面卡片'):undefined} cards={validCards(s[key+'Cards'],s[key])} field={key} selection={cardSelection} saving={savingCard} onSave={onSaveCard} onRemove={onRemoveCard} onLibrary={onCardLibrary} onEdit={onEditCard} onPick={onPickCard} libraryRevision={libraryRevision} active={active&&mainOpen&&!(merged&&layout.fields?.[key])&&(merged||tab==='prompt'&&promptMode===(key==='prompt'?'positive':'negative'))}/></div>)}
+          {['prompt','negative'].map(key=><div key={key} hidden={(medium&&key==='negative')||(merged?!!layout.fields?.[key]:promptMode!==(key==='prompt'?'positive':'negative'))}>
+            {cardStrip(s,key,key,merged?(key==='prompt'?'本次正面卡片':'本次负面卡片'):undefined)}
+          </div>)}
           </div>
         </div>
         <div className="characters prompt-layout-section" hidden={!merged&&tab!=="characters"}>
@@ -242,7 +296,7 @@ export default function PromptPanel({ state: s, update, tab, setTab,cardSelectio
           />
           {s.coords&&<button className="wide character-position-entry" onClick={()=>onPosition(s.characters[0]?.id)}><Move size={15}/>在画布中定位</button>}
           {s.characters.map((c, i) => (
-            <section className="character" key={c.id}>
+            <section className="character" key={c.id} onFocusCapture={()=>setFocusedRole(c.id)}>
               <div className="section-label character-head-row">
                 <button type="button" className="character-fold-button" hidden={!merged} aria-expanded={!layout.characters?.[c.id]} aria-controls={`character-body-${c.id}`} onClick={()=>onToggleCharacter?.(c.id)}>{layout.characters?.[c.id]?<ChevronRight size={15}/>:<ChevronDown size={15}/>}角色 {i+1}</button>
                 <strong hidden={merged} className="character-index-badge">角色 {i + 1}</strong>
@@ -256,19 +310,17 @@ export default function PromptPanel({ state: s, update, tab, setTab,cardSelectio
                   onChange={(e) => charUpdate(c.id, "name", e.target.value)}
                 />
                 <div className="character-head-actions">
+                  <button type="button" title={`复制角色 ${i + 1}`} aria-label={`复制角色 ${i + 1}`} disabled={s.characters.length >= maxCharacters} onClick={() => duplicateChar(c, i)}><Copy size={14} /></button>
                   <button type="button" title={`上移角色 ${i + 1}`} aria-label={`上移角色 ${i + 1}`} disabled={i === 0} onClick={() => moveChar(i, -1)}><ArrowUp size={13} /></button>
                   <button type="button" title={`下移角色 ${i + 1}`} aria-label={`下移角色 ${i + 1}`} disabled={i === s.characters.length - 1} onClick={() => moveChar(i, 1)}><ArrowDown size={13} /></button>
-                  <button type="button" title={`复制角色 ${i + 1}`} aria-label={`复制角色 ${i + 1}`} disabled={s.characters.length >= modelSpec(requestModel(s)).webCapabilities.maxCharacters} onClick={() => duplicateChar(c, i)}><Copy size={13} /></button>
                   <button
                     type="button"
+                    className="character-remove"
                     title={`移除角色 ${i + 1}`}
                     aria-label={`移除角色 ${i + 1}`}
-                    onClick={() =>
-                      update(
-                        "characters",
-                        s.characters.filter((x) => x.id !== c.id),
-                      )
-                    }
+                    onClick={() => onRemoveCharacter
+                      ? onRemoveCharacter(c.id)
+                      : update("characters",s.characters.filter(x=>x.id!==c.id))}
                   >
                     <Trash2 size={14} />
                   </button>
@@ -276,7 +328,7 @@ export default function PromptPanel({ state: s, update, tab, setTab,cardSelectio
               </div>
               <Toggle
                 label={`启用角色 ${i + 1}`}
-                checked={c.enabled}
+                checked={c.enabled!==false}
                 onChange={(v) => charUpdate(c.id, "enabled", v)}
               />
               <div id={`character-body-${c.id}`} className="character-body" hidden={merged&&!!layout.characters?.[c.id]}>
@@ -286,7 +338,7 @@ export default function PromptPanel({ state: s, update, tab, setTab,cardSelectio
                 </div>
                 {['prompt','negative'].map(mode=><div key={mode} id={`role-${c.id}-${mode}-panel`} className={merged&&layout.fields?.[characterField(c.id,mode)]?"prompt-field-folded":""} role="tabpanel" aria-labelledby={`role-${c.id}-${mode}-tab`} hidden={(medium&&mode==='negative')||(!merged&&roleMode(c.id)!==mode)}>
                   <h4 className="merged-prompt-label" hidden={!merged}>{mode==='prompt'?'正面 Prompt':<button type="button" aria-label={`角色 ${i+1} 负面折叠`} aria-expanded={!layout.fields?.[characterField(c.id,mode)]} aria-controls={promptElementId(characterField(c.id,mode))} onClick={()=>onToggleField?.(characterField(c.id,mode))}>{layout.fields?.[characterField(c.id,mode)]?<ChevronRight size={14}/>:<ChevronDown size={14}/>}负面 Undesired Content</button>}</h4>
-                  <WeightedPromptInput autoResize active={active&&(!merged?tab==='characters':!layout.characters?.[c.id]&&!layout.fields?.[characterField(c.id,mode)])&&(merged||roleMode(c.id)===mode)} id={promptElementId(characterField(c.id,mode))} onCompositionStart={()=>setComposingField(characterField(c.id,mode))} onCompositionEnd={()=>setComposingField(null)} onReplaceRange={edit=>onReplacePromptRange?.(characterField(c.id,mode),edit)} suggestionMode={active&&(!merged?tab==='characters':!layout.characters?.[c.id]&&!layout.fields?.[characterField(c.id,mode)])?suggestionMode:'off'} suggestionTarget={`role-${c.id}-suggestions`} data-prompt-field={characterField(c.id,mode)} aria-label={`角色 ${i+1} ${mode==='prompt'?'正面':'负面'}提示词`} rows={3} placeholder={mode==='prompt'?'描述这个角色的外观、服装与动作…':'描述这个角色需要避免出现的内容…'} value={c[mode]} onChange={e=>update(characterField(c.id,mode),e.target.value,e.nativeEvent?.inputType)}/>
+                  <WeightedPromptInput autoResize active={active&&(!merged?tab==='characters':!layout.characters?.[c.id]&&!layout.fields?.[characterField(c.id,mode)])&&(merged||roleMode(c.id)===mode)} id={promptElementId(characterField(c.id,mode))} onCompositionStart={()=>setComposingField(characterField(c.id,mode))} onCompositionEnd={()=>setComposingField(null)} onReplaceRange={edit=>onReplacePromptRange?.(characterField(c.id,mode),edit)} suggestionMode={active&&(!merged?tab==='characters':!layout.characters?.[c.id]&&!layout.fields?.[characterField(c.id,mode)])?suggestionMode:'off'} suggestionTarget={`role-${c.id}-suggestions`} data-prompt-field={characterField(c.id,mode)} aria-label={`角色 ${i+1} ${mode==='prompt'?'正面':'负面'}提示词`} rows={3} placeholder={mode==='prompt'?'描述这个角色的外观、服装与动作…':'描述这个角色需要避免出现的内容…'} value={c[mode]} onChange={changePrompt}/>
                   <div className="prompt-editor-footer"><small>随内容伸缩 · 也可拖动调整</small>{fieldActions(characterField(c.id,mode),`角色 ${i+1} ${mode==='prompt'?'正面':'负面'}提示词`,c[mode])}</div>
                 </div>)}
               </div>
@@ -301,20 +353,12 @@ export default function PromptPanel({ state: s, update, tab, setTab,cardSelectio
           ))}
           <button
             className="wide"
-            disabled={s.characters.filter(c=>c.enabled!==false).length>=modelSpec(requestModel(s)).webCapabilities.maxCharacters}
-            onClick={() =>
-              update("characters", [
-                ...s.characters,
-                {
-                  id: crypto.randomUUID(),
-                  prompt: "",
-                  negative: "",
-                  x: 0.5,
-                  y: 0.5,
-                  enabled: true,
-                },
-              ])
-            }
+            disabled={enabledCount>=maxCharacters}
+            onClick={() => {
+              const id=crypto.randomUUID();
+              update("characters",[...s.characters,{id,prompt:"",negative:"",x:.5,y:.5,enabled:true}]);
+              jumpToEditor(id);
+            }}
           >
             <Plus size={16} /> 添加角色
           </button>

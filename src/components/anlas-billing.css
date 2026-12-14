@@ -1,0 +1,25 @@
+.anlas-panel .billing-plan,.anlas-panel .billing-controls>section,.billing-receipt {
+ padding: 14px 16px;
+ border: 1px solid var(--fx-line,#dfe9f5);
+ border-radius: 10px;
+ background: var(--fx-field,#fafcff);
+ font-size: 13px;
+ line-height: 1.7;
+ min-width: 0;
+ overflow-wrap: anywhere;
+}
+.billing-plan strong,.billing-controls strong {color:var(--fx-accent,#5080bd)}
+.billing-plan small,.anlas-panel .usage-row small {display:block}
+.billing-controls {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.billing-plan p,.billing-controls p {font-size:12px;color:var(--fx-muted,inherit);margin:6px 0}
+.billing-controls h3,.billing-plan h3 {font-size:14px;margin:0 0 6px}
+.billing-receipt {margin-bottom:12px}
+.billing-limit {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.billing-limit label {display:flex;align-items:center;gap:6px}
+.billing-limit input {width:6em}
+.anlas-panel .usage-row {overflow-wrap:anywhere}
+.anlas-panel .usage-row>span>button {font-size:11px;margin-left:6px;min-height:26px}
+@media(max-width:740px){
+ .billing-controls {grid-template-columns:minmax(0,1fr)}
+ .anlas-counters>div {min-width:0;overflow-wrap:anywhere}
+}

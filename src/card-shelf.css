@@ -28,3 +28,33 @@
 /* Keyboard focus stays inside scrolling card racks (FX UI polish 2026-12-05). */
 .quick-card:focus-visible,.hanging-card-frame:focus-visible{outline-offset:1px}
 .quick-card-search:focus-within{border-color:var(--fx-accent,#3484ee)}.quick-card-search input:focus-visible{outline:0}
+
+/* Keep status and version legible without hover, even when the cover is absent. */
+.prompt-card-rack .hanging-card-slot{height:auto;min-height:100px;display:flex;flex-direction:column;align-items:center;gap:4px;flex-basis:78px}
+.prompt-card-rack .card-hanger{left:calc(50% - 6px)}
+.hanging-card-slot .card-span-status{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:74px;min-height:22px;line-height:1.45;padding:2px 0;font-size:11px;background:transparent;border:0;color:var(--fx-text,#405b77);box-shadow:none}
+.card-span-status>span{white-space:nowrap}
+.card-span-status .card-changed,.card-span-status .card-unlinked{font-weight:650;border-bottom:2px solid #c98c45}
+.card-span-status .card-unlinked{border-bottom-style:dashed}
+.card-span-status .card-version{font-weight:600}
+.card-span-status .card-view-change{text-decoration:underline;text-underline-offset:2px;color:var(--fx-accent,#265ca1)}
+.hanging-card-slot.detached .hanging-card-frame>img{filter:grayscale(1);opacity:.65}
+.prompt-card-review{min-width:0;padding:10px 11px;margin:5px 0 3px;font-size:12px;line-height:1.55;border:1px solid var(--fx-line,#cad9ec);border-radius:8px;background:var(--fx-panel,#fff);color:var(--fx-text,#304d6e);overflow-wrap:anywhere}
+.prompt-card-review>header,.prompt-card-review .card-library-action{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.prompt-card-review>header button{flex-shrink:0;min-width:26px;padding:4px}
+.prompt-card-review p,.prompt-card-review .card-library-action span{font-size:11px;color:var(--fx-text,#46617f);margin:5px 0}
+.prompt-card-review .card-fragment{margin-top:8px;min-width:0}
+.prompt-card-review .card-fragment b{font-size:11px;font-weight:600}
+.prompt-card-review .card-fragment pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:154px;overflow:auto;line-height:1.55;font:inherit;font-family:ui-monospace,monospace;padding:6px 8px;border-radius:5px;background:var(--fx-field,#f4f7fc);color:inherit;margin:3px 0}
+.prompt-card-review .card-fragment mark{background:color-mix(in srgb,#deaa41 32%,transparent);color:inherit;text-decoration:underline;text-underline-offset:2px}
+.prompt-card-review label{display:block;font-size:12px}
+.prompt-card-review label textarea{display:block;width:100%;margin:5px 0;font-size:13px;line-height:1.5;min-height:90px;resize:vertical}
+.prompt-card-review>footer{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.prompt-card-review>footer button,.prompt-card-review .card-library-action button{font-size:11px;min-height:29px;padding:5px 8px}
+.prompt-card-review .card-library-action{margin-top:10px;padding-top:8px;border-top:1px solid var(--fx-line,#dbe4ef)}
+.prompt-card-review .card-library-action button{flex-shrink:0}
+.prompt-card-review>footer .card-remove-edit{border-color:#c68178}
+@media(max-width:900px){
+ .studio.mobile-prompt .prompt-card-review{scroll-margin-block:105px calc(176px + env(safe-area-inset-bottom))}
+ .studio.mobile-prompt .prompt-card-review button{min-height:34px;font-size:12px}
+}

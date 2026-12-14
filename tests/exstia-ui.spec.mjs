@@ -1,3 +1,4 @@
+import {openWorkbenchTool} from './fixtures/workbench-nav.mjs';
 import {test,expect} from '@playwright/test';
 import {mkdir} from 'node:fs/promises';
 import pkg from '../package.json' with {type:'json'};
@@ -14,7 +15,7 @@ async function setup(page,skin='classic',mode='classic'){
 }
 test('native skin picker retains textarea identity, selection, loading choice and classic remains lazy',async({page})=>{
  const ctx=await setup(page);expect(ctx.art).toEqual([]);await page.evaluate(()=>{window.exstiaEditor=document.querySelector('#positive');window.exstiaEditor.setSelectionRange(3,8)});
- for(const [id,name] of skins){await page.getByLabel('皮肤与加载画面',{exact:true}).click();await page.getByRole('radio',{name,exact:true}).check();await page.getByLabel('关闭功能面板',{exact:true}).click();await expect(page.locator('.app')).toHaveAttribute('data-workbench-skin',id);expect(await page.evaluate(()=>window.exstiaEditor===document.querySelector('#positive'))).toBe(true);expect(await page.getByLabel('正面提示词',{exact:true}).evaluate(e=>[e.selectionStart,e.selectionEnd])).toEqual([3,8]);expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('lucifer-fx-appearance-v1')).loadingSkin)).toBe('random');}
+ for(const [id,name] of skins){await openWorkbenchTool(page,'皮肤与加载画面');await page.getByRole('radio',{name,exact:true}).check();await page.getByLabel('关闭功能面板',{exact:true}).click();await expect(page.locator('.app')).toHaveAttribute('data-workbench-skin',id);expect(await page.evaluate(()=>window.exstiaEditor===document.querySelector('#positive'))).toBe(true);expect(await page.getByLabel('正面提示词',{exact:true}).evaluate(e=>[e.selectionStart,e.selectionEnd])).toEqual([3,8]);expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('lucifer-fx-appearance-v1')).loadingSkin)).toBe('random');}
  expect(ctx.errors).toEqual([]);expect(ctx.writes).toEqual([]);
 });
 for(const [skin,,quote] of skins)for(const mode of ['classic','merged'])test(`${skin} ${mode}: weights, model, cards, responsive art and independent inspector widths`,async({page})=>{

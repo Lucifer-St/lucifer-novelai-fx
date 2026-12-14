@@ -19,6 +19,7 @@ async function setup(page,skin){
   if(!localStorage.getItem(appearanceKey))localStorage.setItem(appearanceKey,JSON.stringify({version:1,workbenchSkin:skin,loadingSkin:'classic',motion:'off'}));
   localStorage.setItem('lucifer-share-release-seen-v1',version);
   localStorage.setItem('lucifer-share-setup-seen-v1','true');
+  localStorage.setItem('lucifer-share-auto-update-check-v1','off');
  },{skin,version:RELEASE_NOTES.version,state:{...defaults(),prompt},appearanceKey:APPEARANCE_KEY});
  await page.route('**/api/**',async route=>{
   const request=route.request(),path=new URL(request.url()).pathname;

@@ -1,0 +1,27 @@
+/* No theme artwork or workbench copy is inherited by the standby surface. */
+html[data-fx-shield=on],html[data-fx-shield=on] body,
+html[data-fx-shield=on] dialog.fx-guard::backdrop{background:#253653!important}
+html[data-fx-shield=on] dialog.fx-guard{
+  position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+  overflow:hidden;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;
+  color:#fff;background:#263d5a;outline:none;
+}
+.clock-face,.clock-scene{position:absolute;inset:0;width:100%;height:100%;user-select:none}
+.clock-face{isolation:isolate;font:14px/1.4 "Segoe UI","Microsoft YaHei UI",sans-serif}
+.clock-reading{position:absolute;top:clamp(10%,15vh,18%);inset-inline:0;text-align:center;color:#fffaf3;
+  text-shadow:0 1px 14px #21395926;font-weight:400;font-size:clamp(14px,1.35vw,22px);letter-spacing:.13em}
+.clock-reading time{display:block;font:300 clamp(70px,min(13vw,19vh),205px)/1.13 "Segoe UI Light","Segoe UI",sans-serif;
+  letter-spacing:-.035em;margin:0 0 .08em -.045em;font-variant-numeric:tabular-nums}
+.clock-controls{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column-reverse;align-items:center;gap:6px;white-space:nowrap}
+dialog.fx-guard .clock-controls button{background:transparent;border:none;color:#fff;box-shadow:none;border-radius:30px;
+  font-size:13px;line-height:20px;font-weight:400;cursor:pointer;justify-content:center;min-height:40px;padding-inline:15px}
+dialog.fx-guard .clock-controls .clock-toggle{width:48px;height:44px;opacity:.58;padding:0}
+.clock-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
+dialog.fx-guard .clock-controls button:is(:focus-visible,:hover){background:#ffffff1c;opacity:1}
+dialog.fx-guard .clock-controls button:focus-visible{outline:1px solid #ffffff90;outline-offset:2px}
+.clock-options{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;width:max-content;max-width:90vw;
+  background:#112440a8;border:1px solid #ffffff21;border-radius:26px;padding:4px;backdrop-filter:blur(14px)}
+.clock-options>span{color:#d7e4ef;font-size:12px;padding:0 12px}
+@media(max-aspect-ratio:4/5){.clock-reading{top:22%}.clock-reading time{font-size:clamp(68px,21vw,134px)}}
+@media(max-height:480px){.clock-reading{top:9%}.clock-controls{bottom:5px}}

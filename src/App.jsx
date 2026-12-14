@@ -1,14 +1,18 @@
 import {Dices,ClipboardPaste} from 'lucide-react';
 import {recordStyleTest} from './lib/style-test.mjs';
 import {styleEdit,styleComparison} from './lib/style-draw.mjs';
-const StyleDraw=lazy(()=>import('./components/StyleDraw'));
-import TopbarMoreMenu from './components/TopbarMoreMenu';
+import TopbarMoreMenu,{AssetMenu} from './components/TopbarMoreMenu';
+import {readResultRecipe,resultRequestUrl} from './lib/result-recipe.mjs';
+import {resultBlob} from './lib/image.mjs';
+import {imageSeed} from '../shared/image-seed.mjs';
 import ResultRecipePopover from './components/ResultRecipePopover';
 import ShortcutHelpDialog from './components/ShortcutHelpDialog';
 import ImageViewport, {ImageViewControls} from './components/ImageViewport';
 import HistorySidebar from './components/HistorySidebar';
+import GenerationLine from './components/GenerationLine';
+import {generationWait} from './lib/generation-wait.mjs';
 import GenerationCostBadge from './components/GenerationCostBadge';
-import {quoteComparisonTotal} from './lib/generation-cost.mjs';
+import {generationEstimate} from './lib/generation-cost.mjs';
 import usePromptLayout from './hooks/usePromptLayout';
 import {openLocalFolder} from './lib/local-files.mjs';
 import {changeGenerationMode,restoreGenerationMode,cleanComparisonMode} from './lib/generation-mode.mjs';
@@ -45,22 +49,19 @@ import './inspector.css';
 import PendingImage from './components/PendingImage';
 import LoadingArtwork from './components/LoadingArtwork';
 import useAppearance from './hooks/useAppearance';
-import {isExstiaSkin,ExstiaInspectorArt,ExstiaSkinBadge,ExstiaGenerateBadge} from './components/ExstiaTheme';
+import {isExstiaSkin,ExstiaInspectorArt,ExstiaGenerateBadge} from './components/ExstiaTheme';
 import {ThemePromptHeader,ThemeInspectorArt,ThemeWorkbenchBanner,useNarrowWorkbench} from './components/WorkbenchTheme';
 import {resolveLoadingSkin,CHARACTER_UI_SKINS} from './lib/loading-skins.mjs';
 import CharacterPositionCanvas from './components/CharacterPositionCanvas';
 import {TAG_MODE_KEY,TAG_SOURCE_KEY} from './lib/tag-suggestions.mjs';
 import {readPromptTarget,writePromptTarget,promptElementId,isNegativeTarget} from './lib/prompt-targets.mjs';
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Sparkles,
-  Bot,
-  Mail,
-  Shirt,
+  SlidersHorizontal,
   Image as ImageIcon,
   Download,
   Upload,
-  SlidersHorizontal,
   Palette,
   History,
   Code2,
@@ -105,14 +106,12 @@ import { resizeSource, readImageFile, createPreciseReference } from "./lib/image
 import {changeReferenceMode} from "./lib/reference-drafts.mjs";
 import {danbooruImageUrl} from "./lib/danbooru.mjs";
 import {useComparisons} from './hooks/useComparisons';
-import {ComparisonControls,ComparisonBoard} from './components/ComparisonPanel';
-import {comparisonDefaults,disarmedComparisonConfig,planComparison,variantState,COMPARISON_FIELDS} from './lib/comparison.mjs';
+import {ComparisonControls,ComparisonBoard,ComparisonConfirmation} from './components/ComparisonPanel';
+import {comparisonDefaults,disarmedComparisonConfig,variantState,COMPARISON_FIELDS} from './lib/comparison.mjs';
 import FeatureDialog from './components/FeatureDialog';
 import {api} from './lib/api.mjs';
 import {recordCardUse} from './lib/card-usage.mjs';
-import AtlasIcon from './components/AtlasIcon';
-import {quoteAnlas} from './lib/anlas.mjs';
-import {cardSnapshot,insertCard,removeCard,rebaseCards,replaceRangeCards,validCards} from './lib/prompt-cards.mjs';
+import {cloneCharacterWithCards,cardSnapshot,insertCard,removeCard,rebaseCards,replaceRangeCards,validCards} from './lib/prompt-cards.mjs';
 import "./styles.css";
 import "./light-theme.css";
 import './features.css';
@@ -128,6 +127,15 @@ import './character-ui.css';
 import './panel-layout.css';
 import './components/precure-theme.css';
 import './components/exstia-theme.css';
+import './studio-flow.css';
+import PickDialog from './components/PickDialog';
+import {GenerationFailure} from './components/GenerationProgress';
+import ResultContext from './components/ResultContext';
+import PrivacyGuard,{ShieldButton,usePrivacy} from './components/PrivacyGuard';
+import {usePicks} from './hooks/usePicks';
+import ShareExport from './components/ShareExport';
+import './phase226.css';
+const StyleDraw=lazy(()=>import('./components/StyleDraw'));
 const ReleaseCenter=lazy(()=>import('./components/ReleaseCenter').then(m=>({default:m.ReleaseCenter})));
 const LibraryPanel=lazy(()=>import('./components/LibraryPanel'));
 const GeneratedLibraryPanel=lazy(()=>import('./components/GeneratedLibraryPanel'));
@@ -150,13 +158,8 @@ function initialState() {
       });
       if (recovered.changed) {
         try {
-          if (
-            !localStorage.getItem("novelai-studio-before-parameter-recovery-v2")
-          )
-            localStorage.setItem(
-              "novelai-studio-before-parameter-recovery-v2",
-              original,
-            );
+          for (const key of ["novelai-studio-before-parameter-recovery-v2", "novelai-studio-before-model-parameter-recovery-v1"])
+            if (!localStorage.getItem(key)) localStorage.setItem(key, original);
         } catch {}
       }
       return restoreGenerationMode(recovered.state);
@@ -172,6 +175,7 @@ export default function App() {
     [tab, setTab] = useState("prompt"),
     [page, setPage] = useState("studio"),
     [mobile, setMobile] = useState("prompt"),
+    [freshResult,setFreshResult] = useState(false),
     [historyPhase,setHistoryPhase] = useState("loading"),
     [historyError,setHistoryError] = useState(""),
     [history, setHistory] = useState([]),
@@ -190,7 +194,7 @@ export default function App() {
     [error, setError] = useState(""),
     [notice, setNotice] = useState(() =>
       Object.keys(state.quarantinedParameters || {}).length
-        ? `已隔离 ${Object.keys(state.quarantinedParameters).length} 个未识别的旧参数；提示词、角色和正常设置已保留。`
+        ? `已隔离 ${Object.keys(state.quarantinedParameters).length} 个不兼容或未识别的旧参数；提示词、角色和正常设置已保留。`
         : "",
     ),
     [jsonOpen, setJsonOpen] = useState(false),
@@ -218,6 +222,7 @@ export default function App() {
   const [opusBatch,setOpusBatch]=useState(()=>{try{return localStorage.getItem('lucifer-opus-batch-enabled-v1')==='true';}catch{return false;}});
   const [retryUnsent,setRetryUnsent]=useState(()=>{try{return localStorage.getItem('lucifer-retry-unsent-v1')==='true';}catch{return false;}});
   const [batchJob,setBatchJob]=useState(null),batchDelivered=useRef(new Set());
+  const privacy=usePrivacy();
   const [shareSettings,setShareSettings]=useState(null),[basicMode,setBasicMode]=useState(true);
   const [releaseOpen,setReleaseOpen]=useState(()=>needsReleaseNotes(localStorage));
   function closeReleaseNotes(){try{localStorage.setItem(RELEASE_SEEN_KEY,RELEASE_NOTES.version);}catch{}setReleaseOpen(false);}
@@ -231,16 +236,31 @@ export default function App() {
   const [resetAnlas,setResetAnlas]=useState(false);
   useEffect(()=>{if(!notice||error||/^已隔离/.test(notice)||(undoApply&&!/^(已保存到|图片已保存在)/.test(notice)))return;const timer=setTimeout(()=>setNotice(''),3000);return()=>clearTimeout(timer);},[notice,error,undoApply]);
   const connection=useStudioConnection();
-  useEffect(()=>{let live=true;api('/api/settings').then(config=>{if(!live)return;setShareSettings(config);setBasicMode(config.beginner);if(!needsReleaseNotes(localStorage)&&!config.tutorialComplete&&!localStorage.getItem('lucifer-share-setup-seen-v1')){localStorage.setItem('lucifer-share-setup-seen-v1','true');setFeature({type:'settings',initialTab:'connection'});}}).catch(e=>setError(e.message));return()=>{live=false;};},[]);
-  useEffect(()=>{if(!releaseOpen&&shareSettings&&!shareSettings.tutorialComplete&&!localStorage.getItem('lucifer-share-setup-seen-v1')){localStorage.setItem('lucifer-share-setup-seen-v1','true');setFeature({type:'settings',initialTab:'connection'});}},[releaseOpen,shareSettings]);
+  useEffect(()=>{
+    let live=true;
+    api('/api/settings').then(config=>{
+      if(!live)return;
+      setShareSettings(config);
+      setBasicMode(config.beginner);
+    }).catch(e=>{if(live)setError(e.message);});
+    return()=>{live=false;};
+  },[]);
+  // A hidden startup dialog would still take modal focus away from the clock.
+  useEffect(()=>{
+    if(privacy.covered||releaseOpen||!shareSettings||shareSettings.tutorialComplete)return;
+    if(localStorage.getItem('lucifer-share-setup-seen-v1'))return;
+    localStorage.setItem('lucifer-share-setup-seen-v1','true');
+    setFeature({type:'settings',initialTab:'connection'});
+  },[privacy.covered,releaseOpen,shareSettings]);
   function settingsSaved(config){setShareSettings(config);setBasicMode(config.beginner);connection.checkConnection();api('/api/anlas').then(setAnlas).catch(()=>{});}
   function translationSource(){const choice=promptSelection.current,target=readPromptTarget(editState,choice.field||'prompt');const text=target?.text??editState.prompt;return choice.end>choice.start?text.slice(choice.start,choice.end):text;}
   async function switchBasic(){const next=!basicMode;setBasicMode(next);try{const config=await api('/api/settings',{method:'POST',body:{beginner:next}});setShareSettings(config);}catch(e){setBasicMode(!next);setError(e.message);}}
 
-  const {status,models}=connection;
+  const {status}=connection;
   const historyLoad=useRef(null),historyStripRef=useRef(null),wasServerBusy=useRef(false);
   const {appearance,updateAppearance,appearanceError}=useAppearance();
   const narrowWorkbench=useNarrowWorkbench();
+  useEffect(()=>{if(!narrowWorkbench||mobile==='canvas'||busy)setFreshResult(false);},[narrowWorkbench,mobile,busy]);
   const imageViewer=useRef(null),internalImageDrag=useRef(null);
   const IMAGE_DRAG_TYPE='application/x-lucifer-result-image';
   const panelLayout=usePanelLayout({hidden:settingsHidden,narrow:narrowWorkbench,page,paused:viewerFocused});
@@ -259,14 +279,33 @@ export default function App() {
     dialogRef = useRef(null),
     promptSelection=useRef({id:'positive',label:'正面提示词',start:0,end:0}),
     cardTransaction=useRef(null),cardHistory=useRef(new Map()),latestEditor=useRef(null);
-  const comparison=useComparisons(state,setState,{onError:setError,onResult:acceptResult});
+  const picks=usePicks();
+  const [arrivals,setArrivals]=useState(null),[recovering,setRecovering]=useState(false);
+  const [privacyOpen,setPrivacyOpen]=useState(false);
+  const comparison=useComparisons(state,setState,{
+    pickSessionId:picks.activeId,cacheOnly:privacy.cacheOnly,
+    onError:setError,onResult:acceptResult,
+    pricingPolicy:anlas?.pricingPolicy||'opus',calibrations:anlas?.calibrations||[],
+    onAdopt:(next,result)=>{
+      replaceWorkbench(next,'已采用对照方案，未提交生成。');
+      if(result)selectBatchResult(history.find(h=>h.id===result.id)||result);
+    },
+    onShowBoard:({started})=>{
+      followResults.current=started;
+      setViewPending(false);setShowComparison(true);setEditingPositions(false);
+      setMobile('canvas');
+    }
+  });
   const editState=comparison.effective;
+  useEffect(()=>{
+    if(comparison.record&&!comparison.busy)api('/api/anlas').then(setAnlas).catch(()=>{});
+  },[comparison.record?.status,comparison.busy]);
   const [testRecords,setTestRecords]=useState([]);
   const testInFlight=useRef(false);
   const remoteJob=useGenerationJob({enabled:!!status?.generationJobs,activeId:status?.activeGeneration?.id,onUpdate:receiveJob,onError:message=>{busyRef.current=false;setBusy(false);if(testInFlight.current){testInFlight.current=false;setTestRecords(items=>items.map(t=>t.running?{...t,running:false,error:message}:t));return;}setError(message);setPending(p=>p?{...p,status:'failed',error:message}:null);}});
   function receiveJob(job,meta){
     const running=['queued','running','stopping'].includes(job.status);busyRef.current=running;setBusy(running);
-    if(!running&&['gateway_connect_timeout','gateway_connection_error','gateway_timeout'].includes(job.error?.code))connection.reportGatewayFailure(job.error.message);
+    if(!running&&['gateway_connect_timeout','gateway_connection_error','gateway_timeout','gateway_busy','gateway_cooldown','request_cancelled'].includes(job.error?.code))connection.reportGatewayFailure(job.error.message);
     if(job.status==='success')connection.reportGatewaySuccess();
     if(meta?.styleTest){
       testInFlight.current=running;
@@ -278,16 +317,18 @@ export default function App() {
       }
       return;
     }
+    if(!running&&job.status!=='success')api('/api/anlas').then(setAnlas).catch(()=>{});
+    if(!running&&job.error&&selected?.images?.[index])setViewPending(false);
     if(job.batch){
       setBatchJob(job);try{localStorage.setItem('lucifer-last-opus-batch-v1',job.id);}catch{}
       for(const item of job.batch.items){if(item.result?.images?.length&&!batchDelivered.current.has(`${job.id}:${item.index}`)){batchDelivered.current.add(`${job.id}:${item.index}`);acceptResult(item.result);}}
       if(running){setPending(old=>({...job,status:'running',startedAt:job.createdAt,loadingSkin:old?.id===job.id?old.loadingSkin:meta.loadingSkin||'classic'}));if(!job.batch.items.some(i=>i.result?.images?.length)&&followResults.current){setViewPending(true);setShowComparison(false);}}
-      else{setPending(null);if(job.error)setError(job.error.message);if(job.status==='stopped')setNotice('已停止后续图片，已完成的结果仍可查看和保存。');refreshHistory();connection.checkLocal();}
+      else{setPending(job.error?{...job,status:'failed',failure:job.error,error:job.error.message}:null);if(job.error)setError(job.error.message);if(job.status==='stopped')setNotice('已停止后续图片，已完成的结果仍可查看和保存。');refreshHistory();connection.checkLocal();}
       setStreamEvents(job.streamEvents||0);setStreamImage(job.preview||'');return;
     }
     if(running){setPending(old=>({...job,status:'running',startedAt:job.createdAt,loadingSkin:old?.id===job.id?old.loadingSkin:meta.loadingSkin||resolveLoadingSkin(appearance.loadingSkin,lastLoadingSkin.current)}));setStreamEvents(job.streamEvents||0);setStreamImage(job.preview||'');if(!pending&&followResults.current){setViewPending(true);setShowComparison(false);}}
     else if(job.status==='success'){acceptResult(job.result);setPending(null);}
-    else{const message=(job.error?.message||'本次没有取得最终回执')+(job.error?.requestId?` · 请求 ${job.error.requestId}`:'');setError(message);setPending(old=>({...job,status:'failed',startedAt:job.createdAt,loadingSkin:old?.loadingSkin||meta.loadingSkin||'classic',error:message}));}
+    else{const message=(job.error?.message||'本次没有取得最终回执')+(job.error?.requestId?` · 请求 ${job.error.requestId}`:'');setError(message);setPending(old=>({...job,status:'failed',startedAt:job.createdAt,loadingSkin:old?.loadingSkin||meta.loadingSkin||'classic',error:message,failure:job.error,billingUnknown:job.error?.billingUnknown,failureCode:job.error?.code}));}
     if(!running){refreshHistory();connection.checkLocal();}
   }
   useEffect(()=>{let cancelled=false;let id;try{id=localStorage.getItem('lucifer-last-opus-batch-v1');}catch{}if(/^[a-f0-9-]{36}$/.test(id||''))api('/api/generation-jobs/'+id).then(job=>{let remembered;try{remembered=localStorage.getItem('lucifer-last-opus-batch-v1');}catch{}if(!cancelled&&job.batch&&remembered===id)setBatchJob(current=>current||job);}).catch(()=>{});return()=>{cancelled=true;};},[]);
@@ -312,20 +353,56 @@ export default function App() {
   useEffect(()=>{setError('');},[feature?.type]);
   useEffect(()=>{api('/api/anlas').then(setAnlas).catch(()=>{});},[]);
   function exitImageMode(removeInput=false){setState(s=>changeGenerationMode(removeInput?{...s,source:'',mask:''}:s,'generate'));comparison.setConfig(c=>cleanComparisonMode(c,'generate'));setViewSource(false);setViewPending(false);setEditingPositions(false);setNotice(removeInput?'已移除输入图，返回文生图；提示词和其他参数保留。':'已返回文生图；提示词和参数保留，输入图仍留在当前窗口。');}
-  const update = (key, value, inputType='') => comparison.setEffective(s => {
+  const update = (key, value, inputType='',range) => comparison.setEffective(s => {
     const target=readPromptTarget(s,key);
     if(!target)return {...s,[key]:value};
-    const before=target.text,cards=validCards(target.cards,before);
+    const before=target.text,cards=validCards(target.cards,before,key);
     const historyKey=(comparison.config.enabled?comparison.variant:'A')+':'+key;
     const history=cardHistory.current.get(historyKey)||new Map();history.set(before,structuredClone(cards));
     const transaction=cardTransaction.current;
     let nextCards=transaction?.field===key&&transaction.text===value?transaction.cards:
-      ['historyUndo','historyRedo'].includes(inputType)&&history.has(value)?structuredClone(history.get(value)):rebaseCards(before,value,cards);
+      ['historyUndo','historyRedo'].includes(inputType)&&history.has(value)?structuredClone(history.get(value)):rebaseCards(before,value,cards,range);
     if(transaction?.field===key)cardTransaction.current=null;
     history.set(value,structuredClone(nextCards));while(history.size>40)history.delete(history.keys().next().value);cardHistory.current.set(historyKey,history);
     return writePromptTarget(s,key,value,nextCards);
   });
-  function acceptResult(result){if(followResults.current){setSelected(result);setIndex(0);imageViewer.current?.fit();setViewPending(false);setViewSource(false);}setHistory(h=>mergeHistory(h,[result]));api('/api/anlas').then(setAnlas).catch(()=>{});}
+  async function recoverImage(job){
+    if(recovering)return;
+    const id=(job.failure||job.error)?.recoveryId;
+    if(!id)return;
+    setRecovering(true);
+    try{
+      const entry=await api('/api/recover-result',{method:'POST',body:{id}});
+      if(entry.id!==id||!entry.images?.length)throw Error('补存回执不匹配，请核对历史。');
+      if(job.id)setPending(current=>current?.id===job.id?null:current);
+      setError('');setNotice('补存成功，未重新提交生成。');
+      if(!job.id&&!entry.comparison&&selected)followResults.current=false;
+      if(entry.comparison&&comparison.record&&entry.comparison.groupId===comparison.record.id){
+        await comparison.load(comparison.record.id);
+        setHistory(items=>mergeHistory(items,[entry]));
+        void picks.refresh();
+        api('/api/anlas').then(setAnlas).catch(()=>{});
+      }else{
+        if(entry.batch?.id){
+          const updated=await api('/api/generation-jobs/'+entry.batch.id).catch(()=>null);
+          if(updated)setBatchJob(old=>old?.id===updated.id?updated:old);
+        }
+        acceptResult(entry);
+      }
+    }catch(e){setError(e.message);}
+    finally{setRecovering(false);void connection.checkLocal();}
+  }
+  function acceptResult(result){
+    if(picks.activeId)void picks.refresh();
+    if(!followResults.current&&result.images?.length)setArrivals(old=>({latest:result,count:(old?.count||0)+result.images.length}));
+    if(followResults.current){
+      setFreshResult(narrowWorkbench&&mobile!=='canvas');
+      setSelected(result);setIndex(0);imageViewer.current?.fit();
+      setViewPending(false);setViewSource(false);
+    }
+    setHistory(h=>mergeHistory(h,[result]));
+    api('/api/anlas').then(setAnlas).catch(()=>{});
+  }
   const toggleSettings = () =>
     setSettingsHidden((value) => {
       try {
@@ -340,7 +417,7 @@ export default function App() {
   function endResultImageDrag(){internalImageDrag.current=null;dragDepth.current=0;setDraggingImage(false);}
   function isImageDrop(transfer){return Array.from(transfer.types).includes('Files')||(internalImageDrag.current&&Array.from(transfer.types).includes(IMAGE_DRAG_TYPE));}
   async function inspectDraggedResult(source){
-    try{const response=await fetch(source.url);if(!response.ok)throw Error('读取原图失败');const blob=await response.blob();await inspectImage(new File([blob],source.name,{type:blob.type||'image/png'}));}catch(error){setError(error.message);}
+    try{const blob=await resultBlob(source.url);await inspectImage(new File([blob],source.name,{type:blob.type||'image/png'}));}catch(error){setError(error.message);}
   }
   async function inspectImage(file) {
     if (!file) return;
@@ -380,13 +457,11 @@ export default function App() {
     try {
       const next = applyMetadata(state, importCandidate.metadata, options);
       if(next.prompt!==state.prompt)next.promptCards=[];if(next.negative!==state.negative)next.negativeCards=[];
-      setState(next);
-      comparison.disarm();
+      replaceWorkbench(next,'已导入所选图片参数，尚未提交生成。');
       setPage("studio");
       setTab("prompt");
       setMobile("prompt");
       setError("");
-      setNotice("已导入所选图片参数，尚未提交生成。");
       closeImageImport();
     } catch (error) {
       setError(error.message);
@@ -454,30 +529,27 @@ export default function App() {
     setMobile("canvas");
     closeImageImport();
   }
-  async function saveResult(entry=selected,imageIndex=index) {
+  async function saveResult(entry=selected,imageIndex=index,toOutput=false) {
     if (!entry?.id || savingImage) return;
     setSavingImage(true);
     try {
-      const response = await fetch("/api/save-result", {
+      const response = await fetch(toOutput?"/api/recover-output":"/api/save-result", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: entry.id, index:imageIndex }),
       });
       const result = await response.json();
       if (!response.ok) throw Error(result.error?.message || "保存失败");
-      const next = {
-        ...entry,
-        images: entry.images.map((image, i) =>
-          i === imageIndex ? result.image : image,
-        ),
+      if(!result.image||(result.id!=null&&result.id!==entry.id)||(result.index!=null&&result.index!==imageIndex))throw Error('保存回执与所选图片不符，请刷新历史核对。');
+      const patch=current=>current?.id!==entry.id?current:{
+        ...current,images:current.images.map((image,i)=>i===imageIndex?result.image:image),
+        ...(toOutput?{warnings:result.warnings||[]}:{})
       };
-      setSelected(next);
-      setHistory((entries) =>
-        entries.map((entry) => (entry.id === next.id ? next : entry)),
-      );
-      setNotice(
-        `${result.alreadySaved ? "图片已保存在" : "已保存到"}：${result.image.savedPath}`,
-      );
+      setSelected(patch);
+      setHistory(entries=>entries.map(patch));
+      if(picks.activeId)void picks.refresh();
+      setNotice(toOutput?'已补存到输出目录，未重新生成。':
+        (result.alreadySaved?'图片已保存在':'已保存到')+'：'+result.image.savedPath);
       setError(result.warnings?.join("；") || "");
     } catch (error) {
       setError(error.message);
@@ -487,14 +559,15 @@ export default function App() {
   }
   const spec =
     schema.models.find((m) => m.id === state.model) || schema.models[0];
-  let preview,
-    previewError = "";
-  try {
-    preview = buildRequest(editState);
-  } catch (e) {
-    previewError = e.message;
-  }
+  const { preview, previewError } = useMemo(() => {
+    try {
+      return { preview: buildRequest(editState), previewError: "" };
+    } catch (e) {
+      return { preview: undefined, previewError: e.message };
+    }
+  }, [editState]);
   async function refreshHistory(reset=false){
+    if(picks.ready||picks.error)void picks.refresh();
     historyLoad.current?.abort();const controller=new AbortController();historyLoad.current=controller;setHistoryLoadingMore(false);setHistoryPhase('loading');setHistoryError('');
     try{const data=await startupJSON('/api/history',{signal:controller.signal,timeoutMs:8000});if(controller.signal.aborted)return;if(!Array.isArray(data.entries))throw Error('历史记录格式无效');setHistory(previous=>mergeHistory(reset===true?[]:previous,data.entries));setHistoryNextCursor(data.nextCursor||null);setHistoryPhase('ready');}
     catch(e){if(!controller.signal.aborted){setHistoryPhase('error');setHistoryError(e.message);}}
@@ -511,9 +584,20 @@ export default function App() {
   useEffect(()=>{if(wasServerBusy.current&&!connection.serverBusy)refreshHistory();wasServerBusy.current=connection.serverBusy;},[connection.serverBusy]);
   const lastSavedMode=useRef(state.mode);
   useEffect(() => {
-    const save=()=>{try{localStorage.setItem('novelai-studio-v1',JSON.stringify(exportPreset(state)));}catch{}};
+    let dirty=true;
+    const save=()=>{
+      if(!dirty)return;
+      try{
+        localStorage.setItem('novelai-studio-v1',JSON.stringify(exportPreset(state)));
+        dirty=false;
+      }catch{
+        setError('当前草稿未能自动保存。请检查扩展 JSON 和浏览器存储空间，关闭前先保存草稿。');
+      }
+    };
     if(lastSavedMode.current!==state.mode){lastSavedMode.current=state.mode;save();return;}
-    const timer=setTimeout(save,450);return()=>clearTimeout(timer);
+    const timer=setTimeout(save,450);
+    window.addEventListener('pagehide',save);
+    return()=>{clearTimeout(timer);window.removeEventListener('pagehide',save);};
   }, [state]);
   useEffect(() => {
     if (!busy) return;
@@ -535,10 +619,13 @@ export default function App() {
         return;
       }
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "s" && page === "studio" && !e.defaultPrevented && !e.isComposing && !dialogOpen) {
-        if (shortcutRef.current.canSave) {
+        if (shortcutRef.current.board) {
+          e.preventDefault();
+          setNotice('请点击要保存的对照图片下方的「保存」。');
+        } else if (shortcutRef.current.canSave) {
           e.preventDefault();
           shortcutRef.current.save?.();
-        }
+        }else{e.preventDefault();setNotice('请先查看一张可保存的结果图，或等待当前保存结束。');}
         return;
       }
       if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === "ArrowLeft" || e.key === "ArrowRight") && page === "studio" && !e.defaultPrevented && !e.isComposing && !dialogOpen) {
@@ -569,7 +656,7 @@ export default function App() {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
-    followResults.current=true;
+    followResults.current=true;setArrivals(null);
     const loadingSkin=resolveLoadingSkin(appearance.loadingSkin,lastLoadingSkin.current);
     lastLoadingSkin.current=loadingSkin;
     setPending({status:"running",loadingSkin,width:payload.novelai?.body?.parameters?.width||1024,height:payload.novelai?.body?.parameters?.height||1024});
@@ -579,7 +666,7 @@ export default function App() {
     setStreamEvents(0);
     setStreamImage("");
     if(status?.generationJobs&&!options.native&&['/ai/generate-image','/ai/generate-image-stream','/ai/upscale','/ai/augment-image'].includes(payload.novelai?.endpoint)){
-      try{await remoteJob.start(payload,{loadingSkin,width:payload.novelai?.body?.parameters?.width||1024,height:payload.novelai?.body?.parameters?.height||1024},options);}catch(e){busyRef.current=false;setBusy(false);setError(e.message);setPending(p=>p?{...p,status:'failed',error:e.message}:null);}return;
+      try{await remoteJob.start(payload,{loadingSkin,width:payload.novelai?.body?.parameters?.width||1024,height:payload.novelai?.body?.parameters?.height||1024},{...options,pickSessionId:picks.activeId,cacheOnly:privacy.cacheOnly});}catch(e){busyRef.current=false;setBusy(false);setError(e.message);if(selected?.images?.[index])setViewPending(false);setPending(p=>p?{...p,status:'failed',error:e.message}:null);}return;
     }
     try {
       const r = await fetch(
@@ -649,6 +736,7 @@ export default function App() {
       setPending(null);
     } catch (e) {
       setError(e.message);
+      if(selected?.images?.[index])setViewPending(false);
       setPending(job=>job?{...job,status:"failed",error:e.message}:null);
     } finally {
       busyRef.current = false;
@@ -659,7 +747,7 @@ export default function App() {
     if (busyRef.current || comparison.busy) return;
     if(connection.blocked){setError(connection.blocked);return;}
     setEditingPositions(false);
-    if(comparison.config.enabled){followResults.current=true;setViewPending(false);setShowComparison(true);return comparison.run();}
+    if(comparison.config.enabled)return comparison.run();
     try {
       const recovered = recoverParameterState(state);
       if (recovered.changed) setState(recovered.state);
@@ -703,27 +791,21 @@ export default function App() {
     }
   }
   generationRef.current = generate;
-  async function restore(entry) {
+  async function restore(entry,imageIndex=index,wholeBatch=false) {
     try {
-      const r = await fetch(entry.requestUrl);
-      if (!r.ok) throw Error("无法读取保存的请求");
-      const data = await r.json();
-      const payload = data.payload || data;
-      setState(stateFromPayload(payload));
-      comparison.disarm();
-      setPage("studio");
-      setTab("prompt");
-      setNotice("已恢复请求参数及实际随机种子。");
-    } catch (e) {
-      setError(e.message);
-    }
+      const editor=latestEditor.current;
+      const next=await readResultRecipe(entry,imageIndex,{wholeBatch});
+      if (latestEditor.current.state!==editor.state||latestEditor.current.variant!==editor.variant)
+        throw Error('读取期间已切换或编辑配方，请重新选择要复用的图片。');
+      const note=wholeBatch?'已恢复整批请求及起始 Seed。':
+        next.seed<0?'已复用这张图的参数。独立 Seed 未知，已设为随机。':'已恢复请求参数及实际随机种子。';
+      replaceWorkbench(next,note);
+    } catch (e) { setError(e.message); }
   }
   async function useImage(kind, entry = selected, imageIndex = index) {
     try {
       if (!entry?.images?.[imageIndex]) return;
-      const r = await fetch(entry.images[imageIndex].url);
-      if (!r.ok) throw Error("读取图像失败");
-      const blob = await r.blob();
+      const blob=await resultBlob(entry.images[imageIndex].url);
       const data = await new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result);
@@ -751,18 +833,18 @@ export default function App() {
     }
   }
   // 修图工坊（按需加载）。所有回调只改本地编辑器输入，绝不提交生成。
-  function openPhotoEditor({image,mode='adjust',mask='',target=null}){
-    setPhotoEditor({key:Date.now(),image,mode,mask,target});
+  function openPhotoEditor({image,mode='adjust',mask='',target=null,origin=null}){
+    setPhotoEditor({key:Date.now(),image,mode,mask,target,origin});
   }
-  function photoEditorFromImage(image,mode='adjust'){
+  function photoEditorFromImage(image,mode='adjust',origin=null){
     if(!image?.url)return;
-    openPhotoEditor({image:{url:image.url,name:image.savedName||image.outputName||image.name||'',width:image.width,height:image.height},mode});
+    openPhotoEditor({image:{url:image.url,name:image.savedName||image.outputName||image.name||'',width:image.width,height:image.height},mode,origin});
   }
   async function startInpaint(entry=selected,imageIndex=index){
     const data=await useImage('infill',entry,imageIndex);
     if(!data)return;
     const image=entry.images[imageIndex];
-    openPhotoEditor({image:{dataUrl:data,name:image.savedName||image.outputName||image.name||'',width:image.width,height:image.height},mode:'inpaint',target:{width:state.width,height:state.height}});
+    openPhotoEditor({image:{dataUrl:data,name:image.savedName||image.outputName||image.name||'',width:image.width,height:image.height},mode:'inpaint',target:{width:state.width,height:state.height},origin:{entry,index:imageIndex}});
   }
   function editInpaintMask(){
     if(!state.source)return;
@@ -797,9 +879,9 @@ export default function App() {
     setPhotoEditor(null);setFeature(null);
   }
   // History quick actions only prepare local editor inputs or the clipboard; none of them submits generation.
-  async function historyQuickAction(entry, action) {
-    const imageIndex = Math.max(0, entry.images?.findIndex(image => !image.deletedAt) ?? 0);
+  async function historyQuickAction(entry, action, imageIndex=0) {
     const image = entry.images?.[imageIndex];
+    if(!image||image.deletedAt)return;
     try {
       if (action === 'img2img') {
         if (!image) return;
@@ -809,22 +891,16 @@ export default function App() {
       } else if (action === 'precise') {
         if (!image) return;
         const target = preciseReferenceTarget();
-        const response = await fetch(image.url);
-        if (!response.ok) throw Error('读取历史图片失败。');
-        const blob = await response.blob();
+        const blob=await resultBlob(image.url);
         const picture = await readImageFile(new File([blob], image.name || 'history.png', {type: blob.type || 'image/png'}));
         await appendImportedReference(picture, target);
       } else if (action === 'edit') {
-        photoEditorFromImage(image);
+        photoEditorFromImage(image,'adjust',{entry,index:imageIndex});
       } else if (action === 'seed') {
-        if (!entry.requestUrl) throw Error('这条记录没有保存请求参数，无法读取 Seed。');
-        const response = await fetch(entry.requestUrl);
-        if (!response.ok) throw Error('无法读取保存的请求');
-        const data = await response.json();
-        const seed = stateFromPayload(data.payload || data).seed;
-        if (!Number.isFinite(Number(seed)) || Number(seed) < 0) throw Error('这条记录没有保存实际 Seed。');
+        const seed=imageSeed(image,imageIndex)??(await readResultRecipe(entry,imageIndex)).seed;
+        if(seed<0)throw Error('这张图没有可确认的独立 Seed，未复制。');
         await navigator.clipboard.writeText(String(seed));
-        setNotice(`已复制 Seed ${seed}${entry.images?.filter(i=>!i.deletedAt).length>1?'（该次请求的起始 Seed）':''}。`);
+        setNotice(`已复制 Seed ${seed}。`);
       }
     } catch (e) {
       setError(e.name === 'NotAllowedError' ? '浏览器拒绝了剪贴板写入，Seed 未复制。' : e.message);
@@ -850,6 +926,12 @@ export default function App() {
     const next={field,start:el.selectionStart,end:el.selectionEnd,text:el.value.slice(el.selectionStart,el.selectionEnd),value:el.value,variant:latestEditor.current.variant};
     setCardSelection(old=>old?.start===next.start&&old?.end===next.end&&old?.value===next.value&&old?.field===next.field&&old?.variant===next.variant?old:next);
   }
+  function applyCardChange(field,edit){
+    if(readPromptTarget(editState,field)?.text!==edit.before)return setError('文字已变化，请重新选择要更新的卡片。');
+    if(edit.text!==edit.before)return editPromptText(field,edit);
+    applyStateWithUndo(writePromptTarget(editState,field,edit.text,edit.cards));
+    setNotice('已更新本次卡片关联，提示词未改变。');
+  }
   function editPromptText(field,edit){
     const el=document.getElementById(promptElementId(field));
     cardTransaction.current={field,text:edit.text,cards:edit.cards};
@@ -869,7 +951,7 @@ export default function App() {
       const latest=latestEditor.current;
       const target=readPromptTarget(latest.state,selection.field);
       if(latest.variant===selection.variant&&target?.text===selection.value){
-        const card=cardSnapshot(entry,selection.start,selection.end,selection.text);
+        const card=cardSnapshot(entry,selection.start,selection.end,selection.text,selection.field);
         comparison.setEffective(old=>writePromptTarget(old,selection.field,target.text,[...target.cards,card]));
       }
       recordCardUse(entry.id);setLibraryRevision(v=>v+1);setFeature({type:'library',seed:entry});setNotice('已保存选区；现在可以命名并设置封面。');
@@ -897,6 +979,24 @@ export default function App() {
     setUndoApply({before,after:structuredClone(next),target});
   }
   const comparisonBusy=comparison.busy||Boolean(status?.activeComparison);
+  // Whole-recipe changes always include the comparison state in the undo snapshot.
+  function replaceWorkbench(next,message,afterConfig=disarmedComparisonConfig(comparison.config)){
+    if(comparisonBusy)throw Error('对照任务尚未结束，请稍后再切换配方。');
+    setUndoApply({before:state,after:next,target:'A',
+      comparison:{variant:comparison.variant,config:comparison.config},afterConfig});
+    setState(next);
+    comparison.setConfig(afterConfig);comparison.setVariant('A');
+    setFeature(null);setPage('studio');setTab('prompt');setMobile('prompt');
+    setEditingPositions(false);setShowComparison(false);
+    setError('');setNotice(message);
+  }
+  function removeCharacter(id){
+    const removed=editState.characters.find(c=>c.id===id);
+    if(!removed)return;
+    applyStateWithUndo({...editState,characters:editState.characters.filter(c=>c.id!==id)});
+    if(positionCharacter===id)setEditingPositions(false);
+    setError('');setNotice(removed.name?`已移除角色「${removed.name}」。`:'已移除角色。');
+  }
   function applyDraw(text){
     const edit=styleEdit(editState,text);
     setFeature(null);setPage('studio');setTab('prompt');setMobile('prompt');
@@ -928,7 +1028,7 @@ export default function App() {
     // progress and result, so leave the main canvas and draft untouched.
     busyRef.current=true;testInFlight.current=true;setBusy(true);
     try{
-      const id=await remoteJob.start(payload,{styleTest},{preventDuplicate:true,reconnectBeforeSend:true});
+      const id=await remoteJob.start(payload,{styleTest},{pickSessionId:picks.activeId,cacheOnly:privacy.cacheOnly,preventDuplicate:true,reconnectBeforeSend:true});
       setTestRecords(old=>old.some(t=>t.id===id)?old:recordStyleTest(old,styleTest,{id,status:'queued'}));
     }catch(error){
       testInFlight.current=false;busyRef.current=false;setBusy(false);
@@ -950,8 +1050,9 @@ export default function App() {
   }
   function undoApplication(){
     const snapshot=undoApply;
+    if(!snapshot)return;
     if(snapshot.comparison && comparisonBusy){
-      setError('对照任务执行中，暂不可撤销重置。');
+      setError('对照任务执行中，暂不可撤销这次操作。');
       return;
     }
     const current=variantState(state,comparison.config,snapshot.target);
@@ -979,13 +1080,13 @@ export default function App() {
       if(entry.kind==='draft'){
         if(!entry.payload?.state)throw Error('草稿没有完整编辑状态。');
         const next=recoverParameterState({...defaults(entry.payload.state.model),...entry.payload.state}).state;
-        comparison.disarm();setState(next);comparison.setConfig(comparisonDefaults(entry.payload.comparison));setFeature(null);setPage('studio');setNotice('已恢复草稿；对照开关保持关闭。');return;
+        replaceWorkbench(next,'已恢复草稿；对照开关保持关闭。',comparisonDefaults(entry.payload.comparison));return;
       }
       if(entry.kind==='preset'){
         if(!entry.payload?.state)throw Error('完整预设缺少参数快照。');
         const clean=exportPreset(entry.payload.state).state;
         const next=recoverParameterState({...defaults(clean.model),...clean,source:editState.source,mask:editState.mask}).state;
-        applyStateWithUndo(next,'A');comparison.disarm();setFeature(null);setPage('studio');setTab('prompt');setNotice('已应用完整预设：提示词、角色和全部参数；对照已关闭，未自动生图。');return;
+        replaceWorkbench(next,'已应用完整预设：提示词、角色和全部参数；对照已关闭，未自动生图。');return;
       }
       if(entry.kind==='parameters'){
         const source=entry.payload?.state;if(!source)throw Error('此预设没有参数快照。');
@@ -995,7 +1096,7 @@ export default function App() {
         applyStateWithUndo(recoverParameterState(next).state);setFeature(null);setNotice('已应用参数预设，提示词和图片保留。');return;
       }
       if(entry.kind==='character'&&entry.payload?.characters?.length){
-        const chars=entry.payload.characters.map(c=>({...c,id:crypto.randomUUID()}));if(editState.characters.length+chars.length>32)throw Error('角色超过 32 个上限。');
+        const chars=entry.payload.characters.map(cloneCharacterWithCards);if(editState.characters.length+chars.length>32)throw Error('角色超过 32 个上限。');
         applyStateWithUndo({...editState,characters:[...editState.characters,...chars]});setTab('characters');setFeature(null);setNotice('已添加角色预设。');return;
       }
       const selection={field:'prompt',...promptSelection.current};if(entry.kind==='negative'&&!isNegativeTarget(selection.field)){selection.field=selection.field.startsWith('character:')?selection.field.replace(/:prompt$/,':negative'):'negative';selection.id=promptElementId(selection.field);selection.start=selection.end=readPromptTarget(editState,selection.field)?.text.length||0;}
@@ -1009,54 +1110,121 @@ export default function App() {
           const start=Math.min(mode==='replace'?selection.start:selection.end,el.value.length),end=mode==='replace'?Math.min(selection.end,el.value.length):start;
           const field=selection.field, target=readPromptTarget(latestEditor.current.state,field);
           if(!target)return;
-          const edit=insertCard(el.value,start,end,entry,target.cards);editPromptText(field,edit);
+          const edit=insertCard(el.value,start,end,entry,target.cards,field);applyCardChange(field,{...edit,before:el.value});
           if(mode!=='quick')setNotice('已添加提示词卡片；Ctrl+Z 可撤销。');
         });
       });
     }catch(e){setError(e.message);}
   }
   async function resultAction(kind){
-    try{if(!selected?.requestUrl)throw Error('此结果没有可恢复的请求快照。');const payload=await api(selected.requestUrl);const snapshot=stateFromPayload(payload);
-      if(kind==='B'){comparison.createB(snapshot);setShowComparison(true);setNotice('已从结果创建 B，尚未提交生成。');}
+    try{
+      if(kind==='B'&&comparisonBusy)throw Error('对照任务尚未结束，请稍后设置 B。');
+      const snapshot=await readResultRecipe(selected,index);
+      if(kind==='B'){
+        comparison.createB(snapshot);
+        setShowComparison(false);
+        setInspectorTab('settings');
+        if(settingsHidden)toggleSettings();
+        if(narrowWorkbench)setMobile('settings');
+        setNotice('已从结果创建 B，尚未提交生成。');
+      }
       else setFeature({type:'library',seed:{kind:'preset',title:'',category:'其他',notes:`来源请求 ${selected.requestId||selected.id}`,text:snapshot.prompt,sourceUrl:'',cover:'',payload:{state:exportPreset(snapshot).state}}});
     }catch(e){setError(e.message);}
   }
-  const activeImage = viewPending||selected?.images?.[index]?.deletedAt ? null : selected?.images?.[index];
+  const picksPending=!picks.ready&&(!status||!!status.picks);
+  const visibleHistory=useMemo(()=>{
+    if(picksPending)return [];
+    if(picks.roundOnly)return picks.history;
+    if(!picks.privateKeys.size)return history;
+    return history.flatMap(entry=>{
+      if(!entry.images?.length)return [entry];
+      const images=entry.images.map((im,i)=>picks.privateKeys.has(entry.id+':'+i)?null:im);
+      return images.some(im=>im&&!im.deletedAt)?[{...entry,images}]:[];
+    });
+  },[history,picksPending,picks.history,picks.roundOnly,picks.privateKeys]);
+  const fullEntry=h=>history.find(item=>item.id===h.id)||picks.entryFor(h.id)||h;
+  const selectionHidden=selected&&(picksPending||picks.privateKeys.has(selected.id+':'+index));
+  const hiddenSibling=selected?.images?.some((_,i)=>picks.privateKeys.has(selected.id+':'+i));
+  const activeImage = selectionHidden||viewPending||selected?.images?.[index]?.deletedAt ? null : selected?.images?.[index];
+  const shareBlocked=picksPending||picks.allPrivateKeys.has(selected?.id+':'+index);
+  const boardVisible=Boolean(comparison.record&&showComparison&&!editingPositions);
+  const resultVisible=!boardVisible&&!editingPositions&&!viewPending&&!(state.mode!=='generate'&&viewSource);
   shortcutRef.current = {
-    canSave: Boolean(activeImage && !savingImage),
+    board:boardVisible,
+    canSave: Boolean(activeImage && resultVisible && !savingImage),
     save: () => saveResult(),
     stepHistory: (delta) => {
-      if (!history.length) return;
-      const cur = selected ? history.findIndex((h) => h.id === selected.id) : -1;
-      const nextIdx = cur < 0 ? 0 : Math.max(0, Math.min(history.length - 1, cur + delta));
-      const target = history[nextIdx];
-      if (!target || target.id === selected?.id) return;
+      if (!visibleHistory.length) return;
+      const visible=!androidLayout&&inspectorTab==='history'&&!settingsHidden&&historyStripRef.current;
+      if(visible){
+        const cells=[...visible.querySelectorAll('[data-history-id]')];
+        const cur=cells.findIndex(cell=>cell.getAttribute('aria-pressed')==='true');
+        const cell=cells[cur<0?0:cur+delta];
+        if(cell){cell.click();cell.scrollIntoView({block:'nearest'});}
+        return;
+      }
+      const cur = selected ? visibleHistory.findIndex(h=>h.id===selected.id) : -1;
+      const target=visibleHistory[cur<0?0:cur+delta];
+      if(!target)return;
       followResults.current = false;
       setViewPending(false);
       setShowComparison(false);
       setViewSource(false);
       setEditingPositions(false);
-      setSelected(target);
-      setIndex(Math.max(0, target.images?.findIndex((image) => !image.deletedAt) || 0));
+      setSelected(fullEntry(target));
+      setIndex(Math.max(0, target.images?.findIndex((image) => image&&!image.deletedAt) || 0));
       imageViewer.current?.fit();
     },
   };
   // Split compare only for results produced by an image mode, against the source currently in the editor.
   const sourceCompareAvailable = Boolean(activeImage&&state.mode!=="generate"&&state.source&&['img2img','infill'].includes(selected?.action));
-  const currentQuote=quoteAnlas(preview,anlas?.calibrations||[],{policy:anlas?.pricingPolicy||'opus'});
-  let totalQuote=currentQuote.amount;
-  let batchReason='';
-  if(opusBatch&&!comparison.config.enabled){
-    if((preview?.novelai?.body?.parameters?.n_samples||1)<2)batchReason='选择 2–8 张后按逐张模式生成；单张保持原流程。';
-    else try{const candidate=structuredClone(preview);if(candidate.novelai.body.parameters.seed===-1)candidate.novelai.body.parameters.seed=0;planOpusBatch(candidate);if(anlas?.pricingPolicy==='paid')throw Error('当前计数规则为付费 / 额度用尽。');totalQuote=0;}catch(e){batchReason=e.message;totalQuote=null;}
-  }
-  if(comparison.config.enabled)totalQuote=quoteComparisonTotal(state,comparison.config,anlas?.calibrations||[],anlas?.pricingPolicy||'opus');
+  const estimate=useMemo(()=>generationEstimate(state,preview,comparison.config,opusBatch,anlas),
+    [state,preview,comparison.config,opusBatch,anlas]);
+  const {totalQuote,batchReason}=estimate;
+  const params=preview?.novelai?.body?.parameters;
+  const wait=busy?generationWait(pending,elapsed,remoteJob.connectionError):null;
+  const gatewayLabel=wait?.label||connection.label;
+  const dockWarning=connection.blocked||connection.remoteGateway?.message||
+    (connection.modelPhase==='error'?'网关连接尚未确认，点击生成只会提交一次':'');
+  const historyActionsRef = useRef({});
+  historyActionsRef.current = {
+    refresh: () => refreshHistory(),
+    older: () => loadOlderHistory(),
+    search: () => setFeature({ type: 'generated-library' }),
+    pending: (how) => {
+      setEditingPositions(false);
+      followResults.current = true;
+      setViewPending(true);
+      setShowComparison(false);
+      imageViewer.current?.fit();
+      if (narrowWorkbench && !how?.keyboard) setMobile('canvas');
+    },
+    select: (h, how) => {
+      followResults.current = false;
+      setViewPending(false);
+      setShowComparison(false);
+      setViewSource(false);
+      setEditingPositions(false);
+      setSelected(fullEntry(h));
+      if(h.id===arrivals?.latest.id)setArrivals(null);
+      setIndex(how?.imageIndex??Math.max(0, h.images?.findIndex(image=>image&&!image.deletedAt)??0));
+      imageViewer.current?.fit();
+      if (narrowWorkbench && !how?.keyboard) setMobile('canvas');
+    },
+    quick: (h,action,i)=>historyQuickAction(fullEntry(h),action,i),
+  };
+  const stableHistoryRefresh = useCallback(() => historyActionsRef.current.refresh(), []);
+  const stableHistoryOlder = useCallback(() => historyActionsRef.current.older(), []);
+  const stableHistorySearch = useCallback(() => historyActionsRef.current.search(), []);
+  const stableHistoryPending = useCallback((how) => historyActionsRef.current.pending(how), []);
+  const stableHistorySelect = useCallback((h, how) => historyActionsRef.current.select(h, how), []);
+  const stableHistoryQuick = useCallback((h, action, i) => historyActionsRef.current.quick(h, action, i), []);
   const outputDirectory =
     status?.outputDirectory || "userdata/output";
   const saveDirectory =
     status?.saveDirectory || "userdata/saved";
   const savedToOutput = activeImage?.savedToLibrary === true;
-  const generateLabel=busy ? `正在生成 · ${elapsed}s` : comparison.busy?'对照执行中…':connection.serverBusy?'等待服务端任务结束':connection.blocked?'暂时无法生成':comparison.config.enabled?`生成 ${comparison.config.mode} · ${comparison.config.rounds*(comparison.config.mode==='AB'?2:3)} 张`:'生成图像';
+  const generateLabel=busy ? `正在生成 · ${elapsed}s` : comparison.busy?'对照执行中…':connection.remoteGateway?.blocked?`等待 ${connection.remoteGateway.retryAfterSeconds} 秒后再试`:connection.serverBusy?'等待服务端任务结束':connection.blocked?'暂时无法生成':comparison.config.enabled?`生成 ${comparison.config.mode} · ${comparison.config.rounds*(comparison.config.mode==='AB'?2:3)} 张`:'生成图像';
   return (
     <div
       className={`app${viewerFocused?" viewer-focused":""}${isExstiaSkin(appearance.workbenchSkin)?" exstia-workbench":""}${basicMode?" share-basic":""}${appearance.workbenchSkin!=="classic"?" themed-workbench":""}${draggingImage ? " is-file-dragging" : ""}`}
@@ -1109,7 +1277,7 @@ export default function App() {
           <span>在本机解析，不会上传或自动生成</span>
         </div>
       )}
-      <header className="topbar">
+      <header className="topbar studio-header">
         <a
           className="brand"
           href="#"
@@ -1123,27 +1291,22 @@ export default function App() {
             Lucifer <em>NovelAI FX</em>
           </span>
         </a>
-        <span className="tagline">让想象成为画面</span>
-        <nav aria-label="工作区">
-          <button
-            className={page === "studio" ? "active" : ""}
-            onClick={() => setPage("studio")}
-          >
-            <Palette size={16} /> 创作
+        {page!=='studio'&&<button className="back-studio" onClick={()=>setPage('studio')}><Palette size={16}/>创作</button>}
+        <div className="feature-nav">
+          <button className="draw-entry" onClick={()=>setFeature({type:'style-draw'})}><Dices size={16}/>画风抽卡</button>
+          <button data-character-role="library" onClick={()=>setFeature({type:'library'})}>卡片 / 预设</button>
+          <AssetMenu onFeature={type=>setFeature({type})}/>
+        </div>
+        <span className="anlas-toolbar">
+          <button title={`累计预估消耗，重启保留；当前请求预计 ${totalQuote??'未知'} Anlas`} onClick={()=>setFeature({type:'anlas'})}>
+            Anlas Σ {anlas?.sessionTotal??'—'}{anlas?.sessionUnknown?' + ?':''}
           </button>
-          <button
-            className={page === "tools" ? "active" : ""}
-            onClick={() => setPage("tools")}
-          >
-            <SlidersHorizontal size={16} /> 图像工具 / API
-          </button>
-        </nav>
-        <div className="feature-nav"><button className="danbooru-nav" onClick={()=>setFeature({type:'style-draw'})} title="画风抽卡"><Dices size={15}/>画风抽卡</button><button data-character-role="library" onClick={()=>setFeature({type:'library'})}>卡片 / 预设</button><button onClick={()=>setFeature({type:'drafts'})}>草稿</button><button className="atlas-nav" onClick={()=>setFeature({type:'atlas'})}><AtlasIcon size={16}/>法典图鉴</button><button className="atlas-fav-nav" title="我的收藏：大图浏览、复制 tag、解析原图、设为参考图" onClick={()=>setFeature({type:'atlas-favorites'})}>★ 我的收藏</button><button className="danbooru-nav" onClick={()=>setFeature({type:'danbooru'})}><ImageIcon size={15}/>D站图库</button><button onClick={()=>setFeature({type:'settings'})} aria-label="应用设置">设置</button><button onClick={()=>setFeature({type:'settings',initialTab:'tutorial'})}>教程</button><button onClick={switchBasic} aria-label="切换新手与完整模式">{basicMode?'展开完整功能':'回到新手模式'}</button><span className="anlas-toolbar"><button title={`累计预估消耗，重启保留；当前请求预计 ${totalQuote??'未知'} Anlas`} onClick={()=>setFeature({type:'anlas'})}>Anlas Σ {anlas?.sessionTotal??'—'}{anlas?.sessionUnknown?' + ?':''}</button><button className="anlas-reset-button" aria-label="重置 Anlas 累计" title="重置累计（需确认）" onClick={()=>setResetAnlas(true)}><RefreshCw size={12}/></button></span></div>
+        </span>
         <button
-          className="image-import-button"
+          className="image-import-button" aria-label="导入图片" title="导入图片"
           onClick={() => imageImportRef.current.click()}
         >
-          <ImagePlus size={16} /> 导入图片
+          <ImagePlus size={16} /><span>导入图片</span>
         </button>
         <button className="clipboard-import" aria-label="剪贴板读图" title="剪贴板读图 · 粘贴图片或链接，提取参数" onClick={()=>setFeature({type:'style-draw',clipboard:true})}>
           <ClipboardPaste size={16}/><span>剪贴板读图</span>
@@ -1159,15 +1322,22 @@ export default function App() {
             event.target.value = "";
           }}
         />
-        <div className="connection" title={connection.localError||connection.modelError||'模型列表可访问不代表生图队列实时正常。'}>
-          <span className={connection.modelPhase==='ready'&&models.length ? "dot connected" : "dot"} />
-          <span>{connection.localPhase==='error'?'本地服务未连接':!status?.keyConfigured?'等待配置 API':connection.modelPhase==='loading'?'读取模型中':connection.modelPhase==='ready'&&models.length?'API 已配置':'接口待确认'}</span>
+        <ShieldButton/>
+        <div className="connection" data-wait={wait?.slow?"slow":undefined} title={wait?.hint||wait?.line||connection.localError||connection.modelError||'模型列表可访问不代表生图队列实时正常。'}>
+          <span className={gatewayLabel==='API 已配置' ? "dot connected" : "dot"} />
+          <span aria-live="polite">{gatewayLabel}</span>
           <button type="button" className="connection-recheck" aria-label="重新检查连接" title="重新检查连接（不会提交生图）" onClick={connection.checkConnection}><RefreshCw size={13}/></button>
         </div>
-        <button className="release-center-entry" aria-label="更新 / 反馈" onClick={()=>setReleaseCenterOpen(true)}>{appUpdate.available?`发现新版 ${appUpdate.available.latestVersion}`:'更新 / 反馈'}</button>
-        <button aria-label="本次更新说明" title="本次更新说明" onClick={()=>setReleaseOpen(true)}><Mail size={18}/></button>
-        <button className="skin-button" onClick={()=>setFeature({type:'appearance'})} aria-label="皮肤与加载画面"><ExstiaSkinBadge skin={appearance.workbenchSkin}/><Shirt size={16}/>皮肤</button>
-        <TopbarMoreMenu
+        <TopbarMoreMenu onPrivacy={()=>setPrivacyOpen(true)}
+          onFeature={type=>setFeature({type})}
+          onTools={()=>setPage('tools')}
+          skin={appearance.workbenchSkin}
+          onSettings={()=>setFeature({type:'settings'})}
+          onTutorial={()=>setFeature({type:'settings',initialTab:'tutorial'})}
+          onToggleBasic={switchBasic} basicMode={basicMode}
+          onReleaseCenter={()=>setReleaseCenterOpen(true)}
+          onReleaseNotes={()=>setReleaseOpen(true)}
+          updateVersion={appUpdate.available?.latestVersion}
           page={page}
           comparisonBusy={comparisonBusy}
           onGlossary={()=>setFeature({type:'glossary',text:translationSource()})}
@@ -1195,16 +1365,11 @@ export default function App() {
             try {
               if (f.size > 15 * 1024 * 1024) throw Error("配方过大");
               const d = JSON.parse(await f.text());
-              if (d.format === "novelai-studio" && d.version === 1 && d.state)
-                setState(
-                  recoverParameterState({
-                    ...defaults(d.state.model),
-                    ...d.state,
-                    parameterPolicyVersion: d.state.parameterPolicyVersion || 0,
-                  }).state,
-                );
-              else setState(stateFromPayload(d));
-              comparison.disarm();setNotice("配方已导入；对照开关保持关闭。");
+              const next=d.format==='novelai-studio'&&d.version===1&&d.state
+                ? recoverParameterState({...defaults(d.state.model),...d.state,
+                    parameterPolicyVersion:d.state.parameterPolicyVersion||0}).state
+                : stateFromPayload(d);
+              replaceWorkbench(next,'配方已导入；对照开关保持关闭。');
             } catch (error) {
               setError(error.message);
             }
@@ -1212,13 +1377,19 @@ export default function App() {
           }}
         />
       </header>
+      {status?.recoverableResults?.filter(item=>item.id!==pending?.failure?.recoveryId&&
+        !comparison.record?.jobs?.some(job=>job.error?.recoveryId===item.id)).map(item=>
+        <div className="banner error" key={item.id}>
+          <span>{new Date(item.createdAt).toLocaleTimeString()} · 已收到 {item.count} 张，尚未保存。临时数据最多保留 15 分钟，重启会丢失。</span>
+          <button disabled={busy||comparisonBusy||recovering} onClick={()=>recoverImage({error:{recoveryId:item.id}})}>仅补存文件</button>
+        </div>)}
       {(error || notice) && (
         <div
           className={`banner ${error ? "error" : "success"}`}
           role={error ? "alert" : "status"}
         >
           <span>{error || notice}</span>
-          {undoApply&&!error&&<button onClick={undoApplication}>撤销应用</button>}
+          {undoApply&&!error&&<button onClick={undoApplication}>{notice.startsWith('已移除角色')?'撤销移除':'撤销应用'}</button>}
           <button
             aria-label="关闭提示"
             onClick={() => {
@@ -1239,12 +1410,14 @@ export default function App() {
               ...(!androidLayout?[["settings", inspectorTab==='history'?"历史":"参数"]]:[]),
             ].map(([v, n]) => (
               <button
-                className={mobile === v ? "selected" : ""}
+                aria-label={n}
+                title={v==='canvas'&&freshResult?'新图已到，点击查看':undefined}
+                className={mobile===v?'selected':v==='canvas'&&freshResult?'fresh-result':''}
                 aria-pressed={mobile === v}
                 key={v}
                 onClick={() => {setMobile(v);if(v==="settings"&&settingsHidden)toggleSettings();}}
               >
-                {n}
+                {v==='canvas'&&freshResult?'查看新图':n}
               </button>
             ))}
           </div>
@@ -1270,16 +1443,14 @@ export default function App() {
                   setTab={setTab}
                   onError={setError}
                   onReplacePromptRange={preparePromptReplacement}
-                  suggestionMode={suggestionMode} onPosition={positionCharacterOnCanvas}
+                  suggestionMode={suggestionMode} onPosition={positionCharacterOnCanvas} onRemoveCharacter={removeCharacter}
                   appearanceKey={appearance.workbenchSkin}
-                  cardSelection={cardSelection} savingCard={savingCard} onSaveCard={saveSelectedCard} onRemoveCard={removeUsedCard} onCardLibrary={field=>{const el=document.getElementById(promptElementId(field));if(el)promptSelection.current={id:el.id,field,label:el.getAttribute('aria-label'),start:el.selectionStart,end:el.selectionEnd};setFeature({type:'library'});}} onEditCard={editUsedCard} onPickCard={pickQuickCard} libraryRevision={libraryRevision}
+                  cardSelection={cardSelection} savingCard={savingCard} onSaveCard={saveSelectedCard} onApplyCardChange={applyCardChange} onRemoveCard={removeUsedCard} onCardLibrary={field=>{const el=document.getElementById(promptElementId(field));if(el)promptSelection.current={id:el.id,field,label:el.getAttribute('aria-label'),start:el.selectionStart,end:el.selectionEnd};setFeature({type:'library'});}} onEditCard={editUsedCard} onPickCard={pickQuickCard} libraryRevision={libraryRevision}
                 />
                 {androidLayout&&<section className="android-settings-inline" aria-label="生成参数"><h3>生成参数</h3>              <div className="inspector-settings-content" hidden={!androidLayout&&settingsHidden}>
               {!narrowWorkbench&&!settingsHidden&&!isPrecureSkin(appearance.workbenchSkin)&&!isExstiaSkin(appearance.workbenchSkin)&&<ThemeInspectorArt skin={appearance.workbenchSkin}/>}
               {(androidLayout||!settingsHidden)&&<>
               {basicMode&&<p className="share-basic-note">新手模式保留常用设置。<button onClick={switchBasic}>展开高级参数</button></p>}
-              <ComparisonControls comparison={comparison} base={state}/>
-              <OpusBatchControls enabled={opusBatch} onChange={changeOpusBatch} disabled={busy||comparison.config.enabled||comparison.busy} reason={comparison.config.enabled?'A/B/C 已按单张串行生成；此开关在普通多图时生效。':batchReason}/>
               <SettingsPanel
                 suggestionMode={suggestionMode} onSuggestionMode={setSuggestionMode} onToggleSuggestions={enabled=>setSuggestionMode(enabled?lastSuggestionMode.current:"off")}
                 comparisonEnabled={comparison.config.enabled}
@@ -1287,7 +1458,11 @@ export default function App() {
                 update={update}
                 setState={comparison.setEffective}
                 onJSON={() => setJsonOpen(true)}
-              />
+              >
+                <ComparisonControls comparison={comparison} base={state}/>
+                {!comparison.config.enabled&&(preview?.novelai?.body?.parameters?.n_samples??editState.n)>1&&
+                  <OpusBatchControls enabled={opusBatch} onChange={changeOpusBatch} disabled={busy||comparison.busy} reason={batchReason}/>}
+              </SettingsPanel>
               </>}
               </div></section>}
               </div>
@@ -1298,7 +1473,7 @@ export default function App() {
                     <label className="toggle retry-before-send" title="仅在确认请求未发送时重试。">
                       <input type="checkbox" checked={retryUnsent} disabled={busy||comparison.busy}
                         aria-description="仅在确认请求未发送时重试。" onChange={event=>changeRetryUnsent(event.target.checked)}/>
-                      <span>失败后自动重试</span>
+                      <span>仅未发出时重试</span>
                     </label>
                   )}
                   <Toggle label="自动添加质量标签" checked={editState.quality} onChange={v=>update('quality',v)}/>
@@ -1318,14 +1493,12 @@ export default function App() {
                     <Sparkles size={20} />
                   )}
                   <span className="generate-label">{generateLabel}</span>
-                  <ThemeGenerateFrame skin={appearance.workbenchSkin}/><ExstiaGenerateBadge skin={appearance.workbenchSkin}/>
                   <GenerationCostBadge skin={appearance.workbenchSkin} amount={totalQuote} busy={busy||comparison.busy} comparison={comparison.config.enabled} policy={anlas?.pricingPolicy||'opus'}/>
+                  <ThemeGenerateFrame skin={appearance.workbenchSkin}/><ExstiaGenerateBadge skin={appearance.workbenchSkin}/>
                 </button>
-                <small>
-                  {busy
-                    ? "任务进行中，进度见画布。"
-                    : connection.blocked || (connection.modelPhase==='error'?'网关连接尚未确认；生成只会在你点击后提交一次。':'') || (comparison.config.enabled?`${comparison.config.mode} × ${comparison.config.rounds} 轮 · 每方案 1 张 · 串行生成`:`${state.n} 张 · ${state.width} × ${state.height} · 费用以上游实际结算为准`)}
-                </small>
+                <GenerationLine estimate={estimate} params={params} config={comparison.config}
+                  cacheOnly={privacy.cacheOnly} remaining={anlas?.budget?.remaining} onDetails={()=>setFeature({type:'anlas'})}
+                  busy={busy||comparison.busy} wait={wait} warning={busy||comparison.busy?'':dockWarning}/>
               </div>
               <ThemeGenerationKeepsake skin={appearance.workbenchSkin}/>
               <ThemeDockDecoration skin={appearance.workbenchSkin}/>
@@ -1348,10 +1521,12 @@ export default function App() {
                   <ImageViewControls interaction={imageInteraction} onInteraction={setImageInteraction} viewer={imageViewer} scale={viewScale} enabled={Boolean(activeImage&&!editingPositions&&!(comparison.record&&showComparison)&&!(state.mode!=="generate"&&viewSource))} focused={viewerFocused} onFocus={()=>{setMobile('canvas');setViewerFocused(value=>!value);}} compareAvailable={sourceCompareAvailable} comparing={sourceCompare&&sourceCompareAvailable} onCompare={()=>setSourceCompare(value=>!value)}/>
                 </div>
               </div>
-              {editingPositions?<div className="canvas position-mode"><CharacterPositionCanvas grid={isV45(requestModel(editState))} key={comparison.config.enabled?comparison.variant:"A"} width={editState.width} height={editState.height} characters={editState.characters} selectedId={positionCharacter} onSelect={setPositionCharacter} onMove={moveCharacter} onFinish={()=>setEditingPositions(false)}/></div>:comparison.record&&showComparison?<ComparisonBoard comparison={comparison} onSelect={r=>{followResults.current=false;setViewPending(false);setSelected(r);setIndex(0);setShowComparison(false);}} onSave={saveResult}/>:<div
-                className={`canvas ${state.mode !== "generate" ? "source-mode" : ""}`}
+              {pending?.status==='failed'&&!viewPending&&<div className="fx-failed-task"><GenerationFailure job={pending} onRecover={recoverImage} recovering={recovering}/></div>}
+              {!viewerFocused&&resultVisible&&activeImage&&<ResultContext key={selected.id+':'+index} entry={selected} index={index} image={activeImage} editor={editState} variant={comparison.config.enabled?comparison.variant:''} running={busy||comparison.busy} arrivals={arrivals} onLatest={()=>stableHistorySelect(arrivals.latest,{imageIndex:0})}/>}
+              {editingPositions?<div className="canvas position-mode"><CharacterPositionCanvas grid={isV45(requestModel(editState))} key={comparison.config.enabled?comparison.variant:"A"} width={editState.width} height={editState.height} characters={editState.characters} selectedId={positionCharacter} onSelect={setPositionCharacter} onMove={moveCharacter} onFinish={()=>setEditingPositions(false)}/></div>:comparison.record&&showComparison?<ComparisonBoard key={comparison.record.id} onRecover={recoverImage} recovering={recovering} picks={picks} comparison={comparison} onSelect={r=>selectBatchResult(history.find(h=>h.id===r.id)||r)} onSave={saveResult}/>:<div
+                className={`canvas ${state.mode !== "generate" ? "source-mode" : ""}${resultVisible&&activeImage?" has-artwork":""}`}
               >
-                {viewPending && pending ? <PendingImage job={pending} elapsed={elapsed} streamEvents={streamEvents} streamImage={streamImage} appearance={pendingAppearance} connectionError={remoteJob.connectionError} onStop={remoteJob.stop}/> : state.mode !== "generate" && viewSource ? (
+                {viewPending && pending ? <PendingImage wait={wait} onRecover={recoverImage} recovering={recovering} job={pending} elapsed={elapsed} streamEvents={streamEvents} streamImage={streamImage} appearance={pendingAppearance} connectionError={remoteJob.connectionError} onStop={remoteJob.stop}/> : state.mode !== "generate" && viewSource ? (
                   <div className="source-workspace">
                     <ImageInput
                       label="源图像"
@@ -1398,7 +1573,7 @@ export default function App() {
                       </div>
                     )}
                   </div>
-                ) : activeImage ? (
+                ) : selectionHidden ? <p className="fx-private-note">{picksPending?'正在确认本地挑片状态':'私密图已隐藏'}</p> : activeImage ? (
                   <ImageViewport interaction={imageInteraction} onImageDragStart={startResultImageDrag} onImageDragEnd={endResultImageDrag} key={`${selected.id}:${index}:${activeImage.url}`} ref={imageViewer} src={activeImage.url} alt={`生成结果 ${index+1}`} onScaleChange={setViewScale} compareSrc={sourceCompare&&sourceCompareAvailable?state.source:''} compareLabel="当前源图"/>
                 ) : (
                   <div className="empty-canvas">
@@ -1420,7 +1595,7 @@ export default function App() {
                   </div>
                 )}
               </div>}
-              {selected && !viewPending && !editingPositions && (
+              {selected && resultVisible && !selectionHidden && (
                 <div className="result-actions">
                   {activeImage ? (
                     <>
@@ -1443,9 +1618,7 @@ export default function App() {
                             : "保存到精选目录"}
                       </button>
                       <button className="folder-shortcut" aria-label="打开图片所在文件夹" title="在文件资源管理器中定位这张图片" onClick={()=>openLocalFolder('image',{id:selected.id,index}).catch(e=>setError(e.message))}><FolderOpen size={17}/></button>
-                      <a
-                        className="button"
-                        href={activeImage.url}
+                      <a className="button" href={activeImage.url} aria-description="可能含提示词、种子等生成信息" title="原文件可能包含提示词、种子和其他生成信息"
                         download={
                           activeImage.savedName ||
                           activeImage.outputName ||
@@ -1454,50 +1627,54 @@ export default function App() {
                       >
                         <Download size={14} /> 下载副本（含参数）
                       </a>
-                      <button title="生成去除文本元数据与像素隐写的 PNG 副本，原图不变" onClick={async()=>{try{await saveBlob(await cleanSharingImage(activeImage.url),'Lucifer-FX-share.png');}catch(e){setError(e.message);}}}>去参数分享</button>
-                      {isAndroid()&&<button title="保留原图和创作参数" onClick={async()=>{try{const r=await fetch(activeImage.url);if(!r.ok)throw Error("图片读取失败");await saveGallery(await r.blob(),activeImage.name||"Lucifer-FX.png");setNotice("已保存到系统相册 Pictures / Lucifer FX。");}catch(e){setError(e.message);}}}>保存到相册</button>}
-                      {isAndroid()&&<button onClick={async()=>{try{await shareBlob(await cleanSharingImage(activeImage.url),'Lucifer-FX-share.png');}catch(e){setError(e.message);}}}>系统分享（去参数）</button>}
+                      {activeImage.outputDeferred&&<button disabled={savingImage} onClick={()=>saveResult(selected,index,true)}>补存到输出目录</button>}
+                      {androidLayout ? <>
+                        <button disabled={shareBlocked} title="生成去除文本元数据与像素隐写的 PNG 副本，原图不变" onClick={async()=>{try{await saveBlob(await cleanSharingImage(activeImage.url),'Lucifer-FX-share.png');}catch(e){setError(e.message);}}}>去参数分享</button>
+                        <button title="保留原图和创作参数" onClick={async()=>{try{const r=await fetch(activeImage.url);if(!r.ok)throw Error("图片读取失败");await saveGallery(await r.blob(),activeImage.name||"Lucifer-FX.png");setNotice("已保存到系统相册 Pictures / Lucifer FX。");}catch(e){setError(e.message);}}}>保存到相册</button>
+                        <button disabled={shareBlocked} onClick={async()=>{try{await shareBlob(await cleanSharingImage(activeImage.url),'Lucifer-FX-share.png');}catch(e){setError(e.message);}}}>系统分享（去参数）</button>
+                      </> : <ShareExport key={selected.id+':'+index} image={activeImage} disabled={shareBlocked}/>}
                       <button onClick={() => useImage("img2img")}>
                         图生图
                       </button>
                       <button onClick={() => startInpaint()} title="设为局部重绘底图，并在修图工坊中涂蒙版（不会提交生成）">
                         局部重绘
                       </button>
-                      <button onClick={() => photoEditorFromImage(activeImage)} title="在修图工坊中调色、裁剪、打码、局部重绘或画质增强；原图不会被改动">
+                      <button onClick={() => photoEditorFromImage(activeImage,'adjust',{entry:selected,index})} title="在修图工坊中调色、裁剪、打码、局部重绘或画质增强；原图不会被改动">
                         <WandSparkles size={14} /> 修图
                       </button>
                     </>
                   ) : null}
-                  {selected.requestUrl && (
+                  {resultRequestUrl(selected,index) && (
                     <>
                       <ResultRecipePopover
-                        selected={selected}
+                        key={`${selected.id}:${index}`} selected={hiddenSibling?{...selected,rawUrl:undefined}:selected} index={index}
                         onLockSeed={seed=>{update('seed',Number(seed));setNotice(`已锁定 Seed：${seed}（其他参数未改动）。`);}}
                         onCreateB={()=>resultAction('B')}
                         onNotice={setNotice}
                         onError={setError}
                       />
-                      <button onClick={() => restore(selected)}>
+                      <button disabled={comparisonBusy} onClick={() => restore(selected)}>
                         <RotateCcw size={14} /> 复用参数
                       </button>
+                      {selected.images?.length>1&&selected.requestUrl&&<button disabled={comparisonBusy} onClick={()=>restore(selected,index,true)}>复用整批</button>}
                       <button onClick={()=>resultAction('preset')}>存为完整预设</button>
                     </>
                   )}
-                  {selected.rawUrl && (
+                  {!hiddenSibling && selected.rawUrl && !resultRequestUrl(selected,index) && (
                     <a href={selected.rawUrl} download>
                       原始响应
                     </a>
                   )}
                 </div>
               )}
-              {selected?.warnings?.map((w, i) => (
+              {resultVisible&&!selectionHidden&&selected?.warnings?.map((w, i) => (
                 <p className="compatibility-note" key={i}>
                   {w}
                 </p>
               ))}
-              {!viewPending && !editingPositions && selected?.images?.length > 1 && (
+              {resultVisible && !selectionHidden && selected?.images?.length > 1 && (
                 <div className="result-pages">
-                  {selected.images.map((im, i) => !im.deletedAt&&(
+                  {selected.images.map((im, i) => im&&!im.deletedAt&&!picks.privateKeys.has(selected.id+':'+i)&&(
                     <button
                       className={i === index ? "selected" : ""}
                       key={im.url}
@@ -1508,7 +1685,7 @@ export default function App() {
                   ))}
                 </div>
               )}
-              {selected && !viewPending && !editingPositions && !activeImage && (
+              {selected && resultVisible && !selectionHidden && !activeImage && (
                 <details className="raw-result">
                   <summary>查看响应数据</summary>
                   <pre>
@@ -1519,14 +1696,14 @@ export default function App() {
                   </pre>
                 </details>
               )}
-              <OpusBatchResults job={batchJob} onSelect={selectBatchResult} onStop={remoteJob.stop} onDismiss={dismissBatchResults} selectedId={selected?.id}/>
+              <OpusBatchResults picks={picks} job={picksPending?null:batchJob} onSelect={selectBatchResult} onStop={remoteJob.stop} onDismiss={dismissBatchResults} selectedId={selected?.id}/>
               {/* The separately released native Android app retains its horizontal history. */}
               {androidLayout&&<>
               <div className={`history-panel${historyCollapsed?' is-collapsed':''}`}>
                 <div className="section-label" data-character-role="history">
                   <span>
                     <History size={14} /> 历史记录{" "}
-                    <small>{historyPhase==='loading'&&!history.length?'正在读取…':historyPhase==='error'?'读取失败':`${history.length} 次请求`}</small>
+                    <small>{historyPhase==='loading'&&!visibleHistory.length?'正在读取…':historyPhase==='error'?'读取失败':`${visibleHistory.length} 次请求`}</small>
                   </span>
                   <div className="history-actions"><button type="button" onClick={()=>setFeature({type:'generated-library'})}>搜索图库</button><button
                     title="刷新历史记录"
@@ -1538,8 +1715,8 @@ export default function App() {
                 </div>
                 <div className="history-strip" id="history-strip" ref={historyStripRef} hidden={historyCollapsed}>
                   {pending && <button className={`history-item pending-history${viewPending?" selected":""}`} aria-label={pending.status==="failed"?"查看未完成任务":"查看正在生成的新图"} onClick={()=>{setEditingPositions(false);followResults.current=true;setViewPending(true);setShowComparison(false);imageViewer.current?.fit();}}><LoadingArtwork skinId={pendingAppearance.loadingSkin} elapsed={elapsed} failed={pending.status==='failed'} compact motion={appearance.motion}/></button>}
-                  {history.length ? (
-                    history.map((h) => (
+                  {visibleHistory.length ? (
+                    visibleHistory.map((h) => (
                       <button
                         className={
                           !viewPending && selected?.id === h.id
@@ -1547,17 +1724,12 @@ export default function App() {
                             : "history-item"
                         }
                         key={h.id}
-                        onClick={() => {
-                          followResults.current=false;setViewPending(false);setShowComparison(false);setViewSource(false);setEditingPositions(false);
-                          setSelected(h);
-                          setIndex(0);
-                          imageViewer.current?.fit();
-                        }}
+                        onClick={()=>stableHistorySelect(h)}
                         title={`${h.prompt || h.endpoint || h.id}`}
                       >
-                        {h.images?.some(image=>!image.deletedAt) ? (
+                        {h.images?.some(image=>image&&!image.deletedAt) ? (
                           <img
-                            src={h.images.find(image=>!image.deletedAt).url}
+                            src={h.images.find(image=>image&&!image.deletedAt).url}
                             alt="历史图像"
                             loading="lazy"
                           />
@@ -1580,8 +1752,8 @@ export default function App() {
                     </p>
                   )}
                 </div>
-                {!historyCollapsed&&historyNextCursor&&<button type="button" className="text-button" disabled={historyLoadingMore||historyPhase==='loading'} onClick={loadOlderHistory}>{historyLoadingMore?'正在读取更早记录…':'加载更早记录'}</button>}
-                {!historyCollapsed&&historyError&&history.length>0&&<small role="alert">{historyError}</small>}
+                {!historyCollapsed&&!picks.roundOnly&&historyNextCursor&&<button type="button" className="text-button" disabled={historyLoadingMore||historyPhase==='loading'} onClick={loadOlderHistory}>{historyLoadingMore?'正在读取更早记录…':'加载更早记录'}</button>}
+                {!historyCollapsed&&historyError&&visibleHistory.length>0&&<small role="alert">{historyError}</small>}
               </div>
               </>}
             </section>
@@ -1600,8 +1772,6 @@ export default function App() {
               {!narrowWorkbench&&!settingsHidden&&inspectorTab!=='history'&&!isPrecureSkin(appearance.workbenchSkin)&&!isExstiaSkin(appearance.workbenchSkin)&&<ThemeInspectorArt skin={appearance.workbenchSkin}/>}
               {(androidLayout||!settingsHidden)&&<>
               {basicMode&&<p className="share-basic-note">新手模式保留常用设置。<button onClick={switchBasic}>展开高级参数</button></p>}
-              <ComparisonControls comparison={comparison} base={state}/>
-              <OpusBatchControls enabled={opusBatch} onChange={changeOpusBatch} disabled={busy||comparison.config.enabled||comparison.busy} reason={comparison.config.enabled?'A/B/C 已按单张串行生成；此开关在普通多图时生效。':batchReason}/>
               <SettingsPanel
                 suggestionMode={suggestionMode} onSuggestionMode={setSuggestionMode} onToggleSuggestions={enabled=>setSuggestionMode(enabled?lastSuggestionMode.current:"off")}
                 comparisonEnabled={comparison.config.enabled}
@@ -1609,15 +1779,19 @@ export default function App() {
                 update={update}
                 setState={comparison.setEffective}
                 onJSON={() => setJsonOpen(true)}
-              />
+              >
+                <ComparisonControls comparison={comparison} base={state}/>
+                {!comparison.config.enabled&&(preview?.novelai?.body?.parameters?.n_samples??editState.n)>1&&
+                  <OpusBatchControls enabled={opusBatch} onChange={changeOpusBatch} disabled={busy||comparison.busy} reason={batchReason}/>}
+              </SettingsPanel>
               </>}
               <LLMExtension/>
               </div></>}
               {!androidLayout&&<div id="inspector-history" className="inspector-history-content" hidden={settingsHidden||inspectorTab!=='history'} role="tabpanel" aria-label="历史侧边栏">
-                <HistorySidebar history={history} phase={historyPhase} error={historyError} nextCursor={historyNextCursor} loadingMore={historyLoadingMore} scrollRef={historyStripRef} selectedId={selected?.id} pending={pending} viewPending={viewPending} elapsed={elapsed} appearance={appearance} pendingAppearance={pendingAppearance} onRefresh={refreshHistory} onOlder={loadOlderHistory} onSearch={()=>setFeature({type:'generated-library'})}
-                  onPending={(how)=>{setEditingPositions(false);followResults.current=true;setViewPending(true);setShowComparison(false);imageViewer.current?.fit();if(narrowWorkbench&&!how?.keyboard)setMobile('canvas');}}
-                  onSelect={(h,how)=>{followResults.current=false;setViewPending(false);setShowComparison(false);setViewSource(false);setEditingPositions(false);setSelected(h);setIndex(Math.max(0,h.images?.findIndex(image=>!image.deletedAt)||0));imageViewer.current?.fit();if(narrowWorkbench&&!how?.keyboard)setMobile('canvas');}}
-                  onQuickAction={historyQuickAction} preciseAvailable={supportsPreciseReference(editState.model,editState.mode)&&(editState.precise?.length||0)<MAX_PRECISE_REFERENCES}/>
+                <HistorySidebar picks={picks} active={!settingsHidden&&inspectorTab==='history'} history={visibleHistory} phase={historyPhase} error={historyError} nextCursor={picks.roundOnly?null:historyNextCursor} loadingMore={historyLoadingMore} scrollRef={historyStripRef} selectedId={selected?.id} selectedIndex={index} pending={pending} viewPending={viewPending} elapsed={elapsed} appearance={appearance} pendingAppearance={pendingAppearance} onRefresh={stableHistoryRefresh} onOlder={stableHistoryOlder} onSearch={stableHistorySearch}
+                  onPending={stableHistoryPending}
+                  onSelect={stableHistorySelect}
+                  onQuickAction={stableHistoryQuick} preciseAvailable={supportsPreciseReference(editState.model,editState.mode)&&(editState.precise?.length||0)<MAX_PRECISE_REFERENCES}/>
               </div>
               }
               {!settingsHidden&&inspectorTab!=='history'&&<ThemeDockDecoration skin={appearance.workbenchSkin} side="right"/>}
@@ -1635,7 +1809,8 @@ export default function App() {
           source={toolImage}
           onSource={setToolImage}
           initialPayload={preview || {}}
-          result={selected}
+          result={selectionHidden||!selected?null:{...selected,images:selected.images?.filter((im,i)=>im&&!im.deletedAt&&!picks.privateKeys.has(selected.id+':'+i)),rawUrl:hiddenSibling?undefined:selected.rawUrl}}
+          onUseResult={activeImage&&resultVisible?()=>useImage('tools'):null}
           onInspect={inspectImage}
           onSaveImage={saveResult}
         />
@@ -1643,13 +1818,13 @@ export default function App() {
       <footer className="statusbar">
         <span
           className="save-directory"
-          title={status?.autoSaveOutput===false?`自动输出已关闭，图片保留在历史缓存；主动保存：${saveDirectory}`:`自动输出：${outputDirectory}；主动保存：${saveDirectory}`}
+          title={privacy.cacheOnly?'此标签页新图仅保留历史缓存，手动保存不受影响':status?.autoSaveOutput===false?`自动输出已关闭，图片保留在历史缓存；主动保存：${saveDirectory}`:`自动输出：${outputDirectory}；主动保存：${saveDirectory}`}
         >
-          <button className="folder-shortcut" aria-label="打开自动输出目录" title="打开自动输出目录" onClick={()=>openLocalFolder('output').catch(e=>setError(e.message))}><FolderOpen size={15}/></button> {status?.autoSaveOutput===false?"自动输出已关闭 · 历史缓存保留":"自动输出"} <strong>{outputDirectory.split(/[\\/]/).filter(Boolean).slice(-2).join(" / ")}</strong>
-          <span>· 主动保存到精选目录</span>
+          <button className="folder-shortcut" aria-label="打开自动输出目录" title="打开自动输出目录" onClick={()=>openLocalFolder('output').catch(e=>setError(e.message))}><FolderOpen size={15}/></button> {privacy.cacheOnly?"本页仅存缓存 · 未自动写入":status?.autoSaveOutput===false?"自动输出已关闭 · 历史缓存保留":"自动输出"} <strong>{outputDirectory.split(/[\\/]/).filter(Boolean).slice(-2).join(" / ")}</strong>
+          <span>· 主动保存到 {saveDirectory.split(/[\\/]/).filter(Boolean).at(-1)}</span><button className="folder-shortcut" aria-label="保存位置设置" title="修改图片保存位置" onClick={()=>setFeature({type:'settings',initialTab:'storage'})}>保存位置</button>
         </span>
         <span>
-          {status?.keyConfigured ? `本地工作台 · ${modelSpec(state.model).name.replace('NovelAI Diffusion ','')}` : connection.localPhase==='loading'?"正在读取本地状态…":connection.localPhase==='error'?"本地服务未连接":"未读取到本地密钥"}
+          {status?.keyConfigured ? `本地工作台 · ${modelSpec(state.model).name.replace('NovelAI Diffusion ','')}` : connection.localPhase==='loading'?"正在读取本地状态…":connection.localPhase==='error'?"本地服务未连接":"等待配置 API"}
         </span>
         <a
           href="https://docs.novelai.net/en/image/"
@@ -1660,10 +1835,13 @@ export default function App() {
         </a>
         <span className="author-signature" aria-label="Lucifer FX">Lucifer FX</span>
       </footer>
+      <PickDialog picks={picks} onSelect={(entry,i)=>{setFeature(null);stableHistorySelect(entry,{imageIndex:i});}} onRestore={(entry,i)=>restore(entry,i)} onEdit={item=>{setFeature(null);photoEditorFromImage(item.entry.images[item.image_index],'adjust',{entry:item.entry,index:item.image_index});}}/>
+      <PrivacyGuard settings={privacyOpen} onClose={()=>setPrivacyOpen(false)} running={busy||comparisonBusy} progress={busy&&pending?.batch?pending.batch.items.filter(i=>i.status==='success').length+'/'+pending.batch.items.length:''} onStop={comparison.busy?comparison.stop:busy&&pending?.batch?()=>remoteJob.stop():undefined}/>
+      <ComparisonConfirmation comparison={comparison}/>
       {resetAnlas&&<ResetAnlasDialog onClose={()=>setResetAnlas(false)} onReset={ledger=>{setAnlas(ledger);setResetAnlas(false);setNotice('已重置累计；余额、报价与消费记录保留。');}}/>}
       {!releaseOpen&&!releaseCenterOpen&&<UpdateNotification release={appUpdate.notification} onOpen={()=>setReleaseCenterOpen(true)} onDismiss={appUpdate.dismissNotification}/>}
       {releaseCenterOpen&&<Suspense fallback={null}><ReleaseCenter open={releaseCenterOpen} onClose={()=>setReleaseCenterOpen(false)} appUpdate={appUpdate}/></Suspense>}
-      {releaseOpen&&<ReleaseNotesDialog release={RELEASE_NOTES} onClose={closeReleaseNotes}/>}
+      {!privacy.covered&&releaseOpen&&<ReleaseNotesDialog release={RELEASE_NOTES} onClose={closeReleaseNotes}/>}
       {feature?.type==='style-draw'&&<Suspense fallback={<div className="feature-loading">正在打开画风抽卡…</div>}>
         <StyleDraw prompt={editState.prompt} comparison={comparison} onClose={()=>setFeature(null)}
           model={isV45(requestModel(editState))?'n45':'n5'} initialText={feature.text} clipboard={feature.clipboard}
@@ -1673,7 +1851,7 @@ export default function App() {
       </Suspense>}
       <AtlasWorkspace open={feature?.type==='atlas'} onClose={()=>setFeature(null)} onDraw={text=>setFeature({type:'style-draw',text})} onCollect={seed=>setFeature({type:'library',seed})} onImport={file=>{setFeature(null);return inspectImage(file);}} onUseReference={useAtlasReference}/>
       <DanbooruWorkspace open={feature?.type==='danbooru'} onClose={()=>setFeature(null)} onCollect={seed=>setFeature({type:'library',seed})} onUseReference={useDanbooruReference}/>
-      {feature&&feature.type!=='style-draw'&&feature.type!=='atlas'&&feature.type!=='danbooru'&&<FeatureDialog title={feature.type==='generated-library'?'生成图库':feature.type==='shortcuts'?'快捷键速查':feature.type==='agent'?'Agent / MCP 配置助手':feature.type==='settings'?'应用设置与教程':feature.type==='glossary'?'中文释义':feature.type==='appearance'?'皮肤与加载画面':feature.type==='anlas'?'Anlas 记录与估算':feature.type==='danbooru'?'D站图库':feature.type==='atlas'?'法典图鉴':feature.type==='atlas-favorites'?'我的收藏':feature.type==='drafts'?'创作草稿':'卡片 / 完整预设'} onClose={()=>setFeature(null)} error={error} onClearError={()=>setError('')}><Suspense fallback={<div className="feature-loading">正在打开面板…</div>}>
+      {feature&&feature.type!=='style-draw'&&feature.type!=='atlas'&&feature.type!=='danbooru'&&<FeatureDialog title={feature.type==='generated-library'?'生成图库':feature.type==='shortcuts'?'快捷键速查':feature.type==='agent'?'Agent / MCP 配置助手':feature.type==='settings'?'应用设置与教程':feature.type==='glossary'?'中文释义':feature.type==='appearance'?'皮肤与加载画面':feature.type==='anlas'?'Anlas 记录与估算':feature.type==='danbooru'?'D站图库':feature.type==='atlas'?'法典图鉴':feature.type==='atlas-favorites'?'素材收藏':feature.type==='drafts'?'创作草稿':'卡片 / 完整预设'} onClose={()=>setFeature(null)} error={error} onClearError={()=>setError('')}><Suspense fallback={<div className="feature-loading">正在打开面板…</div>}>
         {feature.type==='shortcuts'&&<ShortcutHelpDialog/>}
         {feature.type==='settings'&&<ShareSettings value={shareSettings||{provider:'official',baseURL:'https://image.novelai.net',beginner:basicMode}} onSaved={settingsSaved} onClose={()=>setFeature(null)} initialTab={feature.initialTab}/>}
         {feature.type==='glossary'&&<GlossaryPanel text={feature.text||''}/>}
@@ -1681,11 +1859,11 @@ export default function App() {
         {feature.type==='atlas-favorites'&&<AtlasFavoritesPanel onCollect={seed=>setFeature({type:'library',seed})} onImport={file=>{setFeature(null);return inspectImage(file);}} onUseReference={useAtlasReference}/>}
         {['library','drafts'].includes(feature.type)&&<LibraryPanel key={feature.type} initialTab={feature.type==='drafts'?'drafts':'cards'} seed={feature.seed} editorState={editState} draftState={state} comparisonConfig={comparison.config} onApply={applyLibrary} onError={setError} onSaved={syncCardLabels} onChanged={()=>setLibraryRevision(v=>v+1)}/>}
         {feature.type==='agent'&&<AgentSetupPanel/>}
-        {feature.type==='generated-library'&&<GeneratedLibraryPanel onChanged={()=>{setSelected(null);setIndex(0);void refreshHistory(true);}} onError={setError} onSelect={(entry,index)=>{setSelected(entry);setIndex(index);setViewPending(false);setShowComparison(false);setViewSource(false);setFeature(null);}} onEdit={item=>photoEditorFromImage({url:item.url,name:item.filename,width:item.width,height:item.height})} onRestore={async(entry,index,detail)=>{try{const response=await api(entry.images?.[index]?.requestUrl||entry.requestUrl);setState({...stateFromPayload(response),seed:detail?.seed??-1});comparison.disarm();setFeature(null);setPage('studio');setNotice('已回填历史参数，未提交生成。');}catch(e){setError(e.message);}}}/>}
+        {feature.type==='generated-library'&&<GeneratedLibraryPanel picks={picks} onChanged={()=>{setSelected(null);setIndex(0);void refreshHistory(true);}} onError={setError} onSelect={(entry,index)=>{stableHistorySelect(entry,{imageIndex:index});setFeature(null);}} onEdit={item=>photoEditorFromImage({url:item.url,name:item.filename,width:item.width,height:item.height},'adjust',{key:item.result_id+':'+item.image_index})} onRestore={(entry,i)=>restore(entry,i)}/>}
 
-        {feature.type==='anlas'&&<AnlasPanel payload={preview} payloads={(()=>{try{return comparison.config.enabled?planComparison(state,comparison.config).jobs.map(j=>j.payload):null;}catch{return null;}})()} onError={setError} onChanged={setAnlas} onReset={()=>setResetAnlas(true)}/>}
+        {feature.type==='anlas'&&<AnlasPanel payload={preview} estimate={estimate} ledger={anlas} onError={setError} onChanged={setAnlas} onReset={()=>setResetAnlas(true)}/>}
       </Suspense></FeatureDialog>}
-      {photoEditor&&<Suspense fallback={null}><PhotoEditorDialog key={photoEditor.key} initialImage={photoEditor.image} initialMode={photoEditor.mode} initialMask={photoEditor.mask||null} initialTarget={photoEditor.target} initialPrompt={editState.prompt||''} initialNegative={editState.negative||''} initialParams={{strength:editState.strength,noise:editState.noise}} onApplyEnhance={result=>acceptEditedSource('img2img',result,{enhance:true})} onClose={()=>setPhotoEditor(null)} onApplyInpaint={result=>acceptEditedSource('infill',result)} onSendToImg2Img={result=>acceptEditedSource('img2img',result)} onSendToReference={sendEditedReference}/></Suspense>}
+      {photoEditor&&<Suspense fallback={null}><PhotoEditorDialog shareBlocked={picksPending||picks.allPrivateKeys.has(photoEditor.origin?.key||photoEditor.origin?.entry?.id+':'+photoEditor.origin?.index)} key={photoEditor.key} initialImage={photoEditor.image} initialMode={photoEditor.mode} initialMask={photoEditor.mask||null} initialTarget={photoEditor.target} initialPrompt={editState.prompt||''} initialNegative={editState.negative||''} initialParams={{strength:editState.strength,noise:editState.noise}} onApplyEnhance={result=>acceptEditedSource('img2img',result,{enhance:true})} onClose={()=>setPhotoEditor(null)} onApplyInpaint={result=>acceptEditedSource('infill',result)} onSendToImg2Img={result=>acceptEditedSource('img2img',result)} onSendToReference={sendEditedReference}/></Suspense>}
       {importCandidate && (
         <ImageImportDialog
           candidate={importCandidate}
@@ -1715,7 +1893,7 @@ export default function App() {
           <button
             onClick={() =>
               downloadJSON(
-                buildRequest(state, { resolveSeed: true }),
+                buildRequest(editState, { resolveSeed: true }),
                 "NovelAI-请求.json",
               ).catch(e=>setError(e.message))
             }

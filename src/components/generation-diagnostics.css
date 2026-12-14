@@ -1,0 +1,25 @@
+.generation-progress-detail.generation-failure {
+ width: 100%;
+ max-width: 100%;
+ min-width: 0;
+ margin: 0;
+ padding: 8px 12px;
+ gap: 6px;
+ background: var(--fx-panel, #f8fafd);
+ color: var(--fx-text, #274d76);
+ text-align: left;
+ font-size: 12px;
+ line-height: 1.55;
+ overflow-wrap: anywhere;
+}
+.generation-progress-detail.generation-failure details {min-width:0;grid-column:1;width:100%;margin:0;padding:0;border:0}
+.generation-failure summary {cursor:pointer}
+.generation-failure-body {
+ display:grid;
+ gap:3px;
+ max-height:min(28dvh,240px);
+ overflow:auto;
+ padding:5px 0;
+}
+.generation-failure>button {align-self:flex-start}
+.generation-failure strong {color:inherit}

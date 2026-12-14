@@ -2,7 +2,7 @@
 
 **面向 NovelAI Diffusion V5 Full / Curated 与 V4.5 Full / Curated 的 Windows / Android 中文创作工作台。** 本项目为个人维护的非官方前端，与 NovelAI 官方无隶属关系；仅在你明确点击生成时，才会向自行配置的官方接口或兼容网关提交生图请求。
 
-[下载最新版](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) · [直接下载 v1.24.0 Windows x64](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.24.0/Lucifer-NovelAI-FX-Share-1.24.0-Windows-x64.zip) · [核对 SHA-256](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.24.0/SHA256SUMS-1.24.0.txt) · [完整更新日志](./docs/CHANGELOG.md) · [报告 Bug](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=bug_report.yml) · [提出改进](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=feature_request.yml)
+[下载最新版](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) · [直接下载 v1.25.0 Windows x64](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.25.0/Lucifer-NovelAI-FX-Share-1.25.0-Windows-x64.zip) · [核对 SHA-256](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.25.0/SHA256SUMS-1.25.0.txt) · [完整更新日志](./docs/CHANGELOG.md) · [报告 Bug](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=bug_report.yml) · [提出改进](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=feature_request.yml)
 
 > **Android 客户端（独立发布）：** [下载 Android 1.13.0 APK](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/android-v1.13.0/Lucifer-NovelAI-FX-Share-1.13.0-Android.apk) · [校验值](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/android-v1.13.0/SHA256SUMS-Android-1.13.0.txt) · [安装说明](./docs/ANDROID-SOURCE.md) · [Android 更新记录](./docs/ANDROID-UPGRADE.md)。沿用原签名，可直接覆盖 1.1.1（切勿先卸载）；Windows 与 Android 两个平台分别发布。
 
@@ -70,15 +70,17 @@ FX 使用你自己的 NovelAI 账号或兼容网关额度，把长提示词、�
 
 </details>
 
-## 最新更新（v1.24.0 · 2026-12-12）
+## 最新更新（v1.25.0 · 2026-12-13）
 
-**画风抽卡，先看样张再选人**　打开「画风抽卡」，从[法典图鉴](https://novelai.quicktagcloud.com/)按画风抽取三组配方，或输入名字、别名、画风关键词，照着样张勾选画师。点开图片能翻看大图、查相近画师，还能并排比较同一位画师的 V4.5 和 V5 样张。切换样张不会改变生图模型。
+**把一轮图挑成一组**　在历史里点「新建本轮挑片」，选出喜欢的单张，调整顺序。导出分享副本时，在本机检查并移除生成参数，原图保留。
 
-**留下喜欢的部分**　锁住画师和权重，再点「变体」只换其余人。也可以勾选两张混合，或只调整一位画师的权重。点爱心收藏单卡，点「收藏整组」保留 A/B/C 的顺序和配比。没有收藏的抽卡轮次不会自动保存。
+**看清这次会发几笔请求**　点生成按钮下的单行摘要查看用量，在 Anlas 面板设置本轮提交上限。逐张与 ABC 对照按请求数计算。兼容网关可手动核对有完整请求 ID 的账目。
 
-**在卡片里试画**　点「1girl 测试」，用当前模型的默认尺寸、标准质量标签和这组画风生成一张。不同卡片共用测试种子，可直接并排看结果，工作台草稿保持不变。抽卡不消耗生图额度，试画按所用服务计费。默认先确认，勾选「一键试画」后点击测试即提交。
+**等得久时知道下一步怎么做**　进度区会提示当前阶段。结果未知时先查历史和账单。已收到图片但保存失败时，有恢复数据就能单独补存，无需再次生成。
 
-**拆解现成画风**　在法典图包的图片详情点「拆解画风」，或粘贴整串提示词，逐位查看画师、权重和参考图。工作台「导入图片」旁的「剪贴板读图」也能从保留生成参数的原图提取配方。监听默认关闭，开启后只在读图页处于前台时读取。图片直链会向原站请求原图。
+**把常用入口放在手边**　「素材库」可以置顶常用图库。「更多」里有设置、皮肤、更新与反馈。用顶栏时钟或 Ctrl + Shift + H 切到桌面时钟，点底部箭头再点「继续」返回。
+
+**编辑和对照更顺手**　在角色之间快速切换，应用卡片前检查变化。对照结果可并排查看，按单张回看配方和种子。
 
 [查看历次 Windows 更新](./docs/CHANGELOG.md)
 
@@ -86,11 +88,11 @@ FX 使用你自己的 NovelAI 账号或兼容网关额度，把长提示词、�
 
 支持 **Windows 10 / 11 x64**（便携包内置 Node.js，无需另装运行环境）：
 
-1. 在 [Releases](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) 下载 `Lucifer-NovelAI-FX-Share-1.24.0-Windows-x64.zip` 与 `SHA256SUMS-1.24.0.txt` 并核对哈希。
+1. 在 [Releases](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) 下载 `Lucifer-NovelAI-FX-Share-1.25.0-Windows-x64.zip` 与 `SHA256SUMS-1.25.0.txt` 并核对哈希。
 2. 完整解压到普通可写目录（切勿在 ZIP 预览窗内直接运行），双击 **`启动 Lucifer FX.exe`**。
-3. 首次进入后填写自己的 NovelAI 官方 Token 或兼容网关地址，先点击只读连接检查，再从单张普通尺寸开始；需要完整角色/对照/高级控制时点击「展开完整功能」。
+3. 首次进入后填写自己的 NovelAI 官方 Token 或兼容网关地址，先点击只读连接检查，再从单张普通尺寸开始；需要完整角色/对照/高级控制时点击「更多 → 展开完整功能」。
 
-- **应用内更新**：1.6.0 起可在「更新 / 反馈」主动检查、下载校验并原位保留 `userdata` 完成升级（生成期间不会安装）。
+- **应用内更新**：1.6.0 起可在「更多 → 更新 / 反馈」主动检查、下载校验并原位保留 `userdata` 完成升级（生成期间不会安装）。
 - **详细文档**：[Windows 安装、升级与回退](./docs/WINDOWS.md) · [快速上手](./docs/WINDOWS-QUICKSTART.md) · [版本差异说明](./docs/EDITION-DIFFERENCES.md)
 
 <details>

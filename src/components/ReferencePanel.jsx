@@ -1,6 +1,7 @@
 import {useRef,useState} from 'react';
 import {ChevronDown,Layers,Plus,Trash2} from 'lucide-react';
 import ImageInput from './ImageInput';
+import {ReferenceDisclosure} from './V5PreciseReference';
 import {Slider,Toggle} from './Fields';
 import {isV45} from '../lib/model-policy.mjs';
 import {changeReferenceMode} from '../lib/reference-drafts.mjs';
@@ -28,8 +29,8 @@ export default function ReferencePanel({state:s,setState}){
   }catch(e){setError(e.message);}finally{setWorking('');}
  }
  const encodedCount=refs.filter(ref=>ref.encoding&&ref.encodedModel===s.model&&ref.encodedInformation===Number(ref.information??1)).length;
- const status=enabled?`${encodedCount}/${refs.length} 张已编码`:refs.length?`已暂停 · ${refs.length} 张草稿`:'仅 V4.5 支持';
- return <details className="v5-precise reference-panel" aria-label="V4.5 Vibe Transfer" open={enabled}>
+ const status=!refs.length?'未添加 · 仅 V4.5 支持':enabled?`${encodedCount}/${refs.length} 张已编码`:`已暂停 · ${refs.length} 张草稿`;
+ return <ReferenceDisclosure className="v5-precise reference-panel" aria-label="V4.5 Vibe Transfer" count={refs.length}>
   <summary>
    <span className="v5-precise-icon"><Layers size={18} aria-hidden="true"/></span>
    <span><strong>Vibe Transfer · V4.5</strong><small>{status}</small></span>
@@ -51,5 +52,5 @@ export default function ReferencePanel({state:s,setState}){
    {refs.length>0&&<Toggle label="归一化 Vibe 强度" checked={s.normalize} onChange={normalize=>setState(old=>({...old,normalize}))}/>}
    {error&&<p role="alert" className="field-error">{error}</p>}
   </div>
- </details>;
+ </ReferenceDisclosure>;
 }

@@ -1,0 +1,176 @@
+.comparison-controls .comparison-history {
+  font-size: 11px;
+  margin-top: 6px;
+  min-height: 26px;
+  padding: 4px 8px;
+}
+.comparison-controls .compare-config {
+  flex-wrap: wrap;
+}
+.comparison-controls .comparison-counts {
+  color: var(--fx-text, #415f84);
+}
+.feature-dialog:has(> .comparison-confirmation) {
+  width: min(440px, calc(100vw - 24px));
+  height: auto;
+}
+.comparison-confirmation {
+  padding: 18px 22px 22px;
+  font-size: 13px;
+  line-height: 1.65;
+  overflow: auto;
+}
+.comparison-confirmation p {
+  margin: 8px 0;
+}
+.comparison-confirmation .row-buttons {
+  margin-top: 18px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.compare-board-tools { flex-wrap: wrap; }
+.comparison-board .compare-item-actions button { white-space: nowrap; }
+.comparison-fields, .compare-changes {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.comparison-fields > section { margin-block: 8px; }
+.compare-changes p { margin: 6px 0; font-size: 11px; }
+.compare-change { padding: 8px 2px; border-top: 1px solid var(--fx-line,#d6e3ef); }
+.compare-change-head, .compare-words { display: flex; gap: 4px 10px; flex-wrap: wrap; align-items: center; }
+.compare-change-head > small, .compare-snippets small { color: var(--fx-muted,#627997); }
+.compare-change-head b { color: #c9762e; }
+.compare-snippets { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); gap: 6px 16px; margin: 4px 0; }
+.compare-snippets > span, .compare-original > div { white-space: pre-wrap; }
+.compare-snippets mark { background: #fee0d6; color: #842713; }
+.compare-snippets > span + span mark { background: #c8f1df; color: #11543c; }
+.compare-snippets mark:empty { display: inline-block; width: 2px; height: 1em; vertical-align: middle; }
+.compare-change .compare-words button { padding: 3px 7px; min-height: 24px; font-size: 11px; }
+.compare-words + .compare-words { margin-top: 4px; }
+.compare-change details > summary { padding-top: 3px; font-size: 11px; }
+.compare-original { margin-top: 4px; }
+.compare-original code { font-size: 11px; white-space: normal; }
+
+dialog.compare-lightbox {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  background: var(--fx-panel,#fff);
+  color: var(--fx-text,#334d69);
+  border: none;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 7px;
+  overflow: hidden;
+}
+.compare-lightbox::backdrop { background: #101724; }
+.compare-lightbox .compare-close { position: absolute; top: 7px; right: 7px; z-index: 2; padding: 6px; min-height: 32px; }
+.compare-lightbox .compare-toolbar { padding-right: 40px; }
+.compare-viewer {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  min-width: 0;
+  gap: 6px;
+  font-size: 12px;
+  container: viewer / inline-size;
+}
+.compare-viewer :is(button,select) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  width: auto;
+  max-width: 100%;
+  font-size: 12px;
+  min-height: 32px;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+.compare-viewer button[aria-pressed=true] {
+  color: var(--fx-accent,#2163ab);
+  border-color: currentColor;
+  background: var(--fx-tint,#e9f2ff);
+}
+.compare-toolbar, .compare-zoom, .compare-nav, .compare-pane-title { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.compare-toolbar { flex-wrap: wrap; }
+.compare-zoom, .compare-nav { flex: none; }
+.compare-nav span { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+.compare-toolbar .compare-candidate { padding-block: 2px; }
+.compare-candidate img { display: block; width: 37px; height: 26px; object-fit: contain; }
+.compare-panes { display: grid; gap: 5px; min-height: 0; flex: 1; grid-template-rows: minmax(0,1fr); }
+.compare-panes[data-pair=true] { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.compare-pane {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  grid-template-rows: auto minmax(0,1fr);
+  border: 1px solid var(--fx-line,#d6e3ef);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.compare-pane-title { padding: 4px 6px; min-height: 30px; }
+.compare-pane-title strong { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.compare-pane-title button { min-height: 24px; font-size: 11px; padding: 3px 6px; }
+.compare-picture {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--fx-canvas,#edf3f8);
+}
+.compare-picture[data-pan=true] { cursor: grab; user-select: none; touch-action: none; }
+.compare-picture[data-pan=true]:active { cursor: grabbing; }
+.compare-picture > img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: none;
+  max-height: none;
+  pointer-events: auto;
+  transition: none;
+}
+.compare-picture output {
+  pointer-events: none;
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 2px 6px;
+  background: #121c2eb8;
+  color: white;
+  font-size: 11px;
+  border-radius: 4px;
+}
+.compare-recipe { max-height: min(29dvh,280px); overflow: auto; }
+.compare-recipe > summary { cursor: pointer; font-size: 12px; line-height: 25px; }
+@container viewer (max-width: 650px) {
+  .compare-panes[data-pair=true] { grid-template-columns: minmax(0,1fr); grid-template-rows: repeat(2,minmax(0,1fr)); }
+  .compare-toolbar { gap: 4px; }
+  .compare-toolbar :is(button,select) { padding: 4px 6px; }
+  .compare-pane-title { flex-wrap: wrap; gap: 3px; }
+  .compare-pane-title strong { min-width: 70px; }
+}
+.compare-panes[data-overlay=true] {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  grid-template-rows: auto minmax(0,1fr);
+}
+.compare-panes[data-overlay=true] .compare-pane { display: contents; }
+.compare-panes[data-overlay=true] .compare-pane-title { grid-row: 1; }
+.compare-panes[data-overlay=true] .compare-picture { grid-area: 2 / 1 / 3 / -1; }
+.compare-panes[data-overlay=true] .compare-pane:last-child .compare-picture { opacity: .5; }
+.compare-panes[data-overlay=true] .compare-pane[data-active=false] .compare-picture { pointer-events: none; }
+.compare-panes[data-overlay=true] .compare-picture output { display: none; }
+@media (max-height: 520px) {
+  .compare-toolbar { flex-wrap: nowrap; overflow-x: auto; flex-shrink: 0; margin-right: 35px; }
+  .compare-recipe { max-height: 27dvh; }
+}

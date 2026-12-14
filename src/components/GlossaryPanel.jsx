@@ -1,3 +1,4 @@
+import './glossary.css';
 import {useEffect,useState} from 'react';
 import {normalizeTag} from '../lib/tag-suggestions.mjs';
 import {readPersonalGlossary,savePersonalGlossary,meaning,glossaryTerms} from '../lib/tag-glossary.mjs';

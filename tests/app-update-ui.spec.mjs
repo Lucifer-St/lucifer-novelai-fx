@@ -20,8 +20,8 @@ test('automatic reminder, explicit download and busy-install recovery preserve t
   return json({entries:[],active:null,available:false});
  });
  await page.goto('/');await page.getByLabel('正面提示词',{exact:true}).fill('keep my unsaved draft');
- await expect(page.getByRole('button',{name:'更新 / 反馈',exact:true})).toHaveText('发现新版 9.0.0',{timeout:10000});expect(prepareCount).toBe(0);
- await page.getByRole('button',{name:'更新 / 反馈',exact:true}).click();const dialog=page.getByRole('dialog',{name:'更新与反馈'});
+ await page.getByLabel('更多工具',{exact:true}).click();await expect(page.getByRole('menuitem',{name:'更新 / 反馈',exact:true})).toHaveText('发现新版 9.0.0',{timeout:10000});expect(prepareCount).toBe(0);
+ await page.getByRole('menuitem',{name:'更新 / 反馈',exact:true}).click();const dialog=page.getByRole('dialog',{name:'更新与反馈'});
  await dialog.getByLabel('启动后自动检查，此后每 6 小时检查一次').uncheck();expect(await page.evaluate(()=>localStorage.getItem('lucifer-share-auto-update-check-v1'))).toBe('off');
  await dialog.getByRole('button',{name:'下载并校验更新',exact:true}).click();await expect(dialog.getByRole('button',{name:'安装并重启',exact:true})).toBeVisible();expect(prepareCount).toBe(1);
  await dialog.getByRole('button',{name:'安装并重启',exact:true}).click();await expect(dialog.getByRole('alert')).toContainText('请等待生成完成');await expect(dialog.getByRole('button',{name:'关闭更新与反馈'})).toBeEnabled();
