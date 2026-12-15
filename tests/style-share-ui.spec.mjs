@@ -46,7 +46,7 @@ test('drawing styles in beginner mode keeps the prompt and exposes all pending c
   await page.goto('/');
   const notes=page.getByRole('dialog',{name:'更新说明'});
   await expect(notes).toContainText(RELEASE_CONFIG.version);
-  await expect(notes).toContainText('本轮挑片');
+  await expect(notes).toContainText('作品主题');
   await notes.getByRole('button',{name:'我知道了'}).click();
   const prompt=page.locator('#positive');
   const base='rain, violet umbrella';

@@ -1,4 +1,5 @@
 import {memo,useSyncExternalStore} from 'react';
+import {galSkin} from '../lib/loading-skins.mjs';
 import {isPrecureSkin,PrecurePromptHeader,PrecureInspectorArt,PrecureMobileBanner,PrecureSwatch} from './PrecureTheme';
 import {isTeresaSkin,TeresaPromptHeader,TeresaInspectorArt,TeresaMobileBanner,TeresaSwatch} from './TeresaTheme';
 
@@ -52,6 +53,8 @@ export function ThemeWorkbenchBanner({skin,narrow}){
  return null;
 }
 export function WorkbenchSwatch({skin}){
+ const artwork=galSkin(skin);
+ if(artwork)return <img loading="lazy" className="gal-swatch" alt="" src={'/assets/themes/'+artwork.thumb}/>;
  if(isTeresaSkin(skin))return <TeresaSwatch/>;
  if(isExstiaSkin(skin))return <ExstiaSwatch skin={skin}/>;
  if(isPrecureSkin(skin))return <PrecureSwatch skin={skin}/>;

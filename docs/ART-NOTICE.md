@@ -9,3 +9,13 @@ Lucifer NovelAI FX 是非官方工具，与 NovelAI、角色作品及其权利�
 普通 Bug 和改进建议可通过 [Issues](https://github.com/Lucifer-St/lucifer-novelai-fx/issues) 提交；涉及凭据或其他不宜公开的内容，请使用 [私密报告入口](https://github.com/Lucifer-St/lucifer-novelai-fx/security/advisories/new)。不要在公开反馈中附上 API Key、Cookie、私人路径、提示词或原始日志。
 
 光翼战姬三款皮肤使用 Lusterise 官方宣传立绘及自制装备意象线稿。来源和文案边界见应用资源 `assets/themes/exstia/NOTICE.md`；台词字体为随包 Noto Serif JP 子集，许可证位于同目录 `OFL.txt`。
+
+## 作品主题
+
+光翼共鸣复用随包的 ExS-TiA 宣传立绘。以下五款主题的官方插画不随包分发。用户点「下载作品插画」后，应用从各作品原站获取插画，在本机缓存供离线使用。图片来源记录见应用资源 `assets/themes/gal/SOURCES.md`。
+
+- [ISLAND](https://store.steampowered.com/app/857450/ISLAND/?l=english)、[月姬](https://typemoon.com/products/tsukihime/)和 [ATRI](https://atri-mdm.com/) 的宣传素材来自 Frontwing 的 Steam 商店页、TYPE-MOON 官网和 ATRI 官网。
+- 乾纱凪的角色立绘、主视觉和作品标识出自 Palette（ぱれっと）的[《ましろ色シンフォニー SANA EDITION》官网](https://palette.clearrave.co.jp/product/mashiro-project/sana/)。
+- 爱弥斯（Aemeath）的角色图出自库洛游戏《鸣潮》官网的[角色介绍](https://wutheringwaves.kurogames.com/en/main/news/detail/4134)、[共鸣者展示](https://wutheringwaves.kurogames.com/en/main/news/detail/5224)和[角色档案](https://wutheringwaves.kurogames.com/en/main/news/detail/4140)。
+
+角色、原画、商标和作品标识的权利归各自权利人。以上链接用于注明来源，下载和缓存不授予再分发或商用许可。

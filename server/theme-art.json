@@ -1,0 +1,149 @@
+[
+  {
+    "name": "atri.png",
+    "skin": "atri",
+    "url": "https://atri-mdm.com/assets/img/character/img_atri.png",
+    "sha": "cab1ec7f07a1e135968ccb42d87c974a928416b9f65dbfc2a27cbdb9502de79c",
+    "size": 238461
+  },
+  {
+    "name": "arc.png",
+    "skin": "tsuki",
+    "url": "https://cache.typemoon.com/images/i3dd1eb5a788fa600d006ba11ca5c0397mg",
+    "sha": "9a6859f402f017c3c417fd55f4cf2a70fb3cccb1a2e524a32227e73bcf54a176",
+    "size": 68313
+  },
+  {
+    "name": "ciel.png",
+    "skin": "tsuki",
+    "url": "https://cache.typemoon.com/images/i27a9d23605799c1eeeb1baf2097999aemg",
+    "sha": "d3dd0561696ee5760eb3bca4259d2e9f080cc5cc0fbbe96e35b0f1b5a2734d82",
+    "size": 67668
+  },
+  {
+    "name": "a1.jpg",
+    "skin": "atri",
+    "url": "https://atri-mdm.com/assets/img/gallery/img_still1.jpg",
+    "sha": "bad0c6814993b583487e2b36d300a9a19261a6762ab518aa9ffd7b4bd49d54fa",
+    "size": 153636
+  },
+  {
+    "name": "a5.jpg",
+    "skin": "atri",
+    "url": "https://atri-mdm.com/assets/img/gallery/img_still5.jpg",
+    "sha": "30845d5243fd3b22c977cb4ea40cca09f37e6f44d0c48611e4e4cf46dd61d26c",
+    "size": 965102
+  },
+  {
+    "name": "atri-kv.png",
+    "skin": "atri",
+    "url": "https://atri-mdm.com/assets/img/top/main_chara_pc.png",
+    "sha": "c04d187d257c5481a72fe1d0728eb5ee1ad926b4b6b655020df0bfbef700d197",
+    "size": 1038608
+  },
+  {
+    "name": "atri-bg.jpg",
+    "skin": "atri",
+    "url": "https://atri-mdm.com/assets/img/top/main_bg_pc.jpg",
+    "sha": "19fa6abf38397c2fd3b3df4cc1b9569a707317dc812b96c258afa6c60a6b9ac4",
+    "size": 799767
+  },
+  {
+    "name": "island-kv.jpg",
+    "skin": "island",
+    "url": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/857450/library_hero.jpg",
+    "sha": "28c048ee3ccde0d8358762f40633a7f6e0338b554f5700c915fa12ace7cbad76",
+    "size": 192207
+  },
+  {
+    "name": "full0.jpg",
+    "skin": "island",
+    "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/857450/ss_74b0d83402ad5379ac85c0aedc1fd8dd578feef0.1920x1080.jpg?t=1790567558",
+    "sha": "21a3e92d756fd8a3fbbb960ff5e9e53b910e1c5d7943478420ace7b444b2558f",
+    "size": 497974
+  },
+  {
+    "name": "full1.jpg",
+    "skin": "island",
+    "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/857450/ss_40913a1fb7d86b737973910de18ac589bfce87ec.1920x1080.jpg?t=1790567558",
+    "sha": "01a612050afc93731e50f8b0d76d3cbf048d8baaab6fb4ee2ad121b893c2c085",
+    "size": 768736
+  },
+  {
+    "name": "full5.jpg",
+    "skin": "island",
+    "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/857450/ss_e60162ac376255169eb9e71b1ac3fa67064a9278.1920x1080.jpg?t=1790567558",
+    "sha": "7bf1518a8f6e8188fe4438659b20511956e503e824abbc5857f9df67c986dd64",
+    "size": 584479
+  },
+  {
+    "name": "full7.jpg",
+    "skin": "island",
+    "url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/857450/ss_e1ecd3da5b7ce28eb2d783f968969f88e1cad986.1920x1080.jpg?t=1790567558",
+    "sha": "bf57c2515f7b46b05695f7eb2eb12c9fd893880290e6d2173490f83674526de2",
+    "size": 743459
+  },
+  {
+    "name": "sana-winter.png",
+    "skin": "sana",
+    "url": "https://palette.clearrave.co.jp/product/mashiro-project/wp-content/themes/mashiroiro_v1/assets/images/pc/sana/img_kv.png",
+    "sha": "0ad9550e3558f191294bf27c0bfea0532c358b1cd43af91fa7ea9e9759d64a07",
+    "size": 1967298
+  },
+  {
+    "name": "sana-logo.png",
+    "skin": "sana",
+    "url": "https://palette.clearrave.co.jp/product/mashiro-project/wp-content/themes/mashiroiro_v1/assets/images/common/logo_sana.png",
+    "sha": "669f0a66d751fd4eeb88408409d717a8207dcfda1e50872cb49374a142896251",
+    "size": 79399
+  },
+  {
+    "name": "sana-uniform.png",
+    "skin": "sana",
+    "url": "https://palette.clearrave.co.jp/product/mashiro-project/wp-content/themes/mashiroiro_v1/assets/images/pc/sana/img_sana.png",
+    "sha": "b93f04b0dccc3dc461bcda23e853e0bccc290ae9de683cb2e4384717d56bf582",
+    "size": 185773
+  },
+  {
+    "name": "sana-cap.png",
+    "skin": "sana",
+    "url": "https://palette.clearrave.co.jp/product/mashiro-project/wp-content/themes/mashiroiro_v1/assets/images/common/img_chara_sana02.png",
+    "sha": "8e82ede78deaf3b61ef403572de8076ca7c592ca65af665510088b68afbf0d92",
+    "size": 83919
+  },
+  {
+    "name": "sana-casual.png",
+    "skin": "sana",
+    "url": "https://palette.clearrave.co.jp/product/mashiro-project/wp-content/themes/mashiroiro_v1/assets/images/common/img_chara_sana03.png",
+    "sha": "c7ce9f29e9b3897a68fc0a22d0850ff2d8093a926482c0fe25bc1cc6074bb3d8",
+    "size": 132716
+  },
+  {
+    "name": "aemeath-starlight.webp",
+    "skin": "aemeath",
+    "url": "https://hw-media-cdn-mingchao.kurogame.com/object/1769702400000/c3kb1lm3jeres9jgi3-1769782149440.jpg?x-oss-process=image/crop,x_0,y_0,w_1080,h_640/quality,q_92/format,webp",
+    "sha": "3e7f25f72735b19c47a881d3a3a6861492e026098cf37de4091c694836046c74",
+    "size": 109264
+  },
+  {
+    "name": "aemeath-flight.webp",
+    "skin": "aemeath",
+    "url": "https://hw-media-cdn-mingchao.kurogame.com/object/1785254400000/mh1hoybg9uag6vt2hf-1785311333077.jpg?x-oss-process=image/crop,x_0,y_120,w_1080,h_620/quality,q_92/format,webp",
+    "sha": "6ba623dcf31dc590dab147fa1f91202b3654a6bf98be1da77d2d9e71d1198f78",
+    "size": 180732
+  },
+  {
+    "name": "aemeath-dawn.webp",
+    "skin": "aemeath",
+    "url": "https://hw-media-cdn-mingchao.kurogame.com/object/1785254400000/lnelzo6wo3cp6mvjbn-1785311309870.jpg?x-oss-process=image/crop,x_0,y_10,w_1080,h_510/quality,q_92/format,webp",
+    "sha": "c5be214fe4bb96ae73e28b27bd624a65cef60d6a2c3a9e922aa21b96d1612cb4",
+    "size": 102988
+  },
+  {
+    "name": "aemeath-wink.webp",
+    "skin": "aemeath",
+    "url": "https://hw-media-cdn-mingchao.kurogame.com/object/1769788800000/cbuw5xwzo4in9tuh8x-1769853371562.jpg?x-oss-process=image/crop,x_132,y_185,w_745,h_745/resize,w_160/quality,q_95/format,webp",
+    "sha": "9d776dfe46cd7646f9b89fd65ace46404178bdf00e8743ef3d1d27075c628b20",
+    "size": 9804
+  }
+]

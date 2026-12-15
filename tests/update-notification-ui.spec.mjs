@@ -5,7 +5,7 @@ import {mkdir} from 'node:fs/promises';
 async function fixture(page,{unread=false,automatic=true}={}){
  let response={status:'update_available',currentVersion:RELEASE_CONFIG.version,latestVersion:'9.0.0'},calls=0;
  await page.addInitScript(({unread,automatic,version})=>{
-  if(!localStorage.getItem('lucifer-share-release-seen-v1'))localStorage.setItem('lucifer-share-release-seen-v1',unread?'1.8.1':version);
+  if(!localStorage.getItem('lucifer-share-release-seen-v1'))localStorage.setItem('lucifer-share-release-seen-v1',unread?'1.25.0':version);
   localStorage.setItem('lucifer-share-setup-seen-v1','true');localStorage.setItem('lucifer-share-auto-update-check-v1',automatic?'on':'off');
  },{unread,automatic,version:RELEASE_CONFIG.version});
  await page.route('**/api/**',route=>{const p=new URL(route.request().url()).pathname;
@@ -24,9 +24,22 @@ test('automatic notification survives network failure, rechecks online and annou
  await note.getByRole('button',{name:'查看更新',exact:true}).click();await expect(page.getByRole('dialog',{name:'更新与反馈'})).toBeVisible();await expect(page.getByRole('button',{name:'下载并校验更新'})).toHaveCount(0);
 });
 test('new installed version opens its announcement once, persists acknowledgement and allows reopening',async({page})=>{
- await fixture(page,{unread:true,automatic:false});await page.goto('/');const dialog=page.getByRole('dialog',{name:'更新说明',exact:true});await expect(dialog).toBeVisible();await expect(dialog).toContainText('把一轮图挑成一组');await expect(dialog).not.toContainText('画风抽卡，先看样张再选人');await page.keyboard.press('ArrowLeft');await expect(dialog).toContainText('2026-12-12');await expect(dialog).toContainText('画风抽卡，先看样张再选人');await expect(dialog).not.toContainText('把一轮图挑成一组');await dialog.getByRole('button',{name:/下一期/}).click();await expect(dialog.getByRole('button',{name:/下一期/})).toBeDisabled();
- await page.keyboard.press('ArrowLeft');await expect(dialog).toContainText('v1.24.0');
- await page.keyboard.press('ArrowRight');await expect(dialog).toContainText('v'+RELEASE_CONFIG.version);await expect(dialog).toContainText('v'+RELEASE_CONFIG.version);await page.screenshot({path:'.local/exstia-qa/update-announcement.png'});
+ await fixture(page,{unread:true,automatic:false});await page.goto('/');
+ const dialog=page.getByRole('dialog',{name:'更新说明',exact:true});
+ await expect(dialog).toBeVisible();await expect(dialog).toContainText('v'+RELEASE_CONFIG.version);
+ for(const text of ['作品主题','下载作品插画','切换立绘','乾纱凪','爱弥斯'])await expect(dialog).toContainText(text);
+ await expect(dialog).not.toContainText('把一轮图挑成一组');
+ await page.keyboard.press('ArrowLeft');
+ await expect(dialog).toContainText('v1.25.0');await expect(dialog).toContainText('2026-12-13');
+ await expect(dialog).toContainText('把一轮图挑成一组');await expect(dialog).not.toContainText('作品主题');
+ await page.keyboard.press('ArrowLeft');
+ await expect(dialog).toContainText('v1.24.0');await expect(dialog).toContainText('2026-12-12');
+ await expect(dialog).toContainText('画风抽卡，先看样张再选人');await expect(dialog).not.toContainText('把一轮图挑成一组');
+ const next=dialog.getByRole('button',{name:/下一期/});
+ await next.click();await expect(dialog).toContainText('v1.25.0');
+ await page.keyboard.press('ArrowRight');await expect(next).toBeDisabled();
+ await expect(dialog).toContainText('v'+RELEASE_CONFIG.version);await expect(dialog).toContainText('作品主题');
+ await page.screenshot({path:'.local/exstia-qa/update-announcement.png'});
  await dialog.getByRole('button',{name:'我知道了',exact:true}).click();await page.reload();await expect(dialog).toHaveCount(0);await openWorkbenchTool(page,'本次更新说明');await expect(dialog).toBeVisible();
 });
 test('disabled automatic checks stay disabled and do not perform background requests',async({page})=>{

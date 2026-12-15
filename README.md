@@ -2,7 +2,7 @@
 
 **面向 NovelAI Diffusion V5 Full / Curated 与 V4.5 Full / Curated 的 Windows / Android 中文创作工作台。** 本项目为个人维护的非官方前端，与 NovelAI 官方无隶属关系；仅在你明确点击生成时，才会向自行配置的官方接口或兼容网关提交生图请求。
 
-[下载最新版](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) · [直接下载 v1.25.0 Windows x64](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.25.0/Lucifer-NovelAI-FX-Share-1.25.0-Windows-x64.zip) · [核对 SHA-256](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.25.0/SHA256SUMS-1.25.0.txt) · [完整更新日志](./docs/CHANGELOG.md) · [报告 Bug](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=bug_report.yml) · [提出改进](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=feature_request.yml)
+[下载最新版](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) · [直接下载 v1.26.0 Windows x64](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.26.0/Lucifer-NovelAI-FX-Share-1.26.0-Windows-x64.zip) · [核对 SHA-256](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.26.0/SHA256SUMS-1.26.0.txt) · [完整更新日志](./docs/CHANGELOG.md) · [报告 Bug](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=bug_report.yml) · [提出改进](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=feature_request.yml)
 
 > **Android 客户端（独立发布）：** [下载 Android 1.13.0 APK](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/android-v1.13.0/Lucifer-NovelAI-FX-Share-1.13.0-Android.apk) · [校验值](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/android-v1.13.0/SHA256SUMS-Android-1.13.0.txt) · [安装说明](./docs/ANDROID-SOURCE.md) · [Android 更新记录](./docs/ANDROID-UPGRADE.md)。沿用原签名，可直接覆盖 1.1.1（切勿先卸载）；Windows 与 Android 两个平台分别发布。
 
@@ -46,10 +46,11 @@ FX 使用你自己的 NovelAI 账号或兼容网关额度，把长提示词、�
 
 </details>
 
-## 11 套工作台主题与 9 张独立等待插画
+## 17 套工作台主题与 9 张独立等待插画
 
 主题仅改变装帧、角色装饰与配色层级，不影响 Prompt、参数或生成请求；支持桌面三栏拖宽、侧栏折叠与窄屏适配。**等待插画**独立于主题选择，内置 9 张插画、简洁卡与按次随机模式。
 
+- **作品主题**　ISLAND、月姬、ATRI、光翼共鸣、乾纱凪、爱弥斯。光翼共鸣可直接使用，其余五款的插画可在「更多 → 皮肤与加载画面」中下载。
 - **光翼战姬系列**：`ExS-TiA`（蓝白光轨） · `ExS-TiA Chevalier`（绯色羽翼） · `ExS-TiA Magica`（暗色紫夜）
 - **经典与典藏系列**：`经典版` · `Teresa · 特蕾莎` · `Sacred Lineage`（双生书契） · `Symphonic` · `Elixir` · `Lemmtear`（暗色夜间） · `找出‘真实’的答案` · `名探偵の道も一歩から`
 
@@ -70,17 +71,15 @@ FX 使用你自己的 NovelAI 账号或兼容网关额度，把长提示词、�
 
 </details>
 
-## 最新更新（v1.25.0 · 2026-12-13）
+## 最新更新（v1.26.0 · 2026-12-15）
 
-**把一轮图挑成一组**　在历史里点「新建本轮挑片」，选出喜欢的单张，调整顺序。导出分享副本时，在本机检查并移除生成参数，原图保留。
+**六款作品主题**　打开「更多 → 皮肤与加载画面」，在「作品主题」里选择 ISLAND、月姬、ATRI、光翼共鸣、乾纱凪、爱弥斯。
 
-**看清这次会发几笔请求**　点生成按钮下的单行摘要查看用量，在 Anlas 面板设置本轮提交上限。逐张与 ABC 对照按请求数计算。兼容网关可手动核对有完整请求 ID 的账目。
+**按需下载作品插画**　光翼共鸣可直接使用。其余五款的插画不随安装包提供，点「下载作品插画」后才会从原站下载到本机。下载完成后可以离线使用。
 
-**等得久时知道下一步怎么做**　进度区会提示当前阶段。结果未知时先查历史和账单。已收到图片但保存失败时，有恢复数据就能单独补存，无需再次生成。
+**切换立绘，每款主题单独记忆**　点「图像模型」旁的「换立绘」，或在皮肤面板点「切换当前立绘」。光翼共鸣可在常服和变身之间切换。在同一浏览器里选回主题时，会显示上次选的立绘。
 
-**把常用入口放在手边**　「素材库」可以置顶常用图库。「更多」里有设置、皮肤、更新与反馈。用顶栏时钟或 Ctrl + Shift + H 切到桌面时钟，点底部箭头再点「继续」返回。
-
-**编辑和对照更顺手**　在角色之间快速切换，应用卡片前检查变化。对照结果可并排查看，按单张回看配方和种子。
+**保留当前画面和配方**　换主题或立绘时，提示词、参数和当前结果保持不变。等待插画仍可单独选择，关闭「角色装饰」可隐藏顶栏头像和生成按钮上的装饰。
 
 [查看历次 Windows 更新](./docs/CHANGELOG.md)
 
@@ -88,7 +87,7 @@ FX 使用你自己的 NovelAI 账号或兼容网关额度，把长提示词、�
 
 支持 **Windows 10 / 11 x64**（便携包内置 Node.js，无需另装运行环境）：
 
-1. 在 [Releases](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) 下载 `Lucifer-NovelAI-FX-Share-1.25.0-Windows-x64.zip` 与 `SHA256SUMS-1.25.0.txt` 并核对哈希。
+1. 在 [Releases](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) 下载 `Lucifer-NovelAI-FX-Share-1.26.0-Windows-x64.zip` 与 `SHA256SUMS-1.26.0.txt` 并核对哈希。
 2. 完整解压到普通可写目录（切勿在 ZIP 预览窗内直接运行），双击 **`启动 Lucifer FX.exe`**。
 3. 首次进入后填写自己的 NovelAI 官方 Token 或兼容网关地址，先点击只读连接检查，再从单张普通尺寸开始；需要完整角色/对照/高级控制时点击「更多 → 展开完整功能」。
 
@@ -113,5 +112,5 @@ fx.cmd generate --plan plan.json --wait
 - **自备凭据与本机存储**：分享包不含任何作者凭据或私人服务；Windows 凭据经当前账户 DPAPI 加密，图片、历史、卡片、预设、草稿和设置默认存于便携目录 `userdata`（主题与三栏宽度存于浏览器本地存储）。
 - **模型支持与排除范围**：支持 V5 Full / Curated（V5 Full 可选 Effort）与 V4.5 Full / Curated；V5 / V4.5 支持 Precise Reference，Vibe Transfer 仅用于 V4.5。个人版的 Grok / ComfyUI 集成不随公开版提供。
 - **费用估算边界**：Anlas 面板仅为条件估算与手动校准参考，非官方实时余额；Opus 0 Anlas 与 V5 usage limit 以 [NovelAI FAQ](https://docs.novelai.net/en/faq/) 及所配置服务的实际计费为准。
-- **联网与隐私**　模型检查、生成、D 站图库、法典样张、模型下载和更新检查会访问对应服务。剪贴板监听需手动开启，读取图片直链会访问原站。本地标签补全与修图工坊可离线使用。
+- **联网与隐私**　模型检查、生成、D 站图库、法典样张、作品插画下载、模型下载和更新检查会访问对应服务。剪贴板监听需手动开启，读取图片直链会访问原站。本地标签补全与修图工坊可离线使用。
 - **反馈与许可**：请勿在公开 Issue 粘贴 Token、Cookie、本机路径、私有 Prompt 或用户数据，安全问题请走 [GitHub 私密漏洞报告](https://github.com/Lucifer-St/lucifer-novelai-fx/security/advisories/new)（见 [SECURITY.md](./SECURITY.md)）。本仓库应用源码采用 [MIT License](./LICENSE)，开发构建见 [开发说明](./docs/DEVELOPMENT.md)；角色插画、截图与内置素材不自动纳入 MIT，详见 [许可边界](./docs/SOURCE-LICENSE.md) 与 [美术说明](./docs/ART-NOTICE.md)。

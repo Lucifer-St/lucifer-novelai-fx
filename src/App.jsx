@@ -51,7 +51,7 @@ import LoadingArtwork from './components/LoadingArtwork';
 import useAppearance from './hooks/useAppearance';
 import {isExstiaSkin,ExstiaInspectorArt,ExstiaGenerateBadge} from './components/ExstiaTheme';
 import {ThemePromptHeader,ThemeInspectorArt,ThemeWorkbenchBanner,useNarrowWorkbench} from './components/WorkbenchTheme';
-import {resolveLoadingSkin,CHARACTER_UI_SKINS} from './lib/loading-skins.mjs';
+import {resolveLoadingSkin,CHARACTER_UI_SKINS,galSkin,swapPortrait} from './lib/loading-skins.mjs';
 import CharacterPositionCanvas from './components/CharacterPositionCanvas';
 import {TAG_MODE_KEY,TAG_SOURCE_KEY} from './lib/tag-suggestions.mjs';
 import {readPromptTarget,writePromptTarget,promptElementId,isNegativeTarget} from './lib/prompt-targets.mjs';
@@ -135,6 +135,7 @@ import PrivacyGuard,{ShieldButton,usePrivacy} from './components/PrivacyGuard';
 import {usePicks} from './hooks/usePicks';
 import ShareExport from './components/ShareExport';
 import './phase226.css';
+import './gal-themes.css';
 const StyleDraw=lazy(()=>import('./components/StyleDraw'));
 const ReleaseCenter=lazy(()=>import('./components/ReleaseCenter').then(m=>({default:m.ReleaseCenter})));
 const LibraryPanel=lazy(()=>import('./components/LibraryPanel'));
@@ -259,6 +260,8 @@ export default function App() {
   const {status}=connection;
   const historyLoad=useRef(null),historyStripRef=useRef(null),wasServerBusy=useRef(false);
   const {appearance,updateAppearance,appearanceError}=useAppearance();
+  const artworkTheme=galSkin(appearance.workbenchSkin);
+  const alternatePortrait=!!appearance.alternatePortraits?.includes(appearance.workbenchSkin);
   const narrowWorkbench=useNarrowWorkbench();
   useEffect(()=>{if(!narrowWorkbench||mobile==='canvas'||busy)setFreshResult(false);},[narrowWorkbench,mobile,busy]);
   const imageViewer=useRef(null),internalImageDrag=useRef(null);
@@ -1229,6 +1232,9 @@ export default function App() {
     <div
       className={`app${viewerFocused?" viewer-focused":""}${isExstiaSkin(appearance.workbenchSkin)?" exstia-workbench":""}${basicMode?" share-basic":""}${appearance.workbenchSkin!=="classic"?" themed-workbench":""}${draggingImage ? " is-file-dragging" : ""}`}
       data-workbench-skin={appearance.workbenchSkin}
+      data-gal={artworkTheme?.id}
+      data-gal-alt={alternatePortrait||undefined}
+      data-gal-minimal={artworkTheme&&!appearance.characterDecorations||undefined}
       data-platform={androidLayout?'android':'desktop'}
       data-character-ui={appearance.characterDecorations&&CHARACTER_UI_SKINS.includes(appearance.workbenchSkin)?'on':'off'}
       onSelectCapture={rememberSelection}
@@ -1431,7 +1437,9 @@ export default function App() {
             <aside className="left-panel">
               <div className="left-panel-content">
               {!narrowWorkbench&&<ThemePromptHeader skin={appearance.workbenchSkin}/>}
-              <ModelChooser value={state.model} onChange={changeModel} effort={editState.effort} mode={state.mode}
+              <ModelChooser portrait={artworkTheme} alternate={alternatePortrait}
+                onSwapPortrait={()=>updateAppearance(swapPortrait(appearance))}
+                value={state.model} onChange={changeModel} effort={editState.effort} mode={state.mode}
                 onEffort={effort=>update('effort',effort)}/>
               <div className="left-scroll">
                 <PromptPanel

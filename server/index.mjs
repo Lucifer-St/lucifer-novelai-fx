@@ -21,6 +21,7 @@ import {agentSetup} from './agent-setup.mjs';
 import http from "node:http";
 import {createConfiguration,mapProviderRequest,normalizeProfile,OFFICIAL} from './configuration.mjs';
 import {recoverInterruptedUsage} from './interrupted-usage.mjs';
+import {createThemeArt} from './theme-art.mjs';
 import {stripImageMetadata} from './image-privacy.mjs';
 import {summarizeUsage} from '../src/lib/opus-usage.mjs';
 import { createReadStream } from "node:fs";
@@ -400,6 +401,7 @@ export function createStudioServer(options = {}) {
   const saveLocks = new Map();
   const pickStore=createPickStore({dataDir,historyEntry,imageSource});
   const recoverable=new Map();
+  const themeArt=createThemeArt(dataDir);
   const distDir = options.distDir || path.join(PROJECT, "dist");
   const fetchImpl = options.fetchImpl || globalThis.fetch;
   const transports=new Map();
@@ -1449,7 +1451,17 @@ export function createStudioServer(options = {}) {
       const publicSettings=await refreshStorage();
       if(shuttingDown&&mutation)throw new RequestError(503,'shutting_down','服务正在退出，请重新启动后再操作。');
       if(storageChanging&&mutation)throw new RequestError(409,'storage_busy','保存目录正在更新，请稍后操作。');
-      if(url.pathname==='/api/settings'&&req.method==='GET'){json(res,200,publicSettings);
+      if(url.pathname==='/api/theme-art'&&req.method==='GET'){
+        json(res,200,await themeArt.status());
+      }else if(url.pathname==='/api/theme-art'&&req.method==='POST'){
+        if(![`http://127.0.0.1:${port}`,`http://localhost:${port}`].includes(origin)||req.headers['x-fx-action']!=='theme-art')throw new RequestError(403,'invalid_origin','请在本机外观面板下载插画。');
+        json(res,200,await themeArt.install());
+      }else if(/^\/assets\/themes\/gal\/[\w-]+\.(png|jpg|webp)$/.test(url.pathname)&&req.method==='GET'){
+        const bytes=await themeArt.read(path.basename(url.pathname));
+        if(!bytes)throw new RequestError(404,'art_missing','请在外观面板下载作品插画。');
+        res.writeHead(200,{'Content-Type':MIME[path.extname(url.pathname)],'Cache-Control':'private, max-age=3600'});
+        res.end(bytes);
+      }else if(url.pathname==='/api/settings'&&req.method==='GET'){json(res,200,publicSettings);
       }else if(url.pathname==='/api/settings'&&req.method==='POST'){
         const change=await readJson(req,32768);if(change.autoSaveOutput!==undefined&&typeof change.autoSaveOutput!=='boolean')throw new RequestError(400,'invalid_storage_settings','自动保存设置必须为开关值。');if((generationBusy||['queued','running','stopping'].includes(generationJobs.active?.status)||features.comparisons.active)&&Object.keys(change).some(k=>!['beginner','tutorialComplete'].includes(k)))throw new RequestError(409,'generation_busy','任务执行期间不能更换连接或目录。');
         const changing=['outputDirectory','saveDirectory','autoSaveOutput'].some(key=>change[key]!==undefined&&change[key]!==publicSettings[key]);

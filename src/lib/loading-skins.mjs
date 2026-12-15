@@ -23,7 +23,24 @@ export function resolveLoadingSkin(id,previousId='',random=Math.random){
  const unit=Number.isFinite(value)?Math.max(0,Math.min(1-Number.EPSILON,value)):0;
  return candidates[Math.floor(unit*candidates.length)];
 }
+export const GAL_SKINS = Object.freeze([
+ {id:'island',name:'ISLAND',subtitle:'御原凛音 · 浦岛夏日',thumb:'gal/island-kv.jpg'},
+ {id:'tsuki',name:'月姬',subtitle:'爱尔奎特与希耶尔',thumb:'gal/arc.png',dark:true},
+ {id:'atri',name:'ATRI',subtitle:'亚托莉 · My Dear Moments',thumb:'gal/a1.jpg'},
+ {id:'sana',name:'乾纱凪',subtitle:'纯白交响曲 · SANA EDITION',thumb:'gal/sana-cap.png'},
+ {id:'aemeath',name:'爱弥斯',subtitle:'鸣潮 · 远航星',thumb:'gal/aemeath-starlight.webp',dark:true},
+ {id:'wings',name:'光翼共鸣',subtitle:'ExS-TiA · 三人组',thumb:'exstia/marina-2026-transform.webp',dark:true},
+]);
+export const galSkin=id=>GAL_SKINS.find(s=>s.id===id);
+export function swapPortrait(appearance){
+ const id=appearance.workbenchSkin;
+ const selected=new Set(appearance.alternatePortraits);
+ if(selected.has(id))selected.delete(id);
+ else if(galSkin(id))selected.add(id);
+ return {alternatePortraits:[...selected]};
+}
 export const WORKBENCH_SKINS = Object.freeze([
+ ...GAL_SKINS,
  {id:'exstia',name:'ExS-TiA',subtitle:'光之翼 · 蓝白光轨'},
  {id:'exstia-chevalier',name:'ExS-TiA Chevalier',subtitle:'王家之剑 · 绯色羽翼'},
  {id:'exstia-magica',name:'ExS-TiA Magica',subtitle:'四机翼阵 · 紫夜微光'},
@@ -40,7 +57,8 @@ export const CHARACTER_UI_SKINS=Object.freeze(['teresa','book-contract','symphon
 export const DEFAULT_APPEARANCE = Object.freeze({version:1,workbenchSkin:'classic',loadingSkin:'claire-noire',motion:'system',characterDecorations:true});
 export function getLoadingSkin(id){return byId.get(id)||byId.get(DEFAULT_APPEARANCE.loadingSkin);}
 export function normalizeAppearance(input){
- return {version:1,workbenchSkin:WORKBENCH_SKINS.some(s=>s.id===input?.workbenchSkin)?input.workbenchSkin:'classic',loadingSkin:input?.loadingSkin==='random'||byId.has(input?.loadingSkin)?input.loadingSkin:DEFAULT_APPEARANCE.loadingSkin,motion:input?.motion==='off'?'off':'system',characterDecorations:input?.characterDecorations!==false};
+ const alternatePortraits=GAL_SKINS.filter(s=>Array.isArray(input?.alternatePortraits)&&input.alternatePortraits.includes(s.id)).map(s=>s.id);
+ return {version:1,...(alternatePortraits.length?{alternatePortraits}:{}),workbenchSkin:WORKBENCH_SKINS.some(s=>s.id===input?.workbenchSkin)?input.workbenchSkin:'classic',loadingSkin:input?.loadingSkin==='random'||byId.has(input?.loadingSkin)?input.loadingSkin:DEFAULT_APPEARANCE.loadingSkin,motion:input?.motion==='off'?'off':'system',characterDecorations:input?.characterDecorations!==false};
 }
 export function readAppearance(storage){
  try{return normalizeAppearance(JSON.parse(storage.getItem(APPEARANCE_KEY)||'null'));}catch{return {...DEFAULT_APPEARANCE};}

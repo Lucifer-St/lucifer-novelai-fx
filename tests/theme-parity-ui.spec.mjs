@@ -35,7 +35,12 @@ test('changing skin preserves manual editor height, scroll, caret, controls and 
  await editor.evaluate(el=>el.style.height='620px');await positive.evaluate(el=>{el.setSelectionRange(14,25);el.scrollTop=140;el.dispatchEvent(new Event('scroll',{bubbles:true}));});
  await page.getByRole('tab',{name:'负面 Undesired Content',exact:true}).click();const negative=page.getByLabel('负面提示词',{exact:true});
  const inventory=()=>page.locator('.studio button,.studio input,.studio select,.studio textarea').evaluateAll(els=>els.filter(el=>el.getClientRects().length).map(el=>[el.tagName,el.getAttribute('aria-label')||el.textContent.trim(),el.type||'',el.disabled]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))));
- const before=await inventory();for(const name of ['Sacred Lineage','经典版','Sacred Lineage']){
+ // Only the portrait switch is theme-specific. All other native controls must match.
+ const before=await inventory();
+ const portrait=before.findIndex(row=>row[1]==='切换立绘');
+ expect(portrait>=0).toBe(await page.locator('.app[data-gal]').count()===1);
+ if(portrait>=0)before.splice(portrait,1);
+ for(const name of ['Sacred Lineage','经典版','Sacred Lineage']){
   await openWorkbenchTool(page,'皮肤与加载画面');await page.getByRole('radio',{name,exact:true}).check();await page.getByLabel('关闭功能面板',{exact:true}).click();
   await expect(negative).toBeVisible();await expect(negative).toHaveValue(weighted);await checkPaint(negative);expect(await inventory()).toEqual(before);expect(await editor.evaluate(el=>el.style.height)).toBe('620px');
  }

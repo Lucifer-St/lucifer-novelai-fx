@@ -3,14 +3,14 @@
 ## 下载
 
 - 最新版本页面：<https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest>
-- `v1.25.0` Windows x64：<https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.25.0/Lucifer-NovelAI-FX-Share-1.25.0-Windows-x64.zip>
-- `v1.25.0` SHA-256：<https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.25.0/SHA256SUMS-1.25.0.txt>
+- `v1.26.0` Windows x64：<https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.26.0/Lucifer-NovelAI-FX-Share-1.26.0-Windows-x64.zip>
+- `v1.26.0` SHA-256：<https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.26.0/SHA256SUMS-1.26.0.txt>
 
 只从本仓库的 GitHub Release 下载。源码公开后的 main 分支包含分享版应用源码，需要安装依赖并构建。直接使用请下载 Windows ZIP；旧版本 tag 的自动 Source code 存档保留当时的文档和截图。
 
 ## 第一次启动
 
-1. 下载 ZIP，并核对 `SHA256SUMS-1.25.0.txt` 中对应文件的 SHA-256。
+1. 下载 ZIP，并核对 `SHA256SUMS-1.26.0.txt` 中对应文件的 SHA-256。
 2. 完整解压到普通可写目录。不要直接在 ZIP 预览中运行，也不要解压进已有旧版本目录。
 3. 双击 `启动 Lucifer FX.exe`。应用自带 Node.js 运行环境，不要求另装 Node、Python、Agent 或 ComfyUI。
 4. 在设置中选择连接类型：
@@ -39,6 +39,14 @@ Windows 可能显示未知发布者提醒。请先确认文件来自本仓库 Re
 - 点生成按钮下的费用摘要查看明细。在 Anlas 面板设置本轮提交上限。逐张与对照按请求数计算，额度不足时拦截整组。上限不覆盖高级 API 直接请求。兼容网关用户主动点击核对时会查询所配置网关的令牌日志。未匹配的费用保持待核对。
 - 等待过久时查看生成状态。结果未知时先核对历史和账单，避免重复计费。收到结果但落盘失败时，可在仍有可恢复数据时选择「仅补存文件」。
 - 顶栏时钟或 Ctrl + Shift + H 切换到桌面时钟，底部箭头展开后点「继续」返回。可在「更多 → 隐私与遮挡」调整快捷键、闲置遮挡、缩略图和缓存。遮挡只改变显示，历史缓存仍在本机，文件不会加密。
+
+## 作品主题与立绘
+
+1. 打开「更多 → 皮肤与加载画面」，在「工作台皮肤」下找到「作品主题」。
+2. 光翼共鸣可以直接使用。ISLAND、月姬、ATRI、乾纱凪、爱弥斯的插画不随安装包提供。点「下载作品插画」后，应用才会从原站下载并缓存在本机，下载完成后可以离线使用。
+3. 选好主题后，点「切换当前立绘」，也可以回到工作台，在「图像模型」旁点「换立绘」。光翼共鸣的按钮显示「常服」或「变身」。再点一次即可切回。
+
+浏览器在本机分别记住每款主题的立绘。换主题或切换立绘会保留提示词、生成参数和当前结果。等待插画可另选，关闭「角色装饰」可隐藏顶栏头像和生成按钮上的装饰。
 
 ## 画风抽卡
 

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="164" height="92" viewBox="0 0 164 92">
+  <defs>
+    <linearGradient id="ink" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#791f51"/><stop offset=".62" stop-color="#ad2c5a"/><stop offset="1" stop-color="#d75472"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(-8 82 46)" fill="none" stroke="url(#ink)" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="4" d="M51 20C71 14 68 4 54 4C31 4 8 21 27 29C44 36 62 38 45 49C29 60 2 55 9 46C13 42 20 41 25 41"/>
+    <path stroke-width="3.6" d="M74 38C73 29 51 40 54 48Q56 56 74 35C65 53 71 55 89 35L81 49C95 33 105 29 99 39C89 55 103 50 111 41M129 38C128 29 106 40 109 48Q111 56 129 35C119 55 131 50 153 35"/>
+    <path stroke-width="1.6" d="M19 60Q70 53 148 59M48 61Q107 57 126 61"/>
+  </g>
+  <path fill="#a73b5b" d="M137 11Q138 20 145 21Q138 22 137 31Q136 22 129 21Q136 20 137 11"/>
+  <text x="81" y="86" text-anchor="middle" fill="#763452" font-family="'Yu Mincho','SimSun',serif" font-weight="bold" font-size="18" letter-spacing="4">乾 紗凪</text>
+</svg>
