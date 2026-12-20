@@ -127,6 +127,69 @@ test('hover quick actions set img2img source, add a precise reference and copy t
  expect(f.writes.filter(p=>GENERATION.test(p))).toEqual([]);expect(f.errors).toEqual([]);
 });
 
+test('history can reuse an unselected recipe directly and undo without generating',async({page})=>{
+ const f=await setup(page),prompt=page.getByLabel('正面提示词',{exact:true});
+ await page.locator('.history-item').first().click();
+ const reuse=page.locator('.history-cell').nth(1).getByRole('button',{name:/使用此图的生成参数/});
+ await expect(reuse).toBeVisible();
+ await reuse.click();
+ await expect(prompt).toHaveValue('History 1');
+ await expect(page.getByLabel('随机种子 Seed',{exact:true})).toHaveValue('9001');
+ expect(await selectedTitle(page)).toBe('History 0');
+ await page.getByRole('button',{name:'撤销应用',exact:true}).click();
+ await expect(prompt).toHaveValue('keep my prompt');
+ expect(f.writes).toEqual([]);expect(f.errors).toEqual([]);
+});
+
+test('history thumbnail drag keeps native links, reads the original and previews the saved sibling recipe',async({page})=>{
+ const f=await setup(page),id='1800000000000-abcde123',reads=[];
+ const images=Array.from({length:3},(_,i)=>({
+  name:id+'-'+(i+1)+'.png',url:'/api/results/'+id+'-'+(i+1)+'.png',savedToLibrary:true,
+ }));
+ images[1].deletedAt='2026-12-01';
+ images[2].seed=0;
+ images[2].requestUrl='/api/results/sibling-request.json';
+ const batch={...entry(0),id,images};
+ await page.route('**/api/**',route=>{
+  const p=new URL(route.request().url()).pathname;
+  if(p==='/api/history')return route.fulfill({json:{entries:[batch],nextCursor:null}});
+  if(p==='/api/picks')return route.fulfill({json:{privateKeys:[id+':0']}});
+  if(!p.startsWith('/api/results/')&&!p.startsWith('/api/thumbnails/'))return route.fallback();
+  reads.push(p);
+  if(p===images[2].requestUrl)return route.fulfill({json:buildRequest({...defaults(),prompt:'Visible sibling',seed:999,n:3})});
+  if(p.endsWith('.png'))return route.fulfill({contentType:'image/png',body:png(colors[0])});
+  return route.fallback();
+ });
+ await page.reload();
+ await page.getByRole('button',{name:'仅已保存'}).click();
+ const thumb=page.locator('.history-thumbnail img'),prompt=page.getByLabel('正面提示词',{exact:true});
+ await expect(thumb).toHaveAttribute('src','/api/thumbnails/'+images[2].name);
+ await page.evaluate(()=>document.addEventListener('dragstart',event=>{
+  const data=event.dataTransfer;
+  window.nativeDrag={prevented:event.defaultPrevented,link:data.getData('text/uri-list'),download:data.getData('DownloadURL'),
+   text:Array.from(data.types,type=>data.getData(type)).join(' ')};
+ },{once:true}));
+ await thumb.dragTo(prompt);
+ const dialog=page.getByRole('dialog',{name:'从图片继续创作'});
+ await expect(dialog).toContainText('本机历史请求');
+ await expect(dialog).toContainText('Visible sibling');
+ await expect(prompt).toHaveValue('keep my prompt');
+ const transfer=await page.evaluate(()=>window.nativeDrag);
+ expect(transfer.prevented).toBe(false);
+ expect(transfer.link).toBe(new URL(images[2].url,page.url()).href);
+ expect(transfer.download).toContain(images[2].url);
+ expect(transfer.text).not.toMatch(/request\.json|Visible sibling/);
+ expect(reads).toContain(images[2].url);
+ expect(reads).toContain(images[2].requestUrl);
+ expect(reads).not.toContain(batch.requestUrl);
+ expect(reads).not.toContain(images[0].url);
+ await dialog.getByRole('checkbox',{name:/^种子/}).check();
+ await dialog.getByRole('button',{name:'导入所选参数',exact:true}).click();
+ await expect(prompt).toHaveValue('Visible sibling');
+ await expect(page.getByLabel('随机种子 Seed',{exact:true})).toHaveValue('0');
+ expect(f.writes).toEqual([]);expect(f.errors).toEqual([]);
+});
+
 test('library shows used categories first with counts, folds empty ones and previews card text',async({page})=>{
  const f=await setup(page);await page.getByRole('button',{name:'卡片 / 预设',exact:true}).click();
  const pills=page.locator('.category-pills');await expect(page.locator('.library-card')).toHaveCount(3);

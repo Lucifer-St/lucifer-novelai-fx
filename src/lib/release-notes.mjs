@@ -1,11 +1,10 @@
 import archive from './windows-release-archive.json' with {type:'json'};
 import {RELEASE_CONFIG} from '../../shared/release-config.mjs';
 import {isAndroid} from './platform.mjs';
-const WINDOWS_NOTES={version:RELEASE_CONFIG.version,title:'更新说明',date:'2026-12-15',features:[
- {title:'六款作品主题',description:'打开「更多 → 皮肤与加载画面」，在「作品主题」里选择 ISLAND、月姬、ATRI、光翼共鸣、乾纱凪、爱弥斯。'},
- {title:'按需下载作品插画',description:'光翼共鸣可直接使用。其余五款的插画不随安装包提供，点「下载作品插画」后才会从原站下载到本机。下载完成后可以离线使用。'},
- {title:'切换立绘，每款主题单独记忆',description:'点「图像模型」旁的「换立绘」，或在皮肤面板点「切换当前立绘」。光翼共鸣可在常服和变身之间切换。在同一浏览器里选回主题时，会显示上次选的立绘。'},
- {title:'保留当前画面和配方',description:'换主题或立绘时，提示词、参数和当前结果保持不变。等待插画仍可单独选择，关闭「角色装饰」可隐藏顶栏头像和生成按钮上的装饰。'}
+const WINDOWS_NOTES={version:RELEASE_CONFIG.version,title:'更新说明',date:'2026-12-20',features:[
+ {title:'恢复账户余量',description:'点开 Anlas，即可同时查看 Anlas 点数和 Opus 剩余用量。打开时自动读取，也可以点「刷新余量」。兼容网关显示上游订阅数据，个人密钥余额以网关后台为准。'},
+ {title:'从历史图复用参数',description:'历史缩略图新增「使用此图的生成参数」。把历史图拖到工作台时也可以预览参数。原图缺少参数时，工作台会尝试读取本机保存的生成记录。'},
+ {title:'区分手动账本和账户余额',description:'手动账本没有设置余额时显示「未校准」。订阅查询失败或缺少数据时会给出提示，保留已有的本地记录。'}
 ]};
 export const RELEASE_SEEN_KEY='lucifer-share-release-seen-v1';
 export function needsReleaseNotes(storage){try{return storage.getItem(RELEASE_SEEN_KEY)!==RELEASE_NOTES.version;}catch{return true;}}

@@ -1487,9 +1487,37 @@ export function createStudioServer(options = {}) {
         if(publicSettings.provider==='official')await features.anlas.update({action:'pricingPolicy',value:result.json?.active&&result.json?.tier>=3&&!result.json?.usage?.isNegative?'opus':'paid'});
         json(res,200,{ok:true,message:'只读连接检查通过；未提交生图。',kind:publicSettings.provider==='openai'?'model-list':'subscription',subscription:publicSettings.provider==='official'?{active:result.json?.active,tier:result.json?.tier,usage:result.json?.usage}:null});
       }else if(url.pathname==='/api/opus'&&req.method==='GET'){
+        const source=publicSettings.provider==='official'?'official':'gateway';
         let account=null,error=null;
-        if(publicSettings.provider==='official'&&publicSettings.keyConfigured)try{const result=await callGateway('/user/subscription',{method:'GET',persist:false,requestTimeoutMs:10000});account={active:result.json?.active,tier:result.json?.tier,usage:result.json?.usage,trainingStepsLeft:result.json?.trainingStepsLeft,checkedAt:new Date().toISOString()};}catch(e){error=e.message;}
-        const entries=await features.anlas.usageEntries();json(res,200,{account,error,liveAvailable:!!account,summary:summarizeUsage(entries,{timeZone:url.searchParams.get('timeZone')||'UTC',usage:account?.usage})});
+        if(!publicSettings.keyConfigured)error='请先在设置中配置连接和密钥。';
+        else try{
+          // Subscription responses are JSON only. Do not process attachments or result URLs.
+          const {url:target}=mapProviderRequest(publicSettings,'/user/subscription',undefined,'GET');
+          const {key}=await configuration.credentials(publicSettings);
+          const response=await gatewayFetch(target,{
+            method:'GET',headers:{Authorization:'Bearer '+key,Accept:'application/json'},
+            redirect:'manual',signal:AbortSignal.timeout(10000)
+          });
+          if(!response.ok){
+            await response.body?.cancel();
+            error='读取订阅失败（HTTP '+response.status+'），请检查连接和订阅查询权限。';
+          }else{
+            const raw=JSON.parse((await consume(response)).toString('utf8'));
+            const {percent,isNegative,timeUntilNextPercent}=raw?.usage||{};
+            const {fixedTrainingStepsLeft,purchasedTrainingSteps}=raw?.trainingStepsLeft||{};
+            const hasUsage=Number.isFinite(percent);
+            const hasPoints=Number.isFinite(fixedTrainingStepsLeft)&&Number.isFinite(purchasedTrainingSteps);
+            if(!raw?.error&&(hasUsage||hasPoints))account={
+              active:typeof raw.active==='boolean'?raw.active:undefined,tier:Number.isFinite(raw.tier)?raw.tier:undefined,
+              usage:hasUsage?{percent,isNegative:isNegative===true,timeUntilNextPercent:Number.isFinite(timeUntilNextPercent)?timeUntilNextPercent:undefined}:null,
+              trainingStepsLeft:hasPoints?{fixedTrainingStepsLeft,purchasedTrainingSteps}:null,
+              checkedAt:new Date().toISOString()
+            };
+            else error='当前接口未返回可核验的 Anlas 或 Opus 余量。';
+          }
+        }catch{error='订阅读取失败，请检查网络及当前接口是否支持订阅查询。';}
+        const entries=await features.anlas.usageEntries();
+        json(res,200,{source,account,error,liveAvailable:!!account,summary:summarizeUsage(entries,{timeZone:url.searchParams.get('timeZone')||'UTC',usage:account?.usage})});
       }else if(url.pathname==='/api/backup'&&req.method==='GET'){
         const library=await features.library.export();library.entries=library.entries.filter(e=>e.kind!=='draft');json(res,200,{format:'lucifer-fx-share-backup',version:1,settings:await configuration.export(),library,generatedLibrary:await generatedLibrary.exportAnnotations(),createdAt:new Date().toISOString()});
       }else if(['/api/backup','/api/backup/preview'].includes(url.pathname)&&req.method==='POST'){

@@ -2,7 +2,7 @@ import {Dices,ClipboardPaste} from 'lucide-react';
 import {recordStyleTest} from './lib/style-test.mjs';
 import {styleEdit,styleComparison} from './lib/style-draw.mjs';
 import TopbarMoreMenu,{AssetMenu} from './components/TopbarMoreMenu';
-import {readResultRecipe,resultRequestUrl} from './lib/result-recipe.mjs';
+import {readResultImageMetadata,readResultRecipe,resultRequestUrl} from './lib/result-recipe.mjs';
 import {resultBlob} from './lib/image.mjs';
 import {imageSeed} from '../shared/image-seed.mjs';
 import ResultRecipePopover from './components/ResultRecipePopover';
@@ -413,23 +413,33 @@ export default function App() {
       } catch {}
       return !value;
     });
-  function startResultImageDrag(event){
-    if(!activeImage)return;const token=crypto.randomUUID();internalImageDrag.current={token,url:activeImage.url,name:activeImage.name||'generated.png'};
+  const startResultImageDrag=useCallback((event,entry,imageIndex,fromHistory=false)=>{
+    const image=entry?.images?.[imageIndex];
+    if(!image?.url||image.deletedAt)return;
+    // Only the opaque token travels with the native drag. Resolve the visible
+    // record again at drop time, including its original (unfiltered) index.
+    const token=crypto.randomUUID();
+    internalImageDrag.current={token,id:entry.id,imageIndex,url:image.url,fromHistory};
     event.dataTransfer.setData(IMAGE_DRAG_TYPE,token);event.dataTransfer.effectAllowed='copy';
-  }
-  function endResultImageDrag(){internalImageDrag.current=null;dragDepth.current=0;setDraggingImage(false);}
+  },[]);
+  const endResultImageDrag=useCallback(()=>{internalImageDrag.current=null;dragDepth.current=0;setDraggingImage(false);},[]);
   function isImageDrop(transfer){return Array.from(transfer.types).includes('Files')||(internalImageDrag.current&&Array.from(transfer.types).includes(IMAGE_DRAG_TYPE));}
-  async function inspectDraggedResult(source){
-    try{const blob=await resultBlob(source.url);await inspectImage(new File([blob],source.name,{type:blob.type||'image/png'}));}catch(error){setError(error.message);}
-  }
-  async function inspectImage(file) {
-    if (!file) return;
+  async function inspectImage(file,entry,imageIndex) {
+    if (!file&&!entry) return;
     const request = ++imageImportRequest.current;
     setImportCandidate({ file, loading: true, metadata: null, dataURL: "" });
     try {
+      if(entry){
+        const image=entry.images[imageIndex];
+        if(!/^\/api\/results\/[\w.-]+\.(?:png|jpe?g|webp|gif)$/i.test(image.url)&&!image.url.startsWith('data:image/'))
+          throw Error('历史原图地址无效。');
+        const blob=await resultBlob(image.url);
+        if(request!==imageImportRequest.current)return;
+        file=new File([blob],image.name||'generated.png',{type:blob.type||'image/png'});
+      }
       const [pictureResult, metadataResult] = await Promise.allSettled([
         readImageFile(file),
-        readImageMetadata(file),
+        entry?readResultImageMetadata(file,entry,imageIndex):readImageMetadata(file),
       ]);
       if (request !== imageImportRequest.current) return;
       if (pictureResult.status !== "fulfilled") throw pictureResult.reason;
@@ -884,8 +894,12 @@ export default function App() {
   // History quick actions only prepare local editor inputs or the clipboard; none of them submits generation.
   async function historyQuickAction(entry, action, imageIndex=0) {
     const image = entry.images?.[imageIndex];
-    if(!image||image.deletedAt)return;
+    if(!image||image.deletedAt||picksPending||picks.privateKeys.has(entry.id+':'+imageIndex))return;
     try {
+      if(action==='restore'){
+        if(!resultRequestUrl(entry,imageIndex))return inspectImage(null,entry,imageIndex);
+        return restore(entry,imageIndex);
+      }
       if (action === 'img2img') {
         if (!image) return;
         if (!(await useImage('img2img', entry, imageIndex))) return;
@@ -1267,7 +1281,14 @@ export default function App() {
         dragDepth.current = 0;
         setDraggingImage(false);
         const source=internalImageDrag.current;
-        if(source&&event.dataTransfer.getData(IMAGE_DRAG_TYPE)===source.token){internalImageDrag.current=null;void inspectDraggedResult(source);return;}
+        if(source&&event.dataTransfer.getData(IMAGE_DRAG_TYPE)===source.token){
+          internalImageDrag.current=null;
+          const entry=source.fromHistory?visibleHistory.find(item=>item.id===source.id):selected;
+          const image=entry?.images?.[source.imageIndex];
+          if(entry?.id!==source.id||image?.url!==source.url||image.deletedAt||picksPending||picks.privateKeys.has(source.id+':'+source.imageIndex))return;
+          void inspectImage(null,entry,source.imageIndex);
+          return;
+        }
         const files = Array.from(event.dataTransfer.files);
         if (files.length !== 1) {
           setError("每次请拖入一张图片。");
@@ -1582,7 +1603,7 @@ export default function App() {
                     )}
                   </div>
                 ) : selectionHidden ? <p className="fx-private-note">{picksPending?'正在确认本地挑片状态':'私密图已隐藏'}</p> : activeImage ? (
-                  <ImageViewport interaction={imageInteraction} onImageDragStart={startResultImageDrag} onImageDragEnd={endResultImageDrag} key={`${selected.id}:${index}:${activeImage.url}`} ref={imageViewer} src={activeImage.url} alt={`生成结果 ${index+1}`} onScaleChange={setViewScale} compareSrc={sourceCompare&&sourceCompareAvailable?state.source:''} compareLabel="当前源图"/>
+                  <ImageViewport interaction={imageInteraction} onImageDragStart={event=>startResultImageDrag(event,selected,index)} onImageDragEnd={endResultImageDrag} key={`${selected.id}:${index}:${activeImage.url}`} ref={imageViewer} src={activeImage.url} alt={`生成结果 ${index+1}`} onScaleChange={setViewScale} compareSrc={sourceCompare&&sourceCompareAvailable?state.source:''} compareLabel="当前源图"/>
                 ) : (
                   <div className="empty-canvas">
                     <div className="empty-corners">
@@ -1799,6 +1820,7 @@ export default function App() {
                 <HistorySidebar picks={picks} active={!settingsHidden&&inspectorTab==='history'} history={visibleHistory} phase={historyPhase} error={historyError} nextCursor={picks.roundOnly?null:historyNextCursor} loadingMore={historyLoadingMore} scrollRef={historyStripRef} selectedId={selected?.id} selectedIndex={index} pending={pending} viewPending={viewPending} elapsed={elapsed} appearance={appearance} pendingAppearance={pendingAppearance} onRefresh={stableHistoryRefresh} onOlder={stableHistoryOlder} onSearch={stableHistorySearch}
                   onPending={stableHistoryPending}
                   onSelect={stableHistorySelect}
+                  onImageDragStart={startResultImageDrag} onImageDragEnd={endResultImageDrag} restoreDisabled={comparisonBusy}
                   onQuickAction={stableHistoryQuick} preciseAvailable={supportsPreciseReference(editState.model,editState.mode)&&(editState.precise?.length||0)<MAX_PRECISE_REFERENCES}/>
               </div>
               }

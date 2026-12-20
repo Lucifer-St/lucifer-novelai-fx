@@ -1,5 +1,10 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {mergeHistory} from '../src/lib/history.mjs';
+import {PNG} from 'pngjs';
+import {withStudioMetadata} from '../server/png-metadata.mjs';
+import {buildRequest,defaults} from '../src/lib/request.mjs';
+import {applyMetadata} from '../src/lib/metadata.mjs';
+import {readResultImageMetadata,readResultRecipe} from '../src/lib/result-recipe.mjs';
 const entry=n=>({id:`${Date.UTC(2026,8,20)+n*1000}-test`,createdAt:new Date(Date.UTC(2026,8,20)+n*1000).toISOString(),n});
 test('over 200 loaded entries cannot push the latest server results behind old records',()=>{
  const previous=Array.from({length:221},(_,i)=>entry(221-i)),incoming=Array.from({length:200},(_,i)=>entry(222-i));
@@ -13,4 +18,49 @@ test('a stale history response preserves the result that arrived during its fetc
 test('late callbacks cannot reorder history by arrival; dates and legacy IDs sort across midnight',()=>{
  const newest=entry(90000),older=entry(2),legacy={id:entry(5).id};const result=mergeHistory([newest],[older,legacy]);
  assert.equal(result[0],newest);assert.ok(result.find(x=>x===legacy));assert.equal(mergeHistory([entry(4)],[entry(1)])[0].n,4);
+});
+
+const png=PNG.sync.write(new PNG({width:32,height:48}));
+const asFile=bytes=>new File([bytes],'synthetic.png',{type:'image/png'});
+const saved={requestUrl:'/api/results/batch-request.json',images:[{},null,{seed:0,requestUrl:'/api/results/single-request.json'},{}]};
+
+test('result drags prefer original metadata and never look up a file by name alone',async t=>{
+ const fetch=t.mock.method(globalThis,'fetch',async()=>{throw Error('unexpected lookup');});
+ const original=withStudioMetadata(png,{input:'Original image',parameters:{seed:73}});
+ const imported=await readResultImageMetadata(asFile(original),saved,0);
+ assert.equal(imported.prompt,'Original image');
+ assert.equal(imported.seed,73);
+ const plain=await readResultImageMetadata(asFile(png),{images:[{}]},0);
+ assert.equal(plain.payload,null);
+ assert.equal(fetch.mock.callCount(),0);
+});
+
+test('an untagged result falls back to its own local request without copying assets, raw data or a sibling seed',async t=>{
+ const payload=buildRequest({...defaults(),prompt:'Synthetic garden',quality:false,seed:37,n:4,steps:18});
+ Object.assign(payload.novelai.body.parameters,{image:'private-source',mask:'private-mask',director_reference_images:['private-reference'],unknown:'private-extra'});
+ t.mock.method(globalThis,'fetch',async url=>Response.json(url===saved.requestUrl?payload:{payload}));
+ const data=await readResultImageMetadata(asFile(png),saved,2);
+ assert.equal(fetch.mock.calls[0].arguments[0],saved.images[2].requestUrl);
+ assert.equal(data.raw,undefined);
+ assert.doesNotMatch(JSON.stringify(data),/private-/);
+ const restored=applyMetadata(defaults(),data);
+ assert.equal(restored.prompt,'Synthetic garden');
+ assert.equal(restored.steps,18);
+ assert.equal(restored.n,1);
+ assert.equal(restored.seed,0);
+ const unknown=await readResultImageMetadata(asFile(png),saved,3);
+ assert.equal(unknown.available.seed,false);
+ assert.equal((await readResultImageMetadata(asFile(png),saved,0)).seed,37);
+ assert.equal((await readResultRecipe(saved,3)).seed,-1);
+ assert.equal((await readResultRecipe(saved,2)).seed,0);
+});
+
+test('history import never follows arbitrary links or looks up hidden and deleted images',async t=>{
+ const fetch=t.mock.method(globalThis,'fetch',async()=>{throw Error('unexpected lookup');});
+ for(const requestUrl of ['https://example.invalid/request.json','/api/results/../settings.json','/api/results/%2e%2e/request.json','/api/settings']){
+  await assert.rejects(readResultImageMetadata(asFile(png),{...saved,requestUrl},0));
+ }
+ await assert.rejects(readResultImageMetadata(asFile(png),saved,1));
+ await assert.rejects(readResultImageMetadata(asFile(png),{...saved,images:[{deletedAt:'removed'}]},0));
+ assert.equal(fetch.mock.callCount(),0);
 });

@@ -1,6 +1,6 @@
 import PickBar from './PickBar';
 import {memo,useEffect,useMemo,useState} from 'react';
-import {Code2,History,RefreshCw,ArrowUp,ImagePlus,Crosshair,Hash,BookmarkCheck,WandSparkles} from 'lucide-react';
+import {Code2,History,RefreshCw,ArrowUp,ImagePlus,Crosshair,Hash,BookmarkCheck,WandSparkles,RotateCcw} from 'lucide-react';
 import {imageSeed} from '../../shared/image-seed.mjs';
 import LoadingArtwork from './LoadingArtwork';
 import ResultThumbnail from './ResultThumbnail';
@@ -46,15 +46,16 @@ function historyRows(history,savedOnly,selectedId,selectedIndex){
  return {rows,imageCount};
 }
 
-const HistoryCell=memo(function HistoryCell({h,imageIndex,count,savedOnly,chosen,preciseAvailable,onSelect,onQuickAction}){
+const HistoryCell=memo(function HistoryCell({h,imageIndex,count,savedOnly,chosen,preciseAvailable,onSelect,onQuickAction,onImageDragStart,onImageDragEnd,restoreDisabled}){
  const image=h.images?.[imageIndex];
+ const hasRequest=!!(image?.requestUrl||h.requestUrl);
  const canCopySeed=imageSeed(image,imageIndex)!==null||(imageIndex===0&&!!(image?.requestUrl||h.requestUrl));
  const badge=savedOnly&&h.images.length>1?`第 ${imageIndex+1} 张`:count>1?`${count} 张`:'';
  const time=formatHistoryTime(h.createdAt);
  const quick=action=>onQuickAction(h,action,imageIndex);
  return <div className="history-cell">
   <button type="button" data-history-id={h.id} data-image-index={imageIndex} className={'history-item'+(chosen?' selected':'')} aria-pressed={chosen} title={h.prompt||h.endpoint||h.id} onClick={()=>onSelect(h,{keyboard:false,imageIndex})}>
-   <span className="history-thumbnail">{image?<ResultThumbnail src={image.url} alt="历史图像"/>:<Code2 size={25}/>}
+   <span className="history-thumbnail" onDragStart={event=>{if(event.target.tagName==='IMG')onImageDragStart?.(event,h,imageIndex,true);}} onDragEnd={onImageDragEnd}>{image?<ResultThumbnail src={image.url} alt="历史图像"/>:<Code2 size={25}/>}
     {badge&&<span className="history-count">{badge}</span>}
     {isSaved(image)&&<span className="history-saved-mark" title="已保存到生成图库" aria-label="已保存">✓</span>}
    </span><small>{h.createdAt?<time dateTime={h.createdAt}>{time}</time>:time}</small>
@@ -65,10 +66,15 @@ const HistoryCell=memo(function HistoryCell({h,imageIndex,count,savedOnly,chosen
    <button type="button" title="在修图工坊中打开（原图不会被改动）" aria-label={`修图 ${time}`} onClick={()=>quick('edit')}><WandSparkles size={13}/></button>
    <button type="button" title={canCopySeed?'复制此图的 Seed':'这张图没有独立 Seed'} aria-label={`复制 Seed ${time}`} disabled={!canCopySeed} onClick={()=>quick('seed')}><Hash size={13}/></button>
   </div>}
+  {onQuickAction&&image&&<button type="button" className="history-use" disabled={restoreDisabled}
+   title={restoreDisabled?'对照任务尚未结束':hasRequest?'使用此图的生成参数':'从原图读取生成参数'}
+   aria-label={`${hasRequest?'使用此图的生成参数':'从原图读取生成参数'} ${time}`} onClick={()=>quick('restore')}>
+   <RotateCcw size={13}/>{hasRequest?'复用参数':'读取参数'}
+  </button>}
  </div>;
 });
 
-function HistorySidebar({picks,history,phase,error,nextCursor,loadingMore,scrollRef,selectedId,selectedIndex=0,pending,viewPending,elapsed,appearance,pendingAppearance,onSelect,onPending,onRefresh,onOlder,onSearch,onQuickAction,preciseAvailable=true}){
+function HistorySidebar({picks,history,phase,error,nextCursor,loadingMore,scrollRef,selectedId,selectedIndex=0,pending,viewPending,elapsed,appearance,pendingAppearance,onSelect,onPending,onRefresh,onOlder,onSearch,onQuickAction,onImageDragStart,onImageDragEnd,restoreDisabled,preciseAvailable=true}){
  // View-only filter: it never changes stored history, ordering, pagination or the current selection.
  const [savedOnly,setSavedOnly]=useState(readSavedOnly);
  useEffect(()=>{try{localStorage.setItem(SAVED_ONLY_KEY,savedOnly?'1':'0');}catch{}},[savedOnly]);
@@ -96,7 +102,8 @@ function HistorySidebar({picks,history,phase,error,nextCursor,loadingMore,scroll
   <div className="history-actions"><button type="button" onClick={onSearch}>搜索图库</button><button type="button" className="history-saved-filter" aria-pressed={savedOnly} title={savedOnly?'显示全部历史':'只看已手动保存到生成图库的图片（仅筛选已载入的记录）'} onClick={()=>setSavedOnly(v=>!v)}><BookmarkCheck size={14} aria-hidden="true"/><span>仅已保存</span></button><button type="button" title="回到最新记录" aria-label="回到最新记录" onClick={()=>scrollRef.current?.scrollTo({top:0,behavior:'smooth'})}><ArrowUp size={14}/></button><button type="button" title="刷新历史记录" aria-label="刷新历史记录" onClick={onRefresh}><RefreshCw size={14}/></button></div>
   <div className="history-strip" id="history-strip" ref={scrollRef} onKeyDown={navigate} aria-keyshortcuts="ArrowUp ArrowDown">
    {pending&&<button type="button" className={`history-item pending-history${viewPending?' selected':''}`} aria-label={pending.status==='failed'?'查看未完成任务':'查看正在生成的新图'} aria-pressed={viewPending} onClick={()=>onPending()}><span className="history-thumbnail"><LoadingArtwork skinId={pendingAppearance.loadingSkin} elapsed={elapsed} failed={pending.status==='failed'} compact motion={appearance.motion}/></span><small>{pending.status==='failed'?'未完成':'正在生成'}</small></button>}
-   {shown.map(({h,imageIndex,count})=><HistoryCell key={savedOnly?h.id+':'+imageIndex:h.id} h={h} imageIndex={imageIndex} count={count} savedOnly={savedOnly} chosen={!viewPending&&selectedId===h.id&&selectedIndex===imageIndex} preciseAvailable={preciseAvailable} onSelect={onSelect} onQuickAction={onQuickAction}/>)}
+   {shown.map(({h,imageIndex,count})=><HistoryCell key={savedOnly?h.id+':'+imageIndex:h.id} h={h} imageIndex={imageIndex} count={count} savedOnly={savedOnly} chosen={!viewPending&&selectedId===h.id&&selectedIndex===imageIndex} preciseAvailable={preciseAvailable} onSelect={onSelect} onQuickAction={onQuickAction}
+    onImageDragStart={onImageDragStart} onImageDragEnd={onImageDragEnd} restoreDisabled={restoreDisabled}/>)}
    {!history.length&&<p className="history-empty">{phase==='loading'?'正在读取本地历史记录…':phase==='error'?`历史暂时无法读取：${error}。可点击刷新重试。`:'生成的图片会显示在这里。'}</p>}
    {history.length>0&&savedOnly&&!shown.length&&<p className="history-empty">已载入的记录里还没有手动保存的图片。{nextCursor?'可加载更早记录继续查找。':''}</p>}
    {hiddenSelection&&<small className="history-filter-note">当前查看的图片未保存，筛选时不显示在列表中。</small>}
@@ -125,5 +132,8 @@ export default memo(HistorySidebar,(prev,next)=>{
   &&prev.onRefresh===next.onRefresh
   &&prev.onOlder===next.onOlder
   &&prev.onSearch===next.onSearch
+  &&prev.onImageDragStart===next.onImageDragStart
+  &&prev.onImageDragEnd===next.onImageDragEnd
+  &&prev.restoreDisabled===next.restoreDisabled
   &&prev.onQuickAction===next.onQuickAction;
 });

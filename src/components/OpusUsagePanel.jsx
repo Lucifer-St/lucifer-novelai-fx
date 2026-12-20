@@ -1,8 +1,42 @@
 import {useEffect,useState} from 'react';
 import {api} from '../lib/api.mjs';
+
 export default function OpusUsagePanel(){
- const [data,setData]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
- async function load(){setBusy(true);setError('');try{setData(await api('/api/opus?timeZone='+encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)));}catch(e){setError(e.message);}finally{setBusy(false);}}
- useEffect(()=>{load();},[]);const s=data?.summary,a=data?.account;
- return <section className="share-opus"><header><h3>Opus 使用额度</h3><button disabled={busy} onClick={load}>{busy?'读取中…':'刷新官方余量'}</button></header><p>额度持续恢复，没有每天清零。下列“今日”仅统计本应用，不含官网或其他软件的使用；不能作为网关账单。</p><div className="share-opus-grid"><div><small>官方当前剩余</small><strong>{typeof a?.usage?.percent==='number'?`${a.usage.isNegative?0:Math.max(0,a.usage.percent)}%${a.usage.isNegative?' · 暂不可用':''}`:'无法读取'}</strong><small>{a?.checkedAt?new Date(a.checkedAt).toLocaleString():'此接口未提供可核验余量'}</small></div><div><small>本应用今日预计消耗</small><strong>{s?`${s.estimatedPercent.toFixed(2)} 个百分点`:'—'}</strong><small>参数折算，非逐张实际扣量</small></div><div><small>相当于当前一天恢复量</small><strong>{s?.dailyRecoveryRatio!=null?`${s.dailyRecoveryRatio.toFixed(1)}%`:'未知'}</strong><small>{s?.dailyRecoveryPercent?`按当前速率约 ${s.dailyRecoveryPercent.toFixed(2)} 个百分点 / 24h`:'恢复速率不可读或已暂停'}</small></div><div><small>Anlas（独立余额）</small><strong>{Number.isFinite(a?.trainingStepsLeft?.fixedTrainingStepsLeft)&&Number.isFinite(a?.trainingStepsLeft?.purchasedTrainingSteps)?a.trainingStepsLeft.fixedTrainingStepsLeft+a.trainingStepsLeft.purchasedTrainingSteps:'无法读取'}</strong><small>不与 Opus 百分比或网关费用混算</small></div></div><p>{s?`${s.timeZone} · ${s.knownRequests} 次可估算 · ${s.unknownRequests} 次无法估算 · ${s.uncertainRequests} 次消耗待确认`:''}</p>{(error||data?.error)&&<p role="status">{error||data.error}</p>}<details><summary>估算口径</summary><p>以官方约 1,730 张、23 步、约 1 MP 满额度为参考，用已核验的参数成本相对折算。当前规则 official-faq-1730-reference-v1；没有覆盖的操作显示未知。</p><a href="https://docs.novelai.net/en/faq/#opus-usage-limits" target="_blank" rel="noreferrer">NovelAI 官方说明</a></details></section>;
+ const [data,setData]=useState(null),[busy,setBusy]=useState(true);
+ async function load(signal){
+  setBusy(true);
+  try{
+   const timeZone=encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC');
+   const result=await api('/api/opus?timeZone='+timeZone,{signal,cache:'no-store'});
+   if(!signal?.aborted)setData(result);
+  }catch(e){if(!signal?.aborted)setData({error:e.message});}
+  finally{if(!signal?.aborted)setBusy(false);}
+ }
+ useEffect(()=>{
+  const controller=new AbortController();
+  load(controller.signal);
+  return ()=>controller.abort();
+ },[]);
+ const s=data?.summary,a=data?.account,points=a?.trainingStepsLeft,usage=a?.usage;
+ const missing=busy?'读取中…':'未提供';
+ const hasPoints=Number.isFinite(points?.fixedTrainingStepsLeft)&&Number.isFinite(points?.purchasedTrainingSteps);
+ return <section className="share-opus" aria-label="账户余量">
+  <header>
+   <h3>{data?.source==='gateway'?'网关上游账户':'订阅账户'}{a?.checkedAt&&<small> 更新于 {new Date(a.checkedAt).toLocaleTimeString()}</small>}</h3>
+   <button type="button" disabled={busy} onClick={()=>load()}>{busy?'读取中…':'刷新余量'}</button>
+  </header>
+  <div className="share-opus-grid" aria-live="polite" aria-busy={busy}>
+   <div><small>Anlas 点数</small><strong>{hasPoints?points.fixedTrainingStepsLeft+points.purchasedTrainingSteps:missing}</strong>
+    {hasPoints&&<small>订阅 {points.fixedTrainingStepsLeft} · 购买 {points.purchasedTrainingSteps}</small>}</div>
+   <div><small>Opus 剩余用量</small><strong>{Number.isFinite(usage?.percent)?(usage.isNegative?'0% · 暂不可用':Math.max(0,usage.percent)+'%'):missing}</strong>
+    {s?.dailyRecoveryPercent>0&&<small>当前速率约恢复 {s.dailyRecoveryPercent.toFixed(2)} 个百分点 / 24h</small>}</div>
+  </div>
+  {data?.error&&<p role="status">{data.error}</p>}
+  {data?.source==='gateway'&&<p>网关可能共用上游订阅。个人密钥余额请在网关后台查看。</p>}
+  {s&&<details><summary>本应用今日预估消耗 {s.estimatedPercent.toFixed(2)} 个百分点</summary>
+   <p>{s.timeZone} · {s.knownRequests} 次可估算 · {s.unknownRequests} 次无法估算 · {s.uncertainRequests} 次消耗待确认。
+    {s.dailyRecoveryRatio!=null&&<>相当于一天恢复量的 {s.dailyRecoveryRatio.toFixed(1)}%。</>}
+    仅按本应用记录和约 1,730 张标准图的满额参考值折算。<a href="https://docs.novelai.net/en/faq/#opus-usage-limits" target="_blank" rel="noreferrer">NovelAI 官方说明</a></p>
+  </details>}
+ </section>;
 }

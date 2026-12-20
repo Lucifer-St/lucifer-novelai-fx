@@ -5,7 +5,7 @@ import {mkdir} from 'node:fs/promises';
 async function fixture(page,{unread=false,automatic=true}={}){
  let response={status:'update_available',currentVersion:RELEASE_CONFIG.version,latestVersion:'9.0.0'},calls=0;
  await page.addInitScript(({unread,automatic,version})=>{
-  if(!localStorage.getItem('lucifer-share-release-seen-v1'))localStorage.setItem('lucifer-share-release-seen-v1',unread?'1.25.0':version);
+  if(!localStorage.getItem('lucifer-share-release-seen-v1'))localStorage.setItem('lucifer-share-release-seen-v1',unread?'1.26.0':version);
   localStorage.setItem('lucifer-share-setup-seen-v1','true');localStorage.setItem('lucifer-share-auto-update-check-v1',automatic?'on':'off');
  },{unread,automatic,version:RELEASE_CONFIG.version});
  await page.route('**/api/**',route=>{const p=new URL(route.request().url()).pathname;
@@ -27,6 +27,9 @@ test('new installed version opens its announcement once, persists acknowledgemen
  await fixture(page,{unread:true,automatic:false});await page.goto('/');
  const dialog=page.getByRole('dialog',{name:'更新说明',exact:true});
  await expect(dialog).toBeVisible();await expect(dialog).toContainText('v'+RELEASE_CONFIG.version);
+ for(const text of ['恢复账户余量','刷新余量','使用此图的生成参数','未校准'])await expect(dialog).toContainText(text);
+ await page.keyboard.press('ArrowLeft');
+ await expect(dialog).toContainText('v1.26.0');
  for(const text of ['作品主题','下载作品插画','切换立绘','乾纱凪','爱弥斯'])await expect(dialog).toContainText(text);
  await expect(dialog).not.toContainText('把一轮图挑成一组');
  await page.keyboard.press('ArrowLeft');
@@ -37,8 +40,9 @@ test('new installed version opens its announcement once, persists acknowledgemen
  await expect(dialog).toContainText('画风抽卡，先看样张再选人');await expect(dialog).not.toContainText('把一轮图挑成一组');
  const next=dialog.getByRole('button',{name:/下一期/});
  await next.click();await expect(dialog).toContainText('v1.25.0');
+ await page.keyboard.press('ArrowRight');await expect(dialog).toContainText('v1.26.0');
  await page.keyboard.press('ArrowRight');await expect(next).toBeDisabled();
- await expect(dialog).toContainText('v'+RELEASE_CONFIG.version);await expect(dialog).toContainText('作品主题');
+ await expect(dialog).toContainText('v'+RELEASE_CONFIG.version);await expect(dialog).toContainText('恢复账户余量');
  await page.screenshot({path:'.local/exstia-qa/update-announcement.png'});
  await dialog.getByRole('button',{name:'我知道了',exact:true}).click();await page.reload();await expect(dialog).toHaveCount(0);await openWorkbenchTool(page,'本次更新说明');await expect(dialog).toBeVisible();
 });

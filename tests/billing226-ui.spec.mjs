@@ -126,3 +126,26 @@ test('reset with no headers or bytes stays uncertain and offers neither resend n
  expect(writes.map(w=>w.p)).toEqual(['/api/generation-jobs']);
  expect(errors).toEqual([]);
 });
+
+test('opening and refreshing shows both balances including zero and never reuses stale numbers',async({page})=>{
+ const {writes,errors}=await setup(page);
+ let reads=0;
+ await page.route('**/api/opus?*',route=>{
+  reads++;
+  const account={usage:{percent:reads===1?67:0},trainingStepsLeft:{fixedTrainingStepsLeft:reads===1?90:0,purchasedTrainingSteps:0}};
+  return route.fulfill({json:reads>2?{error:'订阅读取失败'}:{source:'gateway',account}});
+ });
+ await page.getByRole('button',{name:/^Anlas Σ/}).click();
+ const grid=page.locator('.share-opus-grid strong');
+ await expect(grid).toHaveText(['90','67%']);
+ await expect(page.locator('.share-opus')).toContainText('网关上游账户');
+ await expect(page.locator('.anlas-counters')).toContainText('未校准');
+ await button(page,'刷新余量').click();
+ await expect(grid).toHaveText(['0','0%']);
+ await button(page,'刷新余量').click();
+ await expect(grid).toHaveText(['未提供','未提供']);
+ await expect(page.locator('.share-opus')).toContainText('订阅读取失败');
+ expect(reads).toBe(3);
+ expect(writes.filter(w=>w.p.includes('generation')||w.p==='/api/anlas')).toEqual([]);
+ expect(errors).toEqual([]);
+});

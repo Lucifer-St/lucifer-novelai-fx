@@ -21,3 +21,17 @@ test('connection check is GET-only and official quota readback is separated from
 test('changing storage preserves old image access and share export strips metadata without changing image data',async t=>{const c=await context(t);await c.post('/api/settings',{key:'fixture-only'});const id=randomUUID(),payload=buildRequest({...defaults(),prompt:'lake',seed:42});const start=await c.post('/api/generation-jobs',{clientRequestId:id,payload});assert.equal(start.status,202,JSON.stringify(start.data));const job=await done(c,id);assert.equal(job.status,'success',JSON.stringify(job));const image=job.result.images[0];await c.post('/api/settings',{outputDirectory:path.join(c.dir,'new-output'),saveDirectory:path.join(c.dir,'new-saved')});const read=await fetch(c.base+image.url);assert.equal(read.status,200);const clean=await fetch(c.base+'/api/share-image?id='+job.result.id+'&index=0&metadata=strip');assert.equal(clean.status,200);const bytes=Buffer.from(await clean.arrayBuffer());assert.ok(!bytes.includes(Buffer.from('novelai_studio')));assert.ok(bytes.includes(PNG.subarray(41,60)));const save=await c.post('/api/save-result',{id:job.result.id,index:0});assert.equal(save.status,200,JSON.stringify(save.data));assert.equal(path.dirname(save.data.image.savedPath),path.join(c.dir,'new-saved'));});
 test('today totals use the selected timezone, do not duplicate receipts and preserve uncertain consumption',()=>{const entries=[{id:'a',createdAt:'2026-09-21T17:00:00Z',status:'success',opusPercent:.5},{id:'a',createdAt:'2026-09-21T17:00:00Z',status:'success',opusPercent:.5},{id:'b',createdAt:'2026-09-21T18:00:00Z',status:'error',billingUnknown:true}];const cn=summarizeUsage(entries,{now:new Date('2026-09-22T01:00:00Z'),timeZone:'Asia/Shanghai',usage:{timeUntilNextPercent:6000}});assert.equal(cn.estimatedPercent,.5);assert.equal(cn.uncertainRequests,1);assert.equal(cn.knownRequests,1);const us=summarizeUsage(entries,{now:new Date('2026-09-22T05:00:00Z'),timeZone:'America/New_York'});assert.equal(us.estimatedPercent,0);assert.equal(us.dailyRecoveryRatio,null);});
 test('Windows DPAPI roundtrip stores ciphertext tied to the current account',{skip:process.platform!=='win32'},async()=>{const vault=createWindowsVault(),secret='fixture-secret-no-account';const sealed=await vault.seal(secret);assert.notEqual(sealed,Buffer.from(secret).toString('base64'));assert.equal(await vault.open(sealed),secret);});
+
+test('subscription reads only the configured endpoint and distinguishes gateway accounts from token credit',async t=>{
+ const c=await context(t);
+ assert.equal((await c.get('/api/opus')).data.liveAvailable,false);
+ assert.equal(c.calls.length,0);
+ for(const provider of ['native','openai']){
+  await c.post('/api/settings',{provider,baseURL:'https://gateway.example/image'+(provider==='openai'?'/v1':''),key:'fixture-only'});
+  const {data}=await c.get('/api/opus');
+  assert.equal(data.source,'gateway');
+  assert.equal(data.account.usage.percent,67);
+  assert.deepEqual(c.calls.at(-1),{url:'https://gateway.example/image/user/subscription',method:'GET',payload:null});
+ }
+ assert.equal(c.calls.length,2);
+});

@@ -23,3 +23,12 @@
  .billing-controls {grid-template-columns:minmax(0,1fr)}
  .anlas-counters>div {min-width:0;overflow-wrap:anywhere}
 }
+
+.anlas-panel .share-opus>header {flex-wrap:wrap;margin-bottom:10px}
+.share-opus h3 {font-size:15px;margin:0}
+.share-opus h3 small {font-weight:400;font-size:12px}
+.anlas-panel .share-opus-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.share-opus-grid>div {min-width:0;overflow-wrap:anywhere}
+.share-opus-grid strong {color:var(--fx-accent,#5080bd);font-variant-numeric:tabular-nums}
+.share-opus details {font-size:12px;margin-top:10px}
+.share-opus summary {cursor:pointer}

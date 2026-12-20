@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import {api} from '../lib/api.mjs';
 import './anlas-billing.css';
+import OpusUsagePanel from './OpusUsagePanel';
 export default function AnlasPanel({payload,estimate,ledger,onError,onChanged,onReset}){
  const [amount,setAmount]=useState(''),[price,setPrice]=useState(''),[note,setNote]=useState('');
  async function load(){
@@ -23,6 +24,7 @@ export default function AnlasPanel({payload,estimate,ledger,onError,onChanged,on
  const gateway=ledger?.gateway;
  const canReconcile=!!ledger?.gatewayReconciliationAvailable;
  return <div className="anlas-panel">
+  <OpusUsagePanel/>
   <section className="billing-plan">
    <h3>本次生成</h3>
    <strong>{estimate.description} · {estimate.summary}</strong>
@@ -32,7 +34,7 @@ export default function AnlasPanel({payload,estimate,ledger,onError,onChanged,on
     {' · '}{d.quote.label}{d.quote.known?` ${d.quote.amount} Anlas / 次`:''}
     {(d.precise>0||d.vibes>0)&&<small>其中参考附加费 {Number.isFinite(d.quote.referenceExtra)?`${d.quote.referenceExtra+(d.quote.vibeExtra||0)} Anlas / 张`:'未知'}</small>}
    </div>)}
-   {estimate.hasV5&&<p>V5 用量额度 · {Number.isFinite(estimate.opusPercent)?`本次约占 ${estimate.opusPercent.toFixed(3)}%（按标准图片折算）`:'无法估算'}。无法从本机核实实际剩余额度。</p>}
+   {estimate.hasV5&&<p>V5 用量额度 · {Number.isFinite(estimate.opusPercent)?`本次约占 ${estimate.opusPercent.toFixed(3)}%（按标准图片折算）`:'无法估算'}。</p>}
    <p>Opus 条件预估假定订阅有效且额度足够。普通尺寸、最多 28 步且无额外收费项时，每次最多抵扣 1 张的基础费用。网关 quota 单独计量，单价未知。</p>
   </section>
   <div className="billing-controls">
@@ -45,7 +47,7 @@ export default function AnlasPanel({payload,estimate,ledger,onError,onChanged,on
    </section>}
   </div>
   {receipt&&<div role="status" className="billing-receipt">核对结果 · <ReceiptSummary summary={receipt}/> · {receiptStatus[receipt.status]}</div>}
-  <label className="pricing-policy">计数规则<select aria-label="Anlas 计数规则" value={ledger?.pricingPolicy||'opus'} onChange={e=>update({action:'pricingPolicy',value:e.target.value})}><option value="opus">Opus · 假设免费额度可用</option><option value="paid">按 Anlas 付费 · 非 Opus / 额度用尽</option></select></label><div className="anlas-counters"><div><small>手动余额基准</small><strong>{ledger?.balance??'未设置'}</strong></div><div><small>预计剩余 · 非实时</small><strong>{ledger?.estimatedBalance??'未知'}</strong></div><div><small>累计记录 / 预估</small><strong>{ledger?.sessionTotal??0}</strong><small>{ledger?.sessionUnknown??0} 次金额未知</small></div><div><small>当前请求 / 对照组估算</small><strong>{estimate.totalQuote??'未知'}</strong><small>{estimate.description}</small><small>{estimate.batchReason||estimate.summary}</small></div></div><div className="anlas-forms"><section><h3>手动余额记录</h3><label>金额<input aria-label="Anlas 金额" type="number" min="0" step="any" value={amount} onChange={e=>setAmount(e.target.value)}/></label><label>备注<input aria-label="Anlas 备注" value={note} onChange={e=>setNote(e.target.value)}/></label><div className="row-buttons"><button disabled={amount===''} onClick={()=>update({action:'balance',amount:Number(amount),note})}>校准余额</button><button disabled={amount===''||ledger?.balance===null} onClick={()=>update({action:'credit',amount:Number(amount),note})}>记录增加</button><button onClick={onReset} aria-label="重置 Anlas 累计">重置累计…</button></div></section><section><h3>核对当前参数的单张报价</h3><p className="hint">填写官网针对同样模型、尺寸、步数及图像模式显示的单张 Anlas。此处标记为手动校准；参数改变后需要重新核对。</p><input aria-label="官网单张 Anlas 报价" type="number" min="0" step="any" value={price} onChange={e=>setPrice(e.target.value)}/><button disabled={price===''||!payload} onClick={()=>update({action:'calibrate',amount:Number(price),payload,note:'用户按官网报价校准'})}>保存本配置报价</button></section></div><details className="anlas-calibrations"><summary>余额 / 报价校准记录（{ledger?.adjustments?.length||0}）</summary>{[...(ledger?.adjustments||[])].reverse().slice(0,50).map(a=><div className="usage-row" key={a.id}><span>{new Date(a.at).toLocaleString('zh-CN')}<small>{a.kind==='balance'?'余额校准':a.kind==='quote'?'单张报价校准':'手动增加'} · {a.note}</small>{a.key&&<details><summary>对应参数</summary><pre>{JSON.stringify(JSON.parse(a.key),null,2)}</pre></details>}</span><strong>{a.amount}</strong></div>)}</details><h3>最近消费记录</h3>
+  <label className="pricing-policy">计数规则<select aria-label="Anlas 计数规则" value={ledger?.pricingPolicy||'opus'} onChange={e=>update({action:'pricingPolicy',value:e.target.value})}><option value="opus">Opus · 假设免费额度可用</option><option value="paid">按 Anlas 付费 · 非 Opus / 额度用尽</option></select></label><div className="anlas-counters"><div><small>手动余额基准</small><strong>{ledger?.balance??'未设置'}</strong></div><div><small>手动账本预计剩余</small><strong>{ledger?.estimatedBalance??(ledger?.balance==null?'未校准':'未知')}</strong></div><div><small>累计记录 / 预估</small><strong>{ledger?.sessionTotal??0}</strong><small>{ledger?.sessionUnknown??0} 次金额未知</small></div><div><small>当前请求 / 对照组估算</small><strong>{estimate.totalQuote??'未知'}</strong><small>{estimate.description}</small><small>{estimate.batchReason||estimate.summary}</small></div></div><div className="anlas-forms"><section><h3>手动余额记录</h3><label>金额<input aria-label="Anlas 金额" type="number" min="0" step="any" value={amount} onChange={e=>setAmount(e.target.value)}/></label><label>备注<input aria-label="Anlas 备注" value={note} onChange={e=>setNote(e.target.value)}/></label><div className="row-buttons"><button disabled={amount===''} onClick={()=>update({action:'balance',amount:Number(amount),note})}>校准余额</button><button disabled={amount===''||ledger?.balance===null} onClick={()=>update({action:'credit',amount:Number(amount),note})}>记录增加</button><button onClick={onReset} aria-label="重置 Anlas 累计">重置累计…</button></div></section><section><h3>核对当前参数的单张报价</h3><p className="hint">填写官网针对同样模型、尺寸、步数及图像模式显示的单张 Anlas。此处标记为手动校准；参数改变后需要重新核对。</p><input aria-label="官网单张 Anlas 报价" type="number" min="0" step="any" value={price} onChange={e=>setPrice(e.target.value)}/><button disabled={price===''||!payload} onClick={()=>update({action:'calibrate',amount:Number(price),payload,note:'用户按官网报价校准'})}>保存本配置报价</button></section></div><details className="anlas-calibrations"><summary>余额 / 报价校准记录（{ledger?.adjustments?.length||0}）</summary>{[...(ledger?.adjustments||[])].reverse().slice(0,50).map(a=><div className="usage-row" key={a.id}><span>{new Date(a.at).toLocaleString('zh-CN')}<small>{a.kind==='balance'?'余额校准':a.kind==='quote'?'单张报价校准':'手动增加'} · {a.note}</small>{a.key&&<details><summary>对应参数</summary><pre>{JSON.stringify(JSON.parse(a.key),null,2)}</pre></details>}</span><strong>{a.amount}</strong></div>)}</details><h3>最近消费记录</h3>
   <div className="usage-list">{ledger?.entries?.map(e=><div className="usage-row" key={e.id}>
    <span>{new Date(e.createdAt).toLocaleString('zh-CN')}<small>{e.id} · {e.status}</small></span>
    <span>{e.actual??(e.status==='success'?e.estimate:null)??'未知'} Anlas
