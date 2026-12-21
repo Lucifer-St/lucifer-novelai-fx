@@ -1,6 +1,6 @@
 import {createLocalStore,FeatureError} from './local-store.mjs';
 const UNKNOWN=new Set(['request_cancelled','request_aborted','gateway_timeout','gateway_connection_error']);
-export function createGatewayAvailability({directory,now=Date.now,cooldownMs=30000}){
+export function createGatewayAvailability({directory,now=Date.now,cooldownMs=5_000}){
  const store=createLocalStore(directory);let state=null;
  const ready=store.read('availability.json').then(saved=>{if(saved?.version===1&&['busy','uncertain'].includes(saved.reason)&&Number.isFinite(saved.retryAt))state=saved;});
  function view(){

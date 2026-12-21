@@ -103,8 +103,8 @@ test('a later explicit successful generation clears the transient connection war
 });
 
 test('remote busy cooldown survives refresh and model checks without generating or claiming recovery',async({page})=>{
- const ctx=await setup(page,{availability:{reason:'busy',state:'cooldown',blocked:true,retryAfterSeconds:30,message:'网关报告已有请求在处理；30 秒后可手动再试，不会自动提交。'}});
- await expect(page.getByText('网关忙',{exact:true})).toBeVisible();await expect(page.locator('.generate')).toBeDisabled();await expect(page.locator('.generate')).toContainText('等待 30 秒');
+ const ctx=await setup(page,{availability:{reason:'busy',state:'cooldown',blocked:true,retryAfterSeconds:5,message:'网关报告已有请求在处理；5 秒后可手动再试，不会自动提交。'}});
+ await expect(page.getByText('网关忙',{exact:true})).toBeVisible();await expect(page.locator('.generate')).toBeDisabled();await expect(page.locator('.generate')).toContainText('等待 5 秒');
  await page.getByLabel('重新检查连接',{exact:true}).click();await expect(page.getByText('网关忙',{exact:true})).toBeVisible();await expect(page.locator('.generate')).toBeDisabled();await page.reload();await expect(page.locator('.generate')).toBeDisabled();
  await mkdir('.local/gateway-wait',{recursive:true});await page.screenshot({path:'.local/gateway-wait/cooldown-desktop.png'});
  ctx.setAvailability({reason:'busy',state:'unconfirmed',blocked:false,retryAfterSeconds:0,message:'等待间隔已结束，但网关是否空闲仍未确认。可手动尝试一次；不会自动提交。'});await expect(page.locator('.generate')).toBeEnabled();await expect(page.getByText('网关待确认',{exact:true})).toBeVisible();expect(ctx.calls.filter(c=>c.method==='POST')).toHaveLength(0);

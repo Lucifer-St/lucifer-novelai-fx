@@ -423,7 +423,7 @@ export function createStudioServer(options = {}) {
     if(currentGateway?.scope!==scope){
       currentGateway={scope,state:createGatewayAvailability({
         directory:path.join(dataDir,'gateway',scope),
-        now:options.gatewayClock||Date.now,cooldownMs:options.gatewayCooldownMs??30000,
+        now:options.gatewayClock||Date.now,cooldownMs:options.gatewayCooldownMs,
       })};
     }
     const {state}=currentGateway;

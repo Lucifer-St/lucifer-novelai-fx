@@ -38,7 +38,9 @@ export default function useStudioConnection(){
  const serverBusy=!!(status?.generationBusy||status?.activeComparison);
  useEffect(()=>{
   if(!serverBusy&&!remoteGateway?.blocked)return;let live=true,timer;
-  const poll=async()=>{await checkLocal();if(live)timer=setTimeout(poll,1500);};timer=setTimeout(poll,1500);
+  const interval=remoteGateway?.blocked?1000:1500;
+  const poll=async()=>{await checkLocal();if(live)timer=setTimeout(poll,interval);};
+  timer=setTimeout(poll,interval);
   return()=>{live=false;clearTimeout(timer);};
  },[serverBusy,remoteGateway?.blocked,checkLocal]);
  const blocked=!status ? localPhase==='error'?'本地服务未连接，请重新检查连接。':'正在读取本地状态…'

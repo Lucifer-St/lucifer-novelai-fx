@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {writeFile,readFile,readdir,rename,mkdir} from 'node:fs/promises';
 import path from 'node:path';
-import {studioFixture,PNG} from './fixtures/studio.mjs';
+import {studioFixture,PNG,eventually} from './fixtures/studio.mjs';
 import {createLocalStore} from '../server/local-store.mjs';
 import {createGenerationJobs} from '../server/generation-jobs.mjs';
 import {comparisonDefaults} from '../src/lib/comparison.mjs';
@@ -111,6 +111,8 @@ test('ABC and Opus append to the same explicit round, cache-only, including seed
  assert.ok(record.jobs.every(j=>j.status==='success'));
  assert.equal(record.jobs.length,6);
  const secondB=record.jobs.find(j=>j.round===2&&j.variant==='B').result;
+ // The final comparison result is visible before its reservation finishes closing.
+ await eventually(()=>f.request('/api/status'),r=>r.status===200&&r.data.activeComparison===null);
  const batch=await run(f,{...local,opusBatch:true,payload:buildRequest({...state,prompt:'synthetic dusk',n:3,seed:4294967294})});
  assert.equal(batch.status,'success',batch.error?.message);
  const third=batch.batch.items[2].result;

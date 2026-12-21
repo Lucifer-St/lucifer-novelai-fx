@@ -1,10 +1,10 @@
 import archive from './windows-release-archive.json' with {type:'json'};
 import {RELEASE_CONFIG} from '../../shared/release-config.mjs';
 import {isAndroid} from './platform.mjs';
-const WINDOWS_NOTES={version:RELEASE_CONFIG.version,title:'更新说明',date:'2026-12-20',features:[
- {title:'历史图一键用种子',description:'右侧历史缩略图下方点「用种子」，只把这张图的 Seed 填入生成设置，保留当前提示词和其他参数。悬停后的 # 按钮仍可复制到剪贴板。'},
- {title:'从历史图直接读参',description:'把历史图拖到提示词、画布或图生图的源图区域，先预览原图参数，再决定导入哪些内容。拖入历史图不会自动替换底图或提交生成。'},
- {title:'找回旧图记录',description:'优先核对单张记录和原图。原图缺失时尝试读取已保存的本机请求。没有独立种子的同批图片不会套用首图的 Seed。'}
+const WINDOWS_NOTES={version:RELEASE_CONFIG.version,title:'更新说明',date:'2026-12-21',features:[
+ {title:'默认等待缩短到 5 秒',description:'网关忙、请求中断或超时后，原本需要等待 30 秒的情况，现在默认等 5 秒就能手动重试。'},
+ {title:'按网关提示倒计时',description:'如果网关要求等待更久，生成按钮会显示相应的剩余时间。'},
+ {title:'不会自动重试',description:'倒计时结束只会恢复按钮。上次请求仍可能在处理，费用不确定时请先检查结果，避免重复扣费。'}
 ]};
 export const RELEASE_SEEN_KEY='lucifer-share-release-seen-v1';
 export function needsReleaseNotes(storage){try{return storage.getItem(RELEASE_SEEN_KEY)!==RELEASE_NOTES.version;}catch{return true;}}

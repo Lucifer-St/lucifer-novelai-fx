@@ -18,7 +18,7 @@ test('busy and ambiguous cancellation persist across restart; elapsed cooldown d
  const directory=await folder(t);let tick=100000;let state=createGatewayAvailability({directory,now:()=>tick});await state.ready;
  await state.failure({code:'gateway_busy',retryAfter:'60',aggregationRequestId:'fixture'});assert.equal(state.view().retryAfterSeconds,60);await assert.rejects(state.assertAllowed(),e=>e.code==='gateway_cooldown'&&e.billingUnknown===false);
  state=createGatewayAvailability({directory,now:()=>tick});await state.ready;assert.equal(state.view().blocked,true);tick+=60001;await state.assertAllowed();assert.equal(state.view().state,'unconfirmed');assert.equal(state.view().reason,'busy');
- await state.success();assert.equal(state.view().state,'ready');await state.failure({code:'gateway_connect_timeout',billingUnknown:false});assert.equal(state.view().state,'ready');await state.failure({code:'request_cancelled',billingUnknown:true});assert.equal(state.view().reason,'uncertain');assert.equal(state.view().retryAfterSeconds,30);
+ await state.success();assert.equal(state.view().state,'ready');await state.failure({code:'gateway_connect_timeout',billingUnknown:false});assert.equal(state.view().state,'ready');await state.failure({code:'request_cancelled',billingUnknown:true});assert.equal(state.view().reason,'uncertain');assert.equal(state.view().retryAfterSeconds,5);
 });
 
 test('a busy receipt blocks new jobs, comparisons and direct calls without dispatch until an explicit retry',async t=>{
@@ -51,7 +51,10 @@ test('a busy receipt blocks new jobs, comparisons and direct calls without dispa
  assert.equal(generationCalls,1);
  await get('/api/models');
  assert.equal((await get('/api/status')).gatewayAvailability.blocked,true);
- now+=30001;
+ now+=4999;
+ assert.equal((await post('/api/generation-jobs',{clientRequestId:randomUUID(),payload})).status,429);
+ assert.equal(generationCalls,1);
+ now+=1;
  assert.equal((await get('/api/status')).gatewayAvailability.state,'unconfirmed');
  assert.equal(generationCalls,1);
  const next=randomUUID();
@@ -84,4 +87,23 @@ test('ambiguous resets survive restart without affecting a new token, native pro
  }
  assert.equal((await f.request('/api/connection/check',{})).status,200);
  assert.equal((await status()).blocked,true);
+});
+
+test('five-second cooldown respects longer gateway waits and ignores short or invalid hints',async t=>{
+ const directory=await folder(t);
+ let now=Date.UTC(2026,0,1);
+ const state=createGatewayAvailability({directory,now:()=>now});
+ for(const [retryAfter,expected] of [[undefined,5],['2',5],['invalid',5],[new Date(now+12000).toUTCString(),12]]){
+  await state.failure({code:'gateway_busy',retryAfter});
+  assert.equal(state.view().retryAfterSeconds,expected);
+ }
+ for(const code of ['gateway_timeout','gateway_connection_error','request_aborted']){
+  await state.failure({code,billingUnknown:true});
+  assert.equal(state.view().retryAfterSeconds,5);
+  now+=4999;
+  await assert.rejects(state.assertAllowed(),e=>e.code==='gateway_cooldown');
+  now+=1;
+  await state.assertAllowed();
+  assert.equal(state.view().state,'unconfirmed');
+ }
 });
