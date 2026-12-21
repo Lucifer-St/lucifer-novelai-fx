@@ -4,7 +4,7 @@ import {PNG} from 'pngjs';
 import {withStudioMetadata} from '../server/png-metadata.mjs';
 import {buildRequest,defaults} from '../src/lib/request.mjs';
 import {applyMetadata} from '../src/lib/metadata.mjs';
-import {readResultImageMetadata,readResultRecipe} from '../src/lib/result-recipe.mjs';
+import {readResultImageMetadata,readResultRecipe,readResultSeed,applyResultSeed} from '../src/lib/result-recipe.mjs';
 const entry=n=>({id:`${Date.UTC(2026,8,20)+n*1000}-test`,createdAt:new Date(Date.UTC(2026,8,20)+n*1000).toISOString(),n});
 test('over 200 loaded entries cannot push the latest server results behind old records',()=>{
  const previous=Array.from({length:221},(_,i)=>entry(221-i)),incoming=Array.from({length:200},(_,i)=>entry(222-i));
@@ -63,4 +63,31 @@ test('history import never follows arbitrary links or looks up hidden and delete
  await assert.rejects(readResultImageMetadata(asFile(png),saved,1));
  await assert.rejects(readResultImageMetadata(asFile(png),{...saved,images:[{deletedAt:'removed'}]},0));
  assert.equal(fetch.mock.callCount(),0);
+});
+
+test('a partial original gains its recorded seed and missing originals still use saved requests',async t=>{
+ const original=asFile(withStudioMetadata(png,{input:'actual',parameters:{steps:26}}));
+ const fromHistory=await readResultImageMetadata(original,{images:[{seed:0}]},0);
+ assert.equal(fromHistory.seed,0);
+ assert.equal(fromHistory.prompt,'actual');
+ assert.equal(applyMetadata(defaults(),fromHistory,{seed:true}).seed,0);
+ const seedOnly=await readResultImageMetadata(asFile(png),{images:[{seed:23}]},0);
+ assert.equal(seedOnly.available.seed,true);
+ assert.equal(seedOnly.available.prompt,false);
+ const payload=buildRequest({...defaults(),prompt:'fallback',quality:false,seed:999,n:3});
+ t.mock.method(globalThis,'fetch',async()=>Response.json(payload));
+ assert.equal((await readResultImageMetadata(null,saved,0)).prompt,'fallback');
+ assert.equal((await readResultImageMetadata(original,saved,0)).seed,999);
+ assert.equal((await readResultImageMetadata(original,saved,3)).available.seed,false);
+ await assert.rejects(readResultSeed(saved,3),/独立 Seed/);
+});
+test('using a history seed clears only seed overrides, leaving prompts and manual extras intact',()=>{
+ const base={...defaults(),prompt:'keep',seed:37,overrides:{seed:7,scale:4},extraJSON:'{"seed":8,"steps":21}'};
+ const next=applyResultSeed(base,0);
+ assert.equal(next.seed,0);
+ assert.equal(next.prompt,'keep');
+ assert.deepEqual(next.overrides,{scale:4});
+ assert.deepEqual(JSON.parse(next.extraJSON),{steps:21});
+ assert.equal(buildRequest(next).novelai.body.parameters.seed,0);
+ assert.equal(base.overrides.seed,7);
 });

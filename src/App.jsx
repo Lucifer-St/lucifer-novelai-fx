@@ -3,9 +3,8 @@ import {recordStyleTest} from './lib/style-test.mjs';
 import {styleEdit,styleComparison} from './lib/style-draw.mjs';
 import TopbarMoreMenu,{AssetMenu} from './components/TopbarMoreMenu';
 import useImageInspector from "./hooks/useImageInspector";
-import {readResultRecipe,resultRequestUrl} from './lib/result-recipe.mjs';
+import {applyResultSeed,readResultRecipe,readResultSeed,resultRequestUrl} from './lib/result-recipe.mjs';
 import {resultBlob} from './lib/image.mjs';
-import {imageSeed} from '../shared/image-seed.mjs';
 import ResultRecipePopover from './components/ResultRecipePopover';
 import ShortcutHelpDialog from './components/ShortcutHelpDialog';
 import ImageViewport, {ImageViewControls} from './components/ImageViewport';
@@ -422,7 +421,20 @@ export default function App() {
     event.dataTransfer.setData(IMAGE_DRAG_TYPE,token);event.dataTransfer.effectAllowed='copy';
   },[]);
   const endResultImageDrag=useCallback(()=>{internalImageDrag.current=null;dragDepth.current=0;setDraggingImage(false);},[]);
-  function isImageDrop(transfer){return Array.from(transfer.types).includes('Files')||(internalImageDrag.current&&Array.from(transfer.types).includes(IMAGE_DRAG_TYPE));}
+  function isImageDrop(transfer){
+    const types=Array.from(transfer.types);
+    return types.includes('Files')||!!internalImageDrag.current&&(types.includes(IMAGE_DRAG_TYPE)||types.includes('text/uri-list'));
+  }
+  function matchesResultDrag(transfer,source){
+    if(!source)return false;
+    const token=transfer.getData(IMAGE_DRAG_TYPE);
+    if(token)return token===source.token;
+    // Some browsers discard custom types. Only accept the exact URL of an
+    // active local drag, never an arbitrary pasted link or external filename.
+    return source.url.startsWith('/api/results/')&&
+      transfer.getData('text/uri-list').trim()===new URL(source.url,location.href).href;
+  }
+  const seedRead=useRef(0);
   const inspector=useImageInspector();
   const {candidate:importCandidate,inspectImage,revision:imageImportRequest,close:closeImageImport}=inspector;
   function openInspector(){
@@ -878,11 +890,22 @@ export default function App() {
         await appendImportedReference(picture, target);
       } else if (action === 'edit') {
         photoEditorFromImage(image,'adjust',{entry,index:imageIndex});
-      } else if (action === 'seed') {
-        const seed=imageSeed(image,imageIndex)??(await readResultRecipe(entry,imageIndex)).seed;
-        if(seed<0)throw Error('这张图没有可确认的独立 Seed，未复制。');
-        await navigator.clipboard.writeText(String(seed));
-        setNotice(`已复制 Seed ${seed}。`);
+      } else if (action === 'seed'||action === 'useSeed') {
+        const request=++seedRead.current;
+        const target=latestEditor.current;
+        const seed=await readResultSeed(entry,imageIndex);
+        if(request!==seedRead.current)return;
+        if(action==='seed'){
+          await navigator.clipboard.writeText(String(seed));
+          setNotice(`已复制 Seed ${seed}。`);
+        }else{
+          const editor=latestEditor.current;
+          if(editor.variant!==target.variant||editor.state.seed!==target.state.seed)
+            throw Error('种子或方案已改变，请重新选择历史图。');
+          editor.apply(applyResultSeed(editor.state,seed));
+          setError('');
+          setNotice(`已填入 Seed ${seed}，其他参数保持不变。`);
+        }
       }
     } catch (e) {
       setError(e.name === 'NotAllowedError' ? '浏览器拒绝了剪贴板写入，Seed 未复制。' : e.message);
@@ -1218,6 +1241,12 @@ export default function App() {
       data-character-ui={appearance.characterDecorations&&CHARACTER_UI_SKINS.includes(appearance.workbenchSkin)?'on':'off'}
       onSelectCapture={rememberSelection}
       onBlurCapture={rememberSelection}
+      onDragEnterCapture={event=>{
+        if(internalImageDrag.current?.fromHistory&&event.target.closest?.('.image-input')&&isImageDrop(event.dataTransfer)){
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }}
       onDragEnter={(event) => {
         if(event.target.closest?.('.image-input,[data-local-image-drop]')){dragDepth.current=0;setDraggingImage(false);return;}
         if (isImageDrop(event.dataTransfer)) {
@@ -1239,18 +1268,25 @@ export default function App() {
         if (!dragDepth.current) setDraggingImage(false);
       }}
       onDropCapture={(event) => {
-        if(event.target.closest?.('.image-input,[data-local-image-drop]')){dragDepth.current=0;setDraggingImage(false);return;}
+        const source=internalImageDrag.current;
+        const internal=matchesResultDrag(event.dataTransfer,source);
+        const input=event.target.closest?.('.image-input');
+        if((input&&!(internal&&source.fromHistory))||event.target.closest?.('[data-local-image-drop]')){
+          dragDepth.current=0;setDraggingImage(false);return;
+        }
         if (!isImageDrop(event.dataTransfer)) return;
         event.preventDefault();
         event.stopPropagation();
         dragDepth.current = 0;
         setDraggingImage(false);
-        const source=internalImageDrag.current;
-        if(source&&event.dataTransfer.getData(IMAGE_DRAG_TYPE)===source.token){
+        if(internal){
           internalImageDrag.current=null;
           const entry=source.fromHistory?visibleHistory.find(item=>item.id===source.id):selected;
           const image=entry?.images?.[source.imageIndex];
-          if(entry?.id!==source.id||image?.url!==source.url||image.deletedAt||picksPending||picks.privateKeys.has(source.id+':'+source.imageIndex))return;
+          if(entry?.id!==source.id||image?.url!==source.url||image.deletedAt||picksPending||picks.privateKeys.has(source.id+':'+source.imageIndex)){
+            setError('这张图片已不在可见历史中，请重新选择。');
+            return;
+          }
           void inspectImage(null,entry,source.imageIndex);
           return;
         }

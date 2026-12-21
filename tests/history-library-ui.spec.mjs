@@ -1,5 +1,6 @@
 import {RELEASE_NOTES} from '../src/lib/release-notes.mjs';
 import {test,expect} from '@playwright/test';
+import {withStudioMetadata} from '../server/png-metadata.mjs';
 import {PNG} from 'pngjs';
 import {defaults,buildRequest} from '../src/lib/request.mjs';
 
@@ -97,7 +98,10 @@ test('saved siblings keep original indices for click, arrow keys and quick actio
  await items.first().press('ArrowDown');
  await expect(page.getByAltText('生成结果 4')).toHaveAttribute('src',images[3].url);
  await expect(items.last()).toHaveAttribute('aria-pressed','true');
- await expect(cells.last().getByRole('button',{name:/复制 Seed/})).toBeDisabled();
+ await cells.last().hover();
+ await cells.last().getByRole('button',{name:/复制 Seed/}).click();
+ await expect(page.getByText(/没有可确认的独立 Seed/).first()).toBeVisible();
+ expect(await page.evaluate(()=>window.copiedSeed)).toBeUndefined();
  await cells.first().hover();await cells.first().getByRole('button',{name:/复制 Seed/}).click();
  await expect.poll(()=>page.evaluate(()=>window.copiedSeed)).toBe('0');
  await filter.click();
@@ -253,4 +257,38 @@ test('library import previews before writing, can be cancelled and keeps conflic
  expect(requests.map(r=>r.path)).toEqual(['/api/library/import/preview','/api/library/import/preview','/api/library/import']);
  expect(requests.at(-1).body).toEqual(bundle);
  expect(f.writes).toEqual([]);expect(f.errors).toEqual([]);
+});
+
+test('drag an unselected legacy thumbnail onto the source area and use its embedded seed only',async({page})=>{
+ const f=await setup(page);
+ const id='1800000000000-abcdef10';
+ const image={name:id+'-1.png',url:'/api/results/'+id+'-1.png'};
+ const legacy={...entry(1),id,images:[image],requestUrl:null};
+ const original=withStudioMetadata(png(colors[2]),{input:'older picture',parameters:{seed:0,steps:23}});
+ const reads=[];
+ await page.route('**/api/**',route=>{
+  const p=new URL(route.request().url()).pathname;
+  if(p==='/api/history')return route.fulfill({json:{entries:[entry(0),legacy]}});
+  if(p==='/api/thumbnails/'+image.name)return route.fulfill({contentType:'image/png',body:png(colors[1])});
+  if(p===image.url){reads.push(p);return route.fulfill({contentType:'image/png',body:original});}
+  return route.fallback();
+ });
+ await page.reload();
+ const main=page.locator('.history-item[data-history-id="h-0"]').locator('..');
+ await main.hover();
+ await main.getByRole('button',{name:/设为图生图底图/}).click();
+ const thumb=page.locator('.history-item[data-history-id="'+id+'"] img');
+ const input=page.locator('.source-workspace .image-input').first();
+ await thumb.dragTo(input);
+ const dialog=page.getByRole('dialog',{name:'从图片继续创作'});
+ await expect(dialog.locator('.inspect-summary')).toHaveText('older picture');
+ await dialog.getByRole('button',{name:'取消',exact:true}).click();
+ const seedButton=page.getByRole('button',{name:/使用此图的种子/}).nth(1);
+ await expect(seedButton).toBeVisible();
+ await seedButton.click();
+ await expect(page.getByLabel('随机种子 Seed',{exact:true})).toHaveValue('0');
+ await expect(page.getByLabel('正面提示词',{exact:true})).toHaveValue('keep my prompt');
+ expect(reads.length).toBeGreaterThan(0);
+ expect(f.errors).toEqual([]);
+ expect(f.writes.filter(p=>GENERATION.test(p))).toEqual([]);
 });

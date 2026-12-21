@@ -27,7 +27,11 @@
 /* 2026-12-06: saved-only filter, hover quick actions and keyboard flipping. */
 .right-panel .history-sidebar .history-cell{position:relative;min-width:0;align-self:start;content-visibility:auto;contain-intrinsic-size:120px 215px;--history-use-height:26px}
 .right-panel .history-sidebar .history-cell>.history-item{width:100%}
+.right-panel .history-sidebar .history-reuse{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:3px;container-type:inline-size}
 .right-panel .history-sidebar .history-use{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-width:0;height:var(--history-use-height);min-height:0;margin-top:4px;padding:0 2px;border:1px solid var(--fx-line,#d5e2f3);border-radius:7px;color:var(--fx-accent,#2173e2);background:var(--fx-tint,#eef5ff);font-size:11px;white-space:nowrap}
+.right-panel .history-sidebar .history-seed{background:var(--fx-panel,#fff)}
+@container (max-width:139px){.right-panel .history-sidebar .history-use svg{display:none}}
+@container (max-width:96px){.right-panel .history-sidebar .history-use{font-size:10px;padding-inline:0;letter-spacing:0}}
 .right-panel .history-sidebar .history-use:is(:hover,:focus-visible):not(:disabled){background:var(--fx-accent,#2173e2);color:var(--fx-on,#fff)}
 .right-panel .history-sidebar>.history-actions>button.history-saved-filter{display:inline-flex;align-items:center;gap:4px;min-width:0;padding:4px 8px}
 .right-panel .history-sidebar>.history-actions>button.history-saved-filter[aria-pressed=true]{color:var(--fx-accent,#2173e2);background:var(--fx-tint,#eef5ff);border-color:color-mix(in srgb,var(--fx-accent,#2173e2) 45%,var(--fx-line,#dce6f4))}

@@ -1,21 +1,18 @@
 import {useRef,useState} from 'react';
-import {readImageFile,resultBlob,makeThumbnail} from '../lib/image.mjs';
+import {readImageFile,makeThumbnail} from '../lib/image.mjs';
 import {readImageMetadata} from '../lib/metadata.mjs';
-import {readResultImageMetadata} from '../lib/result-recipe.mjs';
+import {readResultImageMetadata,resultImageFile} from '../lib/result-recipe.mjs';
 
 const maxItems=8, maxBytes=96*1024*1024;
 
 async function readCandidate({file,entry,index}){
  try{
-  if(entry){
-   const image=entry.images[index];
-   if(!/^\/api\/results\/[\w.-]+\.(?:png|jpe?g|webp|gif)$/i.test(image.url)&&!image.url.startsWith('data:image/'))
-    throw Error('历史原图地址无效。');
-   const blob=await resultBlob(image.url);
-   file=new File([blob],image.name||'generated.png',{type:blob.type||'image/png'});
-  }
-  const picture=await readImageFile(file);
-  const preview=await makeThumbnail(picture.dataURL,320).catch(()=>null);
+  if(entry)file=await resultImageFile(entry.images[index]).catch(()=>null);
+  const picture=file?await readImageFile(file).catch(error=>{
+   if(!entry)throw error;
+   return {};
+  }):{};
+  const preview=picture.dataURL?await makeThumbnail(picture.dataURL,320).catch(()=>null):null;
   try{
    const metadata=entry?await readResultImageMetadata(file,entry,index):await readImageMetadata(file);
    // Embedded values may be structured even when the field should be scalar.

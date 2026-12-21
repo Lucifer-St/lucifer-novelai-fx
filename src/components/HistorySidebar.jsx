@@ -1,7 +1,6 @@
 import PickBar from './PickBar';
 import {memo,useEffect,useMemo,useState} from 'react';
 import {Code2,History,RefreshCw,ArrowUp,ImagePlus,Crosshair,Hash,BookmarkCheck,WandSparkles,RotateCcw} from 'lucide-react';
-import {imageSeed} from '../../shared/image-seed.mjs';
 import LoadingArtwork from './LoadingArtwork';
 import ResultThumbnail from './ResultThumbnail';
 import './history-sidebar.css';
@@ -49,7 +48,6 @@ function historyRows(history,savedOnly,selectedId,selectedIndex){
 const HistoryCell=memo(function HistoryCell({h,imageIndex,count,savedOnly,chosen,preciseAvailable,onSelect,onQuickAction,onImageDragStart,onImageDragEnd,restoreDisabled}){
  const image=h.images?.[imageIndex];
  const hasRequest=!!(image?.requestUrl||h.requestUrl);
- const canCopySeed=imageSeed(image,imageIndex)!==null||(imageIndex===0&&!!(image?.requestUrl||h.requestUrl));
  const badge=savedOnly&&h.images.length>1?`第 ${imageIndex+1} 张`:count>1?`${count} 张`:'';
  const time=formatHistoryTime(h.createdAt);
  const quick=action=>onQuickAction(h,action,imageIndex);
@@ -64,13 +62,16 @@ const HistoryCell=memo(function HistoryCell({h,imageIndex,count,savedOnly,chosen
    <button type="button" title="设为图生图底图（不会提交生成）" aria-label={`设为图生图底图 ${time}`} onClick={()=>quick('img2img')}><ImagePlus size={13}/></button>
    <button type="button" title={preciseAvailable?'添加为精准参考':'当前模型或模式不支持精准参考'} aria-label={`添加为精准参考 ${time}`} disabled={!preciseAvailable} onClick={()=>quick('precise')}><Crosshair size={13}/></button>
    <button type="button" title="在修图工坊中打开（原图不会被改动）" aria-label={`修图 ${time}`} onClick={()=>quick('edit')}><WandSparkles size={13}/></button>
-   <button type="button" title={canCopySeed?'复制此图的 Seed':'这张图没有独立 Seed'} aria-label={`复制 Seed ${time}`} disabled={!canCopySeed} onClick={()=>quick('seed')}><Hash size={13}/></button>
+   <button type="button" title="复制此图的 Seed 到剪贴板" aria-label={`复制 Seed ${time}`} onClick={()=>quick('seed')}><Hash size={13}/></button>
   </div>}
-  {onQuickAction&&image&&<button type="button" className="history-use" disabled={restoreDisabled}
+  {onQuickAction&&image&&<div className="history-reuse">
+   <button type="button" className="history-use" disabled={restoreDisabled}
    title={restoreDisabled?'对照任务尚未结束':hasRequest?'使用此图的生成参数':'从原图读取生成参数'}
    aria-label={`${hasRequest?'使用此图的生成参数':'从原图读取生成参数'} ${time}`} onClick={()=>quick('restore')}>
    <RotateCcw size={13}/>{hasRequest?'复用参数':'读取参数'}
-  </button>}
+  </button>
+   <button type="button" className="history-use history-seed" title="只将此图的 Seed 填入生成设置，保留其他参数" aria-label={`使用此图的种子 ${time}`} disabled={restoreDisabled} onClick={()=>quick('useSeed')}><Hash size={13}/>用种子</button>
+  </div>}
  </div>;
 });
 
