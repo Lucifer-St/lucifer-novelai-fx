@@ -2,7 +2,7 @@
 
 **面向 NovelAI Diffusion V5 Full / Curated 与 V4.5 Full / Curated 的 Windows / Android 中文创作工作台。** 本项目为个人维护的非官方前端，与 NovelAI 官方无隶属关系；仅在你明确点击生成时，才会向自行配置的官方接口或兼容网关提交生图请求。
 
-[下载最新版](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) · [直接下载 v1.26.1 Windows x64](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.26.1/Lucifer-NovelAI-FX-Share-1.26.1-Windows-x64.zip) · [核对 SHA-256](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.26.1/SHA256SUMS-1.26.1.txt) · [完整更新日志](./docs/CHANGELOG.md) · [报告 Bug](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=bug_report.yml) · [提出改进](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=feature_request.yml)
+[下载最新版](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) · [直接下载 v1.27.0 Windows x64](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.27.0/Lucifer-NovelAI-FX-Share-1.27.0-Windows-x64.zip) · [核对 SHA-256](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.27.0/SHA256SUMS-1.27.0.txt) · [完整更新日志](./docs/CHANGELOG.md) · [报告 Bug](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=bug_report.yml) · [提出改进](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=feature_request.yml)
 
 > **Android 客户端（独立发布）：** [下载 Android 1.13.0 APK](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/android-v1.13.0/Lucifer-NovelAI-FX-Share-1.13.0-Android.apk) · [校验值](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/android-v1.13.0/SHA256SUMS-Android-1.13.0.txt) · [安装说明](./docs/ANDROID-SOURCE.md) · [Android 更新记录](./docs/ANDROID-UPGRADE.md)。沿用原签名，可直接覆盖 1.1.1（切勿先卸载）；Windows 与 Android 两个平台分别发布。
 
@@ -71,13 +71,15 @@ FX 使用你自己的 NovelAI 账号或兼容网关额度，把长提示词、�
 
 </details>
 
-## 最新更新（v1.26.1 · 2026-12-20）
+## 最新更新（v1.27.0 · 2026-12-20）
 
-**恢复账户余量**　点开 Anlas，即可同时查看 Anlas 点数和 Opus 剩余用量。打开时自动读取，也可以点「刷新余量」。兼容网关显示上游订阅数据，个人密钥余额以网关后台为准。
+**多图读参**　点「导入图片」多选原图，或把多张图片拖进工作台。读图窗口里还能粘贴和添加图片。同一页最多暂存 8 张，合计 96 MiB。
 
-**从历史图复用参数**　历史缩略图新增「使用此图的生成参数」。把历史图拖到工作台时也可以预览参数。原图缺少参数时，工作台会尝试读取本机保存的生成记录。
+**对比提示词和生成设置**　选择基准图，勾选「只看差异」，按标签或文字查看增删。下方可对照种子、步数、CFG 和角色位置。
 
-**区分手动账本和账户余额**　手动账本没有设置余额时显示「未校准」。订阅查询失败或缺少数据时会给出提示，保留已有的本地记录。
+**选一张继续创作**　点击大图查看参数，用左右方向键切换图片。勾选要带回工作台的内容，再点「导入所选参数」。读图不会自动生成。
+
+**暂存和清空**　关闭窗口后，外部图片可从「导入图片」重新打开。历史图关闭时移出暂存。刷新页面或点「清空」会清除整组暂存，原文件保留。
 
 [查看历次 Windows 更新](./docs/CHANGELOG.md)
 
@@ -85,7 +87,7 @@ FX 使用你自己的 NovelAI 账号或兼容网关额度，把长提示词、�
 
 支持 **Windows 10 / 11 x64**（便携包内置 Node.js，无需另装运行环境）：
 
-1. 在 [Releases](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) 下载 `Lucifer-NovelAI-FX-Share-1.26.1-Windows-x64.zip` 与 `SHA256SUMS-1.26.1.txt` 并核对哈希。
+1. 在 [Releases](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) 下载 `Lucifer-NovelAI-FX-Share-1.27.0-Windows-x64.zip` 与 `SHA256SUMS-1.27.0.txt` 并核对哈希。
 2. 完整解压到普通可写目录（切勿在 ZIP 预览窗内直接运行），双击 **`启动 Lucifer FX.exe`**。
 3. 首次进入后填写自己的 NovelAI 官方 Token 或兼容网关地址，先点击只读连接检查，再从单张普通尺寸开始；需要完整角色/对照/高级控制时点击「更多 → 展开完整功能」。
 

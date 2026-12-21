@@ -127,6 +127,23 @@ test('hover quick actions set img2img source, add a precise reference and copy t
  expect(f.writes.filter(p=>GENERATION.test(p))).toEqual([]);expect(f.errors).toEqual([]);
 });
 
+test('a history image read from the img2img input does not remain in the external file tray',async({page})=>{
+ const {errors}=await setup(page);
+ const cell=page.locator('.history-cell').nth(1);
+ await cell.hover();
+ await cell.getByRole('button',{name:/设为图生图底图/}).click();
+ await page.getByRole('button',{name:'读取源图像参数'}).click();
+ const dialog=page.getByRole('dialog',{name:'从图片继续创作'});
+ await expect(dialog.getByAltText('准备导入的图片')).toBeVisible();
+ await dialog.getByRole('button',{name:'取消',exact:true}).click();
+ await page.getByRole('button',{name:'移除源图像'}).click();
+ const open=page.getByRole('button',{name:'导入图片',exact:true});
+ await expect(open).toHaveText('导入图片');
+ await Promise.all([page.waitForEvent('filechooser'),open.click()]);
+ await expect(dialog).toHaveCount(0);
+ expect(errors).toEqual([]);
+});
+
 test('history can reuse an unselected recipe directly and undo without generating',async({page})=>{
  const f=await setup(page),prompt=page.getByLabel('正面提示词',{exact:true});
  await page.locator('.history-item').first().click();

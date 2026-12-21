@@ -1,3 +1,4 @@
+import {InspectorBar,InspectorStrip,ImageComparison,letter} from './ImageInspection';
 import { useEffect, useId, useRef, useState } from "react";
 import {loadImportOptions,storeImportOptions,availableImportOptions} from '../lib/import-options.mjs';
 import {
@@ -5,6 +6,11 @@ import {
   ArrowDownToLine,
   FileImage,
   ImagePlus,
+  ScanLine,
+  Crosshair,
+  ChevronLeft,
+  ChevronRight,
+  ShieldCheck,
   X,
 } from "lucide-react";
 
@@ -83,6 +89,7 @@ function groupPreview(group, metadata) {
 
 export default function ImageImportDialog({
   candidate,
+  inspector,
   onClose,
   onApply,
   onUseImage,
@@ -101,6 +108,18 @@ export default function ImageImportDialog({
     catch(error){setReferenceError(error.message);}
     finally{setReferenceBusy(false);}
   }
+  const [options,setOptions]=useState({baseId:null,all:false,mode:'tags'});
+  const activeIndex=inspector.items.findIndex(item=>item.id===candidate?.id);
+  function step(delta){
+    const index=(activeIndex+delta+inspector.items.length)%inspector.items.length;
+    inspector.select(inspector.items[index].id,inspector.mode);
+  }
+  const comparing=inspector.mode==='compare';
+  const rawView=inspector.mode==='raw';
+  useEffect(()=>{
+    setReferenceError('');
+    dialogRef.current?.querySelectorAll('.image-import-options,.inspect-comparison,.image-import-body').forEach(el=>{el.scrollTop=0;});
+  },[candidate?.id,inspector.mode]);
   const metadata = candidate?.metadata;
   const available = metadata?.available || {};
   const loading = !!candidate?.loading;
@@ -118,7 +137,10 @@ export default function ImageImportDialog({
     const dialog = dialogRef.current;
     if (!isOpen || !dialog) return;
     const previousFocus = document.activeElement;
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      dialog.showModal();
+      dialog.querySelector('h2')?.focus({preventScroll:true});
+    }
     return () => {
       if (dialog.open) dialog.close();
       if (previousFocus?.isConnected)
@@ -147,7 +169,22 @@ export default function ImageImportDialog({
   return (
     <dialog
       ref={dialogRef}
-      className="image-import-dialog"
+      className={'image-import-dialog inspect-dialog'+(comparing?' inspecting-many':'')}
+      data-local-image-drop=""
+      onDragOver={event=>event.preventDefault()}
+      onDrop={event=>{event.preventDefault();event.stopPropagation();inspector.files(event.dataTransfer.files);}}
+      onPaste={event=>{
+        const images=Array.from(event.clipboardData.files).filter(file=>file.type.startsWith('image/'));
+        if(images.length){event.preventDefault();event.stopPropagation();inspector.files(images);}
+      }}
+      onKeyDown={event=>{
+        if(comparing||inspector.items.length<2||event.target.closest('input,select,textarea,pre')||event.metaKey||event.ctrlKey||event.altKey)return;
+        if(['ArrowLeft','ArrowRight'].includes(event.key)){
+          event.preventDefault();
+          event.stopPropagation();
+          step(event.key==='ArrowLeft'?-1:1);
+        }
+      }}
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
@@ -156,55 +193,35 @@ export default function ImageImportDialog({
       onClick={closeOnBackdrop}
     >
       <header className="image-import-header">
-        <div>
-          <h2 id={titleId}>从图片继续创作</h2>
-          <p>读取图片中保存的提示词和生成参数。</p>
-        </div>
+        <h2 id={titleId} className="inspect-dialog-title" tabIndex={-1}><ScanLine size={23} strokeWidth={2.1}/>从图片继续创作</h2>
+        <InspectorBar inspector={inspector}/>
         <button
           type="button"
           className="icon-button"
           aria-label="关闭图片导入"
           title="关闭"
           onClick={onClose}
-          autoFocus
         >
           <X size={20} />
         </button>
       </header>
 
-      <div className="image-import-body">
+      {inspector.warning&&<p role="status" className="inspect-warning">{inspector.warning}</p>}
+      {comparing?<ImageComparison inspector={inspector} options={options} setOptions={setOptions}/>:<div className="image-import-body">
         <figure className="image-import-preview">
-          {candidate.dataURL ? (
-            <img src={candidate.dataURL} alt="准备导入的图片" />
-          ) : (
-            <div className="image-import-placeholder">
-              <FileImage size={40} />
-            </div>
-          )}
+          <div className="inspect-focus">
+            {candidate.dataURL?<><img className="inspect-wash" src={candidate.preview||candidate.dataURL} alt="" draggable={false}/>
+              <img className="inspect-main-image" src={candidate.dataURL} alt="准备导入的图片" /></>:<FileImage size={40}/>}
+            {inspector.items.length>1&&<>
+              <button type="button" aria-label="上一张图片" onClick={()=>step(-1)}><ChevronLeft size={20}/></button>
+              <button type="button" aria-label="下一张图片" onClick={()=>step(1)}><ChevronRight size={20}/></button>
+            </>}
+          </div>
           <figcaption>
-            <strong>
-              {candidate.file?.name || metadata?.filename || "导入图片"}
-            </strong>
-            {metadata?.width && metadata?.height ? (
-              <span>
-                {metadata.width} × {metadata.height}
-              </span>
-            ) : null}
-            {metadata?.source ? <span>{metadata.source}</span> : null}
+            <strong>{letter(activeIndex)} · {candidate.name || metadata?.filename || "导入图片"}</strong>
+            {candidate.width&&<span>{candidate.width} × {candidate.height} · {Math.ceil(candidate.size/1024)} KB</span>}
           </figcaption>
-          <button
-            type="button"
-            className="wide"
-            disabled={!candidate.dataURL || loading}
-            onClick={() => onUseImage(candidate)}
-          >
-            <ImagePlus size={16} /> 仅用作图生图
-          </button>
-          {onUseReference&&<button type="button" className="wide"
-            disabled={!candidate.dataURL||loading||referenceBusy} onClick={addReference}>
-            {referenceBusy?'正在准备参考图…':'设为精准参考'}
-          </button>}
-          {referenceError&&<p className="field-error" role="alert">{referenceError}</p>}
+          {inspector.items.length>1&&<InspectorStrip inspector={inspector}/>}
         </figure>
 
         <div className="image-import-options" aria-busy={loading}>
@@ -216,8 +233,15 @@ export default function ImageImportDialog({
               <p>
                 {candidate.error}
                 <br />
-                仍可将图片用作图生图。
+                {candidate.dataURL?"仍可将图片用作图生图。":"可以移除此项并继续查看其他图片。"}
               </p>
+            </div>
+          ) : rawView ? (
+            <div className="inspect-raw">
+             <h3>原始元数据</h3>
+             {metadata?.raw&&Object.keys(metadata.raw).length
+              ?<pre>{displayValue(metadata.raw)}</pre>
+              :<p>没有可展示的原始元数据。</p>}
             </div>
           ) : !hasImportable ? (
             <div className="import-empty">
@@ -230,10 +254,11 @@ export default function ImageImportDialog({
             </div>
           ) : (
             <>
-              <div className="section-label">
+              <div className="inspect-overview">
                 <h3>选择要导入的内容</h3>
-                <small>{metadata.format || "图片元数据"}</small>
+                <span>{metadata.format||'图片元数据'}</span>
               </div>
+              <div className="inspect-source">{sourceModel} {metadata.source&&<small>{metadata.source}</small>}</div>
               <div className="import-group-list">
                 {GROUPS.map(([key, label, english]) => (
                   <section
@@ -255,19 +280,24 @@ export default function ImageImportDialog({
                       </span>
                       {!available[key] && <em>图片中未记录</em>}
                     </label>
-                    {available[key] && (
-                      <details className="import-group-preview">
-                        <summary>查看内容</summary>
-                        <pre>
-                          {displayValue(groupPreview(key, metadata)) ||
-                            "（已记录为空）"}
-                        </pre>
-                      </details>
+                    {available[key]&&(
+                      key==='settings'||key==='characters'?<>
+                        {key==='settings'&&<div className="inspect-facts">{[
+                          metadata.parameters?.width&&metadata.parameters?.height?metadata.parameters.width+' × '+metadata.parameters.height:null,
+                          metadata.parameters?.steps!=null?metadata.parameters.steps+' 步':null,
+                          metadata.parameters?.scale!=null?'CFG '+metadata.parameters.scale:null,metadata.parameters?.sampler,
+                          metadata.parameters?.noise_schedule
+                        ].filter(Boolean).map((text,i)=><span key={i}>{text}</span>)}</div>}
+                        <details className="import-group-preview">
+                          <summary>{key==='settings'?'查看完整设置':'查看角色与坐标'}</summary>
+                          <pre>{displayValue(groupPreview(key,metadata))}</pre>
+                        </details>
+                      </>:<div className={key==='prompt'?'inspect-summary':'inspect-value'}>{displayValue(groupPreview(key,metadata))||'（已记录为空）'}</div>
                     )}
                   </section>
                 ))}
               </div>
-              <p className="import-preference-hint">已记住上次勾选；图片中没有的项目暂不可选。</p>
+
               <label className="toggle import-append">
                 <input
                   type="checkbox"
@@ -286,42 +316,42 @@ export default function ImageImportDialog({
             </>
           )}
 
-          {sourceModel && sourceModel !== "nai-diffusion-5-full" && (
-            <p className="import-model-note">
-              图片记录的模型为 {sourceModel}。导入后继续使用 V5
-              Full，画面可能与原图不同。
-            </p>
-          )}
-          {metadata?.warnings?.length > 0 && (
+          {!rawView && metadata?.warnings?.length > 0 && (
             <ul className="import-warnings">
               {metadata.warnings.map((warning, index) => (
                 <li key={index}>{warning}</li>
               ))}
             </ul>
           )}
-          {metadata?.raw && (
-            <details className="import-raw">
-              <summary>查看原始元数据</summary>
-              <pre>{displayValue(metadata.raw)}</pre>
-            </details>
-          )}
+          {referenceError&&<p className="field-error" role="alert">{referenceError}</p>}
         </div>
-      </div>
+      </div>}
 
       <footer className="image-import-footer">
-        <p>在本机读取图片；此操作不会调用生成接口。</p>
+        <div className="inspect-other">
+          {comparing?<span><ShieldCheck size={15}/>仅本机读取，刷新页面清空暂存</span>:<>
+            <button type="button" disabled={!candidate.dataURL||loading} onClick={()=>onUseImage(candidate)}>
+             <ImagePlus size={16}/>仅用作图生图
+            </button>
+            {onUseReference&&<button type="button" disabled={!candidate.dataURL||loading||referenceBusy} onClick={addReference}>
+              <Crosshair size={16}/>{referenceBusy?'正在准备参考图…':'设为精准参考'}
+            </button>}
+          </>}
+        </div>
         <div>
           <button type="button" onClick={onClose}>
             取消
           </button>
-          <button
+          {comparing||rawView?<button type="button" className="primary" onClick={()=>inspector.modeChange('single')}>
+            查看 {letter(activeIndex)} 的导入选项
+          </button>:<button
             type="button"
             className="primary"
             disabled={!canApply}
             onClick={() => onApply(availableImportOptions(selected,available))}
           >
             <ArrowDownToLine size={16} /> 导入所选参数
-          </button>
+          </button>}
         </div>
       </footer>
     </dialog>

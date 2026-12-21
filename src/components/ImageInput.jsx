@@ -83,7 +83,8 @@ export default function ImageInput({
         char.charCodeAt(0),
       );
       const mime = header.match(/^data:([^;]+)/)?.[1] || "image/png";
-      onInspect(new File([bytes], "已上传图片", { type: mime }));
+      // Reconstructed inputs can originate from private history.
+      onInspect(new File([bytes], "已上传图片", { type: mime }),{temporary:true});
     } catch (error) {
       setError(error.message || "无法读取图片信息。");
     }

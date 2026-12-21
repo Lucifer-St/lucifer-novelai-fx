@@ -2,7 +2,8 @@ import {Dices,ClipboardPaste} from 'lucide-react';
 import {recordStyleTest} from './lib/style-test.mjs';
 import {styleEdit,styleComparison} from './lib/style-draw.mjs';
 import TopbarMoreMenu,{AssetMenu} from './components/TopbarMoreMenu';
-import {readResultImageMetadata,readResultRecipe,resultRequestUrl} from './lib/result-recipe.mjs';
+import useImageInspector from "./hooks/useImageInspector";
+import {readResultRecipe,resultRequestUrl} from './lib/result-recipe.mjs';
 import {resultBlob} from './lib/image.mjs';
 import {imageSeed} from '../shared/image-seed.mjs';
 import ResultRecipePopover from './components/ResultRecipePopover';
@@ -88,7 +89,7 @@ import ImageInput from "./components/ImageInput";
 import InpaintHandoffCard from "./components/InpaintHandoffCard";
 import ToolsPanel from "./components/ToolsPanel";
 import ImageImportDialog from "./components/ImageImportDialog";
-import { readImageMetadata, applyMetadata } from "./lib/metadata.mjs";
+import { applyMetadata } from "./lib/metadata.mjs";
 import { recoverParameterState } from "./lib/parameter-policy.mjs";
 import {
   schema,
@@ -210,7 +211,6 @@ export default function App() {
     [settingsHidden, setSettingsHidden] = useState(
       () => localStorage.getItem("novelai-settings-hidden") === "true",
     ),
-    [importCandidate, setImportCandidate] = useState(null),
     [draggingImage, setDraggingImage] = useState(false),
     [savingImage, setSavingImage] = useState(false),
     [feature,setFeature] = useState(null),
@@ -276,7 +276,6 @@ export default function App() {
     busyRef = useRef(false),
     importRef = useRef(null),
     imageImportRef = useRef(null),
-    imageImportRequest = useRef(0),
     dragDepth = useRef(0),
     generationRef = useRef(null),
     dialogRef = useRef(null),
@@ -424,47 +423,11 @@ export default function App() {
   },[]);
   const endResultImageDrag=useCallback(()=>{internalImageDrag.current=null;dragDepth.current=0;setDraggingImage(false);},[]);
   function isImageDrop(transfer){return Array.from(transfer.types).includes('Files')||(internalImageDrag.current&&Array.from(transfer.types).includes(IMAGE_DRAG_TYPE));}
-  async function inspectImage(file,entry,imageIndex) {
-    if (!file&&!entry) return;
-    const request = ++imageImportRequest.current;
-    setImportCandidate({ file, loading: true, metadata: null, dataURL: "" });
-    try {
-      if(entry){
-        const image=entry.images[imageIndex];
-        if(!/^\/api\/results\/[\w.-]+\.(?:png|jpe?g|webp|gif)$/i.test(image.url)&&!image.url.startsWith('data:image/'))
-          throw Error('历史原图地址无效。');
-        const blob=await resultBlob(image.url);
-        if(request!==imageImportRequest.current)return;
-        file=new File([blob],image.name||'generated.png',{type:blob.type||'image/png'});
-      }
-      const [pictureResult, metadataResult] = await Promise.allSettled([
-        readImageFile(file),
-        entry?readResultImageMetadata(file,entry,imageIndex):readImageMetadata(file),
-      ]);
-      if (request !== imageImportRequest.current) return;
-      if (pictureResult.status !== "fulfilled") throw pictureResult.reason;
-      const picture = pictureResult.value;
-      setImportCandidate({
-        file,
-        dataURL: picture.dataURL,
-        metadata:
-          metadataResult.status === "fulfilled" ? metadataResult.value : null,
-        width: picture.width,
-        height: picture.height,
-        loading: false,
-        error:
-          metadataResult.status === "rejected"
-            ? metadataResult.reason.message
-            : null,
-      });
-    } catch (error) {
-      if (request === imageImportRequest.current)
-        setImportCandidate({ file, loading: false, error: error.message });
-    }
-  }
-  function closeImageImport() {
-    imageImportRequest.current++;
-    setImportCandidate(null);
+  const inspector=useImageInspector();
+  const {candidate:importCandidate,inspectImage,revision:imageImportRequest,close:closeImageImport}=inspector;
+  function openInspector(){
+    if(inspector.items.length)inspector.reopen();
+    else imageImportRef.current.click();
   }
   function importImageParameters(options) {
     try {
@@ -487,9 +450,11 @@ export default function App() {
     if((precise?.length||0)>=MAX_PRECISE_REFERENCES)throw Error('精准参考已满，请先移除一张。');
     return target;
   }
-  async function appendImportedReference(picture,target,danbooruPost){
+  async function appendImportedReference(picture,target,danbooruPost,inspectionRevision){
     const model=target.state.model;
     const reference=await createPreciseReference(picture.dataURL,{name:picture.name,v5:!isV45(model)});
+    // Switching, removing or closing a picture invalidates its pending decode.
+    if(inspectionRevision!==undefined&&inspectionRevision!==imageImportRequest.current)return;
     if(danbooruPost)reference.danbooruPost=danbooruPost;
     const latest=preciseReferenceTarget();
     if(latest.variant!==target.variant)throw Error('编辑目标已切换，请在当前方案重新导入。');
@@ -505,7 +470,7 @@ export default function App() {
   }
   async function useImportedReference(candidate){
     const request=imageImportRequest.current;
-    await appendImportedReference({dataURL:candidate.dataURL,name:candidate.file?.name},preciseReferenceTarget());
+    await appendImportedReference({dataURL:candidate.dataURL,name:candidate.file?.name},preciseReferenceTarget(),undefined,request);
     if(imageImportRequest.current===request)closeImageImport();
   }
   async function useDanbooruReference(post){
@@ -1289,19 +1254,14 @@ export default function App() {
           void inspectImage(null,entry,source.imageIndex);
           return;
         }
-        const files = Array.from(event.dataTransfer.files);
-        if (files.length !== 1) {
-          setError("每次请拖入一张图片。");
-          return;
-        }
-        inspectImage(files[0]);
+        inspector.files(event.dataTransfer.files);
       }}
     >
       {draggingImage && (
         <div className="drop-screen">
           <ImagePlus size={44} />
           <strong>松开图片，读取创作参数</strong>
-          <span>在本机解析，不会上传或自动生成</span>
+          <span>可一次拖入多张图片，在本机对比参数</span>
         </div>
       )}
       <header className="topbar studio-header">
@@ -1331,9 +1291,9 @@ export default function App() {
         </span>
         <button
           className="image-import-button" aria-label="导入图片" title="导入图片"
-          onClick={() => imageImportRef.current.click()}
+          onClick={openInspector}
         >
-          <ImagePlus size={16} /><span>导入图片</span>
+          <ImagePlus size={16} /><span>导入图片{inspector.items.length>0?' · '+inspector.items.length:''}</span>
         </button>
         <button className="clipboard-import" aria-label="剪贴板读图" title="剪贴板读图 · 粘贴图片或链接，提取参数" onClick={()=>setFeature({type:'style-draw',clipboard:true})}>
           <ClipboardPaste size={16}/><span>剪贴板读图</span>
@@ -1342,10 +1302,10 @@ export default function App() {
           ref={imageImportRef}
           type="file"
           hidden
-          aria-label="上传图片读取参数"
+          multiple aria-label="上传图片读取参数"
           accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
           onChange={(event) => {
-            inspectImage(event.target.files?.[0]);
+            inspector.files(event.target.files);
             event.target.value = "";
           }}
         />
@@ -1559,7 +1519,7 @@ export default function App() {
                   <div className="source-workspace">
                     <ImageInput
                       label="源图像"
-                      onInspect={inspectImage}
+                      onInspect={inspector.inspectInput}
                       value={state.source}
                       onChange={(v, m) => {
                         if(!v){exitImageMode(true);return;}
@@ -1616,7 +1576,7 @@ export default function App() {
                       </p>
                       <button
                         className="empty-import"
-                        onClick={() => imageImportRef.current.click()}
+                        onClick={openInspector}
                       >
                         <Upload size={16} /> 上传图片 / 读取参数
                       </button>
@@ -1841,7 +1801,7 @@ export default function App() {
           initialPayload={preview || {}}
           result={selectionHidden||!selected?null:{...selected,images:selected.images?.filter((im,i)=>im&&!im.deletedAt&&!picks.privateKeys.has(selected.id+':'+i)),rawUrl:hiddenSibling?undefined:selected.rawUrl}}
           onUseResult={activeImage&&resultVisible?()=>useImage('tools'):null}
-          onInspect={inspectImage}
+          onInspect={inspector.inspectInput}
           onSaveImage={saveResult}
         />
       )}
@@ -1896,6 +1856,7 @@ export default function App() {
       {photoEditor&&<Suspense fallback={null}><PhotoEditorDialog shareBlocked={picksPending||picks.allPrivateKeys.has(photoEditor.origin?.key||photoEditor.origin?.entry?.id+':'+photoEditor.origin?.index)} key={photoEditor.key} initialImage={photoEditor.image} initialMode={photoEditor.mode} initialMask={photoEditor.mask||null} initialTarget={photoEditor.target} initialPrompt={editState.prompt||''} initialNegative={editState.negative||''} initialParams={{strength:editState.strength,noise:editState.noise}} onApplyEnhance={result=>acceptEditedSource('img2img',result,{enhance:true})} onClose={()=>setPhotoEditor(null)} onApplyInpaint={result=>acceptEditedSource('infill',result)} onSendToImg2Img={result=>acceptEditedSource('img2img',result)} onSendToReference={sendEditedReference}/></Suspense>}
       {importCandidate && (
         <ImageImportDialog
+          inspector={inspector}
           candidate={importCandidate}
           onClose={closeImageImport}
           onApply={importImageParameters}

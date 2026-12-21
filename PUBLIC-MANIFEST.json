@@ -1,5 +1,5 @@
 {
-  "version": "1.26.1",
+  "version": "1.27.0",
   "gitHistory": false,
   "license": "MIT",
   "artworkLicense": "See docs/SOURCE-LICENSE.md",
@@ -586,8 +586,8 @@
     },
     {
       "path": "docs/CHANGELOG.md",
-      "bytes": 33944,
-      "sha256": "bf9bd42a67691618fe297f0a1bc1b03560029a05e60a89390bfc55fe48921695"
+      "bytes": 34789,
+      "sha256": "08e719c8ff5fceb51f93ef8aaf900fb0868ca03efa1721b0d8053654d67e6a08"
     },
     {
       "path": "docs/DEVELOPMENT.md",
@@ -612,12 +612,12 @@
     {
       "path": "docs/WINDOWS-QUICKSTART.md",
       "bytes": 14899,
-      "sha256": "a435bf84b36277e1b7376376a9e282782e27193d21da182c992e4e3a0d553c40"
+      "sha256": "f2f41df65953ab287a45a798905f9a29e2dc6e0f04dda0f70525ef1b2729609c"
     },
     {
       "path": "docs/WINDOWS.md",
       "bytes": 15644,
-      "sha256": "cc5658f6b505cab358c617f4ae29ea6815ddfc10278ec9e12a0b10c88ca03783"
+      "sha256": "153c96a085fcc4619b751c86f7c69ee8fefa0e50a4834fb8ef5a2c6cca128917"
     },
     {
       "path": "index.html",
@@ -632,12 +632,12 @@
     {
       "path": "package-lock.json",
       "bytes": 110189,
-      "sha256": "d71a468817be42e9d67ce9614e24269e939b3adc16af84454ddd46b6e67e3949"
+      "sha256": "4641fd9b964f1e4a021bceba5e173dbc3598d40772d156c482b0b1207b6f2fe3"
     },
     {
       "path": "package.json",
       "bytes": 1283,
-      "sha256": "198231fca0d4033101f2d26863d0afc83d49e1f9988c5fbceee0f7dcbe7d864c"
+      "sha256": "5478df7e5392a5489795a2f52954793b2b551b390415ec876111969badb69bca"
     },
     {
       "path": "playwright.config.mjs",
@@ -946,8 +946,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 11224,
-      "sha256": "67830e68ec718024ff025ca3d5370053f17ec599899f6bbcee8279b28d01a72f"
+      "bytes": 11324,
+      "sha256": "da00289a3fe2423e5d4b2739f8ee222cf495a8c6066c44a3f46fb962ae9ed832"
     },
     {
       "path": "scripts/apply-update.mjs",
@@ -1277,7 +1277,7 @@
     {
       "path": "shared/release-config.mjs",
       "bytes": 349,
-      "sha256": "eda20db6d186d98c656bbbacf841e6f563b2084bebaa44cbf136c55d71ca51be"
+      "sha256": "6eb16b7e055588a1c988e257157e071db799f5e89faa82f7e3479f51a710fabf"
     },
     {
       "path": "shared/schema.json",
@@ -1291,8 +1291,8 @@
     },
     {
       "path": "src/App.jsx",
-      "bytes": 119861,
-      "sha256": "a3f523800c8b85ea2cdea9bee935114f6964c5fd511ae708c2cff0bd1766d1e2"
+      "bytes": 118498,
+      "sha256": "dc93ac0a06cff5dd36e66f9e994a04c4edfe2350d2ee6c6774373eab87161140"
     },
     {
       "path": "src/appearance.css",
@@ -1520,19 +1520,29 @@
       "sha256": "05a9eda2f242f5a6ce75c2fd514fbcb55012ff2a91724bc03122442152bc0b50"
     },
     {
+      "path": "src/components/image-inspection.css",
+      "bytes": 18642,
+      "sha256": "07ca87753bceb369ffee93be4c820998c89235d127a063e64158cfdccd9a84d7"
+    },
+    {
       "path": "src/components/image-viewport.css",
       "bytes": 7674,
       "sha256": "5423c6c160331ad79804512ce3fbe1f1f61a4c7b0d16ee2f000fd2259dd65380"
     },
     {
       "path": "src/components/ImageImportDialog.jsx",
-      "bytes": 10635,
-      "sha256": "cc6574ece5f97402d769229578dfb6ed2319b3ec82907ea3c3d494e97b30d9ed"
+      "bytes": 13775,
+      "sha256": "9bef8c3cb336cffdca2f8fb91e656428ca2618ef0e242c860fa9efeb4d593c32"
     },
     {
       "path": "src/components/ImageInput.jsx",
-      "bytes": 5678,
-      "sha256": "7d69005106eb939427a1b8e5d87b7167edabebb175f8be5c3d9e8671d5bf0f28"
+      "bytes": 5761,
+      "sha256": "d87b966d50a877f332ba3d97739b81670d622d878ae3f41514335a81df50b4f2"
+    },
+    {
+      "path": "src/components/ImageInspection.jsx",
+      "bytes": 7595,
+      "sha256": "50627331a68a112c43fb745866413581c91b27d4f154ced4f5f49590c2046239"
     },
     {
       "path": "src/components/ImageViewport.jsx",
@@ -1930,6 +1940,11 @@
       "sha256": "ce45f5e83fcb3e5658499fda34a6f574580e5a0df98cc48f8ac5a32608ff294c"
     },
     {
+      "path": "src/hooks/useImageInspector.js",
+      "bytes": 4508,
+      "sha256": "30c444b9c21b245b0290f4857182ddee5bbacefe6d2c80a96a4e670515bc3078"
+    },
+    {
       "path": "src/hooks/usePanelLayout.js",
       "bytes": 4722,
       "sha256": "d7474c45234da7b599ac10c37580c05cc274dd3e2a22b6165a026d13689f324a"
@@ -2070,6 +2085,11 @@
       "sha256": "1913415df65def6da4fef4655b8dd5910447ba68c93a60c24cf340ba54130802"
     },
     {
+      "path": "src/lib/inspect-comparison.mjs",
+      "bytes": 7259,
+      "sha256": "d6fa35fd1d51fbe7f53f1d6d66d65299f170871faa078e8772a0693b79f8b5d4"
+    },
+    {
       "path": "src/lib/loading-skins.mjs",
       "bytes": 5766,
       "sha256": "58d4c03e7b205a8a316216c3cad25507abcdee72b3f9682060cbf5f03f3df050"
@@ -2171,8 +2191,8 @@
     },
     {
       "path": "src/lib/release-notes.mjs",
-      "bytes": 2373,
-      "sha256": "c3257e119db8a36544639576c689dfacb59dded3b86a2c337ce46425eac60596"
+      "bytes": 2492,
+      "sha256": "4fb78b0eb8bc8ab75b1c97d489df4c54a78fd8c0a30d8a6dbce096fd96376091"
     },
     {
       "path": "src/lib/request.mjs",
@@ -2251,8 +2271,8 @@
     },
     {
       "path": "src/lib/windows-release-archive.json",
-      "bytes": 35585,
-      "sha256": "c8f232a4b839d5d81a5178bb386bb9dbe524e984ffab339b249d5fe0260d7bcc"
+      "bytes": 36473,
+      "sha256": "adb7d702557ea092f8a0398190ca7cc54c32904e6bb4ecb244401bd362a9fc8f"
     },
     {
       "path": "src/light-theme.css",
@@ -2591,8 +2611,8 @@
     },
     {
       "path": "tests/history-library-ui.spec.mjs",
-      "bytes": 18363,
-      "sha256": "71d6a665a853b15a63dcffd9404ca9b6afd7086f5f0a813da69b9f99358c684d"
+      "bytes": 19265,
+      "sha256": "9a8498258d56925722d51a23920616c092ddeb5edae6cec722896e57cba5587e"
     },
     {
       "path": "tests/history-order-ui.spec.mjs",
@@ -2618,6 +2638,16 @@
       "path": "tests/image-viewport.test.mjs",
       "bytes": 900,
       "sha256": "fc796d74d64e7d935ba925da18052b36ee34ce7cdd536200f7e732db5d6e28d4"
+    },
+    {
+      "path": "tests/inspect-comparison.test.mjs",
+      "bytes": 5405,
+      "sha256": "6c30a0d02b34602d3f39b6fae44fc76a6f885b0c32259ec15a9dd91541faffff"
+    },
+    {
+      "path": "tests/inspect-multi-ui.spec.mjs",
+      "bytes": 8576,
+      "sha256": "58e39beb2da3742a0014687c73bebb0f8979889c5328f7a15bf4add7c9f35054"
     },
     {
       "path": "tests/interrupted-usage.test.mjs",
@@ -2926,8 +2956,8 @@
     },
     {
       "path": "tests/style-share-ui.spec.mjs",
-      "bytes": 9844,
-      "sha256": "6c979869e7ec12abcb21aa9988a2631a9d49ca26bab8ecc6fe3ab965f53d1447"
+      "bytes": 9838,
+      "sha256": "03c2bef301e5f9921b07eb7a5ec3b4b46e0693726235afb9f85c041d45a34296"
     },
     {
       "path": "tests/style-test.test.mjs",
@@ -2976,8 +3006,8 @@
     },
     {
       "path": "tests/update-notification-ui.spec.mjs",
-      "bytes": 5440,
-      "sha256": "25f5fc2f46a2064603a67c3de04f813119700fa499689cc87637010445071a92"
+      "bytes": 5737,
+      "sha256": "9856b41d8818ac9ddb96698bf76e83c67a38670fc42b48b3491606d2f50e4311"
     },
     {
       "path": "tests/update-notification.test.mjs",
