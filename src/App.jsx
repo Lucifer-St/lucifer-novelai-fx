@@ -303,8 +303,12 @@ export default function App() {
   },[comparison.record?.status,comparison.busy]);
   const [testRecords,setTestRecords]=useState([]);
   const testInFlight=useRef(false);
-  const remoteJob=useGenerationJob({enabled:!!status?.generationJobs,activeId:status?.activeGeneration?.id,onUpdate:receiveJob,onError:message=>{busyRef.current=false;setBusy(false);if(testInFlight.current){testInFlight.current=false;setTestRecords(items=>items.map(t=>t.running?{...t,running:false,error:message}:t));return;}setError(message);setPending(p=>p?{...p,status:'failed',error:message}:null);}});
+  const remoteJob=useGenerationJob({enabled:!!status?.generationJobs,activeId:status?.activeGeneration?.id,onUpdate:receiveJob,onError:(message,meta)=>{updateWorkshopJob(meta,{status:'failed',error:{message,billingUnknown:true}});busyRef.current=false;setBusy(false);if(testInFlight.current){testInFlight.current=false;setTestRecords(items=>items.map(t=>t.running?{...t,running:false,error:message}:t));return;}setError(message);setPending(p=>p?{...p,status:'failed',error:message}:null);}});
+  function updateWorkshopJob(meta,job){
+    if(meta?.workshopKey)setPhotoEditor(open=>open?.key===meta.workshopKey?{...open,job}:open);
+  }
   function receiveJob(job,meta){
+    updateWorkshopJob(meta,job);
     const running=['queued','running','stopping'].includes(job.status);busyRef.current=running;setBusy(running);
     if(!running&&['gateway_connect_timeout','gateway_connection_error','gateway_timeout','gateway_busy','gateway_cooldown','request_cancelled'].includes(job.error?.code))connection.reportGatewayFailure(job.error.message);
     if(job.status==='success')connection.reportGatewaySuccess();
@@ -541,8 +545,10 @@ export default function App() {
       setNotice(toOutput?'已补存到输出目录，未重新生成。':
         (result.alreadySaved?'图片已保存在':'已保存到')+'：'+result.image.savedPath);
       setError(result.warnings?.join("；") || "");
+      return result;
     } catch (error) {
       setError(error.message);
+      return {error:error.message};
     } finally {
       setSavingImage(false);
     }
@@ -643,7 +649,10 @@ export default function App() {
     } else dialogRef.current?.close();
   }, [jsonOpen]);
   async function submit(payload, options = {}) {
-    if (busyRef.current) return;
+    if (busyRef.current) {
+      if(options.workshopKey)throw Error('当前有任务进行中。');
+      return;
+    }
     busyRef.current = true;
     setBusy(true);
     followResults.current=true;setArrivals(null);
@@ -656,7 +665,7 @@ export default function App() {
     setStreamEvents(0);
     setStreamImage("");
     if(status?.generationJobs&&!options.native&&['/ai/generate-image','/ai/generate-image-stream','/ai/upscale','/ai/augment-image'].includes(payload.novelai?.endpoint)){
-      try{await remoteJob.start(payload,{loadingSkin,width:payload.novelai?.body?.parameters?.width||1024,height:payload.novelai?.body?.parameters?.height||1024},{...options,pickSessionId:picks.activeId,cacheOnly:privacy.cacheOnly});}catch(e){busyRef.current=false;setBusy(false);setError(e.message);if(selected?.images?.[index])setViewPending(false);setPending(p=>p?{...p,status:'failed',error:e.message}:null);}return;
+      try{await remoteJob.start(payload,{workshopKey:options.workshopKey,loadingSkin,width:payload.novelai?.body?.parameters?.width||1024,height:payload.novelai?.body?.parameters?.height||1024},{...options,pickSessionId:picks.activeId,cacheOnly:privacy.cacheOnly});}catch(e){busyRef.current=false;setBusy(false);setError(e.message);if(selected?.images?.[index])setViewPending(false);setPending(p=>p?{...p,status:'failed',error:e.message}:null);if(options.workshopKey)throw e;}return;
     }
     try {
       const r = await fetch(
@@ -774,7 +783,7 @@ export default function App() {
         if(anlas?.pricingPolicy==='paid')throw Error('当前计数规则是付费 / 额度用尽，不能提交 Opus 逐张模式。');
         planOpusBatch(payload);
       }
-      await submit(payload,{opusBatch:splitBatch,preventDuplicate:true,reconnectBeforeSend:true,
+      await submit(payload,{blendInpaint:state.mode==='infill'&&status?.blendInpaint,opusBatch:splitBatch,preventDuplicate:true,reconnectBeforeSend:true,
         retryBeforeSend:!androidLayout&&status?.retryBeforeSend&&retryUnsent});
     } catch (e) {
       setError(e.message);
@@ -822,19 +831,24 @@ export default function App() {
       return false;
     }
   }
-  // 修图工坊（按需加载）。所有回调只改本地编辑器输入，绝不提交生成。
+  // 工坊以独立的单张配方运行，沿用主画布的任务互斥、回执、历史与计费。
+  async function runWorkshop(payload){
+    if(testBlocked||busyRef.current||!status?.blendInpaint)throw Error(testBlocked||'请等待本地重绘服务就绪。');
+    const options={workshopKey:photoEditor.key,blendInpaint:true,preventDuplicate:true,
+      reconnectBeforeSend:true,retryBeforeSend:!androidLayout&&status.retryBeforeSend&&retryUnsent};
+    updateWorkshopJob(options,{status:'submitting'});
+    try { await submit(payload,options); }
+    catch(error){updateWorkshopJob(options,null);throw error;}
+  }
   function openPhotoEditor({image,mode='adjust',mask='',target=null,origin=null}){
-    setPhotoEditor({key:Date.now(),image,mode,mask,target,origin});
+    setPhotoEditor({key:crypto.randomUUID(),image,mode,mask,target,origin});
   }
   function photoEditorFromImage(image,mode='adjust',origin=null){
     if(!image?.url)return;
     openPhotoEditor({image:{url:image.url,name:image.savedName||image.outputName||image.name||'',width:image.width,height:image.height},mode,origin});
   }
-  async function startInpaint(entry=selected,imageIndex=index){
-    const data=await useImage('infill',entry,imageIndex);
-    if(!data)return;
-    const image=entry.images[imageIndex];
-    openPhotoEditor({image:{dataUrl:data,name:image.savedName||image.outputName||image.name||'',width:image.width,height:image.height},mode:'inpaint',target:{width:state.width,height:state.height},origin:{entry,index:imageIndex}});
+  function startInpaint(entry=selected,imageIndex=index){
+    photoEditorFromImage(entry?.images?.[imageIndex],'inpaint',{entry,index:imageIndex});
   }
   function editInpaintMask(){
     if(!state.source)return;
@@ -1661,7 +1675,7 @@ export default function App() {
                       <button onClick={() => useImage("img2img")}>
                         图生图
                       </button>
-                      <button onClick={() => startInpaint()} title="设为局部重绘底图，并在修图工坊中涂蒙版（不会提交生成）">
+                      <button onClick={() => startInpaint()} title="在修图工坊中涂蒙版，打开时不会提交生成">
                         局部重绘
                       </button>
                       <button onClick={() => photoEditorFromImage(activeImage,'adjust',{entry:selected,index})} title="在修图工坊中调色、裁剪、打码、局部重绘或画质增强；原图不会被改动">
@@ -1889,7 +1903,12 @@ export default function App() {
 
         {feature.type==='anlas'&&<AnlasPanel payload={preview} estimate={estimate} ledger={anlas} onError={setError} onChanged={setAnlas} onReset={()=>setResetAnlas(true)}/>}
       </Suspense></FeatureDialog>}
-      {photoEditor&&<Suspense fallback={null}><PhotoEditorDialog shareBlocked={picksPending||picks.allPrivateKeys.has(photoEditor.origin?.key||photoEditor.origin?.entry?.id+':'+photoEditor.origin?.index)} key={photoEditor.key} initialImage={photoEditor.image} initialMode={photoEditor.mode} initialMask={photoEditor.mask||null} initialTarget={photoEditor.target} initialPrompt={editState.prompt||''} initialNegative={editState.negative||''} initialParams={{strength:editState.strength,noise:editState.noise}} onApplyEnhance={result=>acceptEditedSource('img2img',result,{enhance:true})} onClose={()=>setPhotoEditor(null)} onApplyInpaint={result=>acceptEditedSource('infill',result)} onSendToImg2Img={result=>acceptEditedSource('img2img',result)} onSendToReference={sendEditedReference}/></Suspense>}
+      {photoEditor&&<Suspense fallback={null}><PhotoEditorDialog shareBlocked={picksPending||picks.allPrivateKeys.has(photoEditor.origin?.key||photoEditor.origin?.entry?.id+':'+photoEditor.origin?.index)} key={photoEditor.key} initialImage={photoEditor.image} initialMode={photoEditor.mode} initialMask={photoEditor.mask||null} initialTarget={photoEditor.target}
+        workshop={!androidLayout ? {base:editState,ledger:anlas,run:runWorkshop,job:photoEditor.job,elapsed,save:saveResult,saving:savingImage,saveDirectory,
+          blocked:testBlocked||(!status?.blendInpaint?'请更新并重启本地服务以启用工坊重绘。':''),
+          connectionError:remoteJob.connectionError,stop:()=>remoteJob.stop({cancelCurrent:true}),
+          isPrivate:id=>picksPending||picks.allPrivateKeys.has(id+':0')} : null}
+        initialPrompt={editState.prompt||''} initialNegative={editState.negative||''} initialParams={{strength:editState.mode === "generate" ? 1 : editState.strength,noise:editState.noise}} onApplyEnhance={result=>acceptEditedSource('img2img',result,{enhance:true})} onClose={()=>setPhotoEditor(null)} onApplyInpaint={result=>acceptEditedSource('infill',result)} onSendToImg2Img={result=>acceptEditedSource('img2img',result)} onSendToReference={sendEditedReference}/></Suspense>}
       {importCandidate && (
         <ImageImportDialog
           inspector={inspector}

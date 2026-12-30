@@ -180,11 +180,17 @@ export function buildRequest(state, { resolveSeed = false } = {}) {
   }
   if (s.mode === "infill") {
     p.mask = b64(s.mask);
-    p.img2img = {
-      ...s.infillParameters,
-      strength: Number(s.strength),
-      noise: Number(s.noise),
-    };
+    // Full-strength infill regenerates the selection without an img2img pass.
+    // At lower strengths the native client enables regional color correction.
+    p.add_original_image = false;
+    if (p.strength !== 1) {
+      p.img2img = {
+        color_correct: true,
+        ...s.infillParameters,
+        strength: p.strength,
+        noise: p.noise,
+      };
+    }
   }
     if(preciseAllowed&&s.referenceMode==='precise'){
       const refs=(s.precise||[]).filter(ref=>ref.enabled!==false&&(useV5?(ref.imageV5||ref.image):(ref.imageV45||ref.image)));

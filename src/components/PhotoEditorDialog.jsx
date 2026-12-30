@@ -30,6 +30,9 @@ import ShareExport from "./ShareExport";
 import MaskEditor from "./MaskEditor";
 import { ActiveSliderContext, AdjustPanel, AnnotatePanel, CropPanel, EnhancePanel, InpaintPanel, MosaicPanel, TextPanel } from "./PhotoEditorInspector";
 import { api } from "../lib/api.mjs";
+import { resizeSource } from "../lib/image.mjs";
+import { workshopPlan, workshopRequest } from "../lib/workshop-inpaint.mjs";
+import InpaintActions from "./InpaintActions";
 import * as E from "../lib/photo-editor-engine.mjs";
 import "./photo-editor.css";
 import "./photo-editor-wiring.css";
@@ -42,7 +45,7 @@ import "./photo-editor-wiring.css";
  * hold-to-compare and full-resolution local export with stealth stripping.
  *
  * Inpaint mask editing lives only here (the `inpaint` tab reuses MaskEditor on the baked edit).
- * Handoff callbacks only fill local workbench inputs; none of them submits generation.
+ * Handoff callbacks fill local inputs. Only an explicit workshop run submits a generation job.
  * Save uses `POST /api/save-edited-image`, which writes a new file and never overwrites originals.
  * Drop/paste stay inside this dialog (`data-local-image-drop`), never the global metadata import.
  *
@@ -187,6 +190,7 @@ export default function PhotoEditorDialog({
   initialPrompt = "",
   initialNegative = "",
   initialParams = null,
+  workshop,
   onClose,
   onApplyEnhance,
   onApplyInpaint,
@@ -239,6 +243,28 @@ export default function PhotoEditorDialog({
 
   const [mask, setMask] = useState("");
   const [maskPreview, setMaskPreview] = useState("");
+  const [result, setResult] = useState(null);
+  const [view, setView] = useState("mask");
+  const [runError, setRunError] = useState("");
+  const [adoptedId, setAdoptedId] = useState(null);
+  const job = workshop?.job;
+  const running = ["submitting", "queued", "running", "stopping"].includes(job?.status);
+  const locked = running || busy === "run" || busy === "adopt";
+  const lastJob = useRef(null);
+  useEffect(() => {
+    if (!job || running || (job.id && lastJob.current === job.id)) return;
+    lastJob.current = job.id;
+    if (job.status === "success" && job.result?.images?.[0]?.url) {
+      setResult(job.result);
+      setView("result");
+      setRunError(job.result.warnings?.join(" · ") || "");
+    } else {
+      const detail = job.error;
+      setRunError([detail?.message || "未取得重绘结果，请先核对历史。",
+        detail?.requestId, detail?.billingUnknown && "计费状态未确认，请勿重复提交。",
+        detail?.recoveryId && "关闭工坊后可在主画布补存文件。"].filter(Boolean).join(" · "));
+    }
+  }, [job, running]);
   const [inpaintNotice, setInpaintNotice] = useState("");
   const [dragOver, setDragOver] = useState(false);
   const [maskChrome, setMaskChrome] = useState(MASK_CHROME_FALLBACK);
@@ -254,7 +280,7 @@ export default function PhotoEditorDialog({
     strength: Number.isFinite(Number(initialParams?.strength)) ? Number(initialParams.strength) : 0.7,
     noise: Number.isFinite(Number(initialParams?.noise)) ? Number(initialParams.noise) : 0,
     grow: 0,
-    feather: 0,
+    feather: initialMask ? 0 : 12,
     opacity: 56,
   }));
   const [enhanceTier, setEnhanceTier] = useState("light");
@@ -286,7 +312,7 @@ export default function PhotoEditorDialog({
 
   /* ------------------------------ 载入图片 ------------------------------ */
 
-  const loadSource = useCallback(async ({ url, name = "", revoke = null, dataUrl = "", targetHint = null, initialMask: incomingMask = "" }) => {
+  const loadSource = useCallback(async ({ url, name = "", revoke = null, dataUrl = "", targetHint = null, initialMask: incomingMask = "", resultId = null }) => {
     try {
       const image = await decodeImage(url);
       const nextDoc = E.createPhotoDocument({ width: image.naturalWidth, height: image.naturalHeight });
@@ -297,6 +323,11 @@ export default function PhotoEditorDialog({
       originalDataUrlRef.current = dataUrl;
       maskBasisRef.current = maskBasisFor(nextDoc, handoffTargetFor(nextDoc, targetHint));
       setMask(incomingMask || "");
+      setAdoptedId(resultId);
+      setResult(null);
+      setView("mask");
+      setRunError("");
+      if (!incomingMask && initialMask) setInpaintParams(current => ({ ...current, feather: 12 }));
       setMaskPreview("");
       setInpaintNotice("");
       setToast(null);
@@ -331,7 +362,7 @@ export default function PhotoEditorDialog({
   }, [initialImage?.dataUrl, initialImage?.url, loadSource]);
 
   function openLocalFile(file) {
-    if (!file) return;
+    if (!file || locked) return;
     if (!ACCEPTED_TYPES.includes(file.type)) {
       setError("只支持 PNG / JPEG / WebP 图片。");
       return;
@@ -492,6 +523,10 @@ export default function PhotoEditorDialog({
   /* ------------------------------ 局部重绘 ------------------------------ */
 
   const target = doc ? handoffTargetFor(doc, targetHintRef.current) : null;
+  const plan = useMemo(() => mode === "inpaint" && target && workshop
+    ? workshopPlan(workshop.base, workshop.ledger, target, inpaintPrompt, inpaintNegative, inpaintParams.strength, inpaintParams.noise)
+    : null, [mode, target?.width, target?.height, workshop?.base, workshop?.ledger,
+      inpaintPrompt, inpaintNegative, inpaintParams.strength, inpaintParams.noise]);
 
   // Entering the inpaint tab bakes the current edit as the mask backdrop. A changed crop/orientation/size
   // would misalign an existing mask, so that mask is cleared with a visible notice instead of stretched.
@@ -1027,6 +1062,23 @@ export default function PhotoEditorDialog({
     return canvas.toDataURL("image/png");
   }
 
+  function runInpaint() {
+    if (locked || !mask || !plan?.draft || workshop.blocked) return;
+    return runAction("run", async () => {
+      setRunError("");
+      const [base, matte] = await Promise.all([bakeForHandoff(), finalMask()]);
+      const { dataURL } = await resizeSource(base, target.width, target.height);
+      if (!inpaintStageRef.current) return;
+      await workshop.run(workshopRequest(plan.draft, dataURL, matte));
+    });
+  }
+
+  function adoptResult() {
+    const image = result.images[0];
+    return runAction("adopt", () => loadSource({ url: image.url,
+      name: image.outputName || image.name || "inpaint.png", resultId: result.id }));
+  }
+
   function applyInpaint() {
     return runAction("inpaint", async () => {
       if (!mask) throw new Error("还没有涂蒙版：紫色区域会被重绘。");
@@ -1155,15 +1207,29 @@ export default function PhotoEditorDialog({
 
   const modeLabel = PHOTO_EDITOR_MODES.find((item) => item.id === mode)?.label;
   const hasImage = Boolean(doc);
-  const privateSource = shareBlocked && source?.url === (initialImage?.dataUrl || initialImage?.url);
+  const privateSource = (shareBlocked && (adoptedId || source?.url === (initialImage?.dataUrl || initialImage?.url)))
+    || (adoptedId && workshop?.isPrivate(adoptedId));
   const boxes = mode === "text" ? textBoxes() : [];
   const displayWidth = out ? out.width * displayScale : 0;
   const displayHeight = out ? out.height * displayScale : 0;
   const hint = out ? E.alignmentHint(out.width, out.height) : null;
 
   const inpaint = mode === "inpaint";
+  useLayoutEffect(() => {
+    if (inpaint) viewportRef.current?.closest(".photo-editor-shell")?.querySelector("[data-pe-mode=inpaint]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [inpaint, viewport.width]);
+  const viewing = result && view !== "mask";
+  const preview = viewing ? {
+    url: view === "result" ? result.images[0].url : maskPreview,
+    label: view === "result" ? "本次重绘结果" : "重绘前底图",
+    controls: <div className="pe-segment" role="group" aria-label="对比重绘效果">
+      <button type="button" aria-pressed={view === "base"} onClick={() => setView("base")}>底图</button>
+      <button type="button" aria-pressed={view === "result"} onClick={() => setView("result")}>重绘结果</button>
+      <button type="button" disabled={locked} onClick={() => setView("mask")}>改蒙版</button>
+    </div>,
+  } : null;
   const maskBoxWidth = target && viewport.width
-    ? Math.max(200, Math.min(viewport.innerWidth - 4, ((viewport.innerHeight - maskChrome - 4) * target.width) / target.height))
+    ? Math.max(80, Math.min(viewport.innerWidth - 4, ((viewport.innerHeight - maskChrome - 4) * target.width) / target.height))
     : 0;
   const stageHint = !hasImage
     ? ""
@@ -1196,11 +1262,18 @@ export default function PhotoEditorDialog({
                 className={`pe-mode-btn${mode === id ? " is-active" : ""}`}
                 aria-selected={mode === id}
                 data-pe-mode={id}
-                onClick={() => {
+                disabled={locked}
+                onClick={(event) => {
+                  event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
                   seal();
                   // Remount the mask editor only after the current edit is re-baked, so a stale backdrop/mask
                   // can never publish an outdated mask over a cleared one.
-                  if (id !== mode) setMaskPreview("");
+                  if (id !== mode) {
+                    setMaskPreview("");
+                    setView("mask");
+                    setResult(null);
+                    setRunError("");
+                  }
                   setMode(id);
                   setActiveSliderId(null);
                   setEditingTextId(null);
@@ -1286,7 +1359,7 @@ export default function PhotoEditorDialog({
               </button>
             </div>
 
-            <button type="button" className="pe-btn" data-pe-action="open-local" onClick={() => fileInputRef.current?.click()}>
+            <button type="button" className="pe-btn" data-pe-action="open-local" disabled={locked} onClick={() => fileInputRef.current?.click()}>
               <Upload size={14} />
               <span>打开本地图</span>
             </button>
@@ -1321,9 +1394,9 @@ export default function PhotoEditorDialog({
               }}
             >
               {hasImage && inpaint ? (
-                <div className="pe-inpaint-stage" ref={inpaintStageRef} data-testid="photo-editor-inpaint" style={{ width: maskBoxWidth }}>
+                <div className="pe-inpaint-stage" ref={inpaintStageRef} data-testid="photo-editor-inpaint" style={{ width: Math.max(360, maskBoxWidth), "--mask-width": maskBoxWidth + "px" }}>
                   {maskPreview ? (
-                    <MaskEditor image={maskPreview} mask={mask} onChange={setMask} width={target.width} height={target.height} handTool={handTool} overlayOpacity={inpaintParams.opacity / 100} />
+                    <MaskEditor image={maskPreview} mask={mask} onChange={setMask} locked={locked} preview={preview} width={target.width} height={target.height} handTool={handTool} overlayOpacity={inpaintParams.opacity / 100} />
                   ) : (
                     <p className="pe-align-note">正在准备重绘底图…</p>
                   )}
@@ -1545,14 +1618,14 @@ export default function PhotoEditorDialog({
                 <div className="pe-empty-stage" style={{ margin: "auto" }}>
                   <ImageIcon size={28} />
                   <h3>载入图片开始修图</h3>
-                  <p>点击右上角「打开本地图」、把图片拖进来或按 Ctrl+V 粘贴（PNG / JPEG / WebP）；所有处理都在本机完成，不会改动原图。</p>
+                  <p>点击右上角「打开本地图」、把图片拖进来或按 Ctrl+V 粘贴（PNG / JPEG / WebP）；本地编辑不改动原图。{workshop ? "点击生成重绘或再跑时，底图、蒙版和提示词会发送到你配置的服务。" : ""}</p>
                 </div>
               )}
             </div>
             <div className="pe-stage-status" aria-live="polite">
               <span>{modeLabel}</span>
-              {out ? <span data-testid="photo-editor-output-size">{out.width} × {out.height}</span> : null}
-              {inpaint && target ? <span>送回尺寸 {target.width} × {target.height}</span> : null}
+              {out && (!inpaint || target.width !== out.width || target.height !== out.height) ? <span data-testid="photo-editor-output-size">{out.width} × {out.height}</span> : null}
+              {inpaint && target ? <span>重绘尺寸 {target.width} × {target.height}</span> : null}
               {hint && !hint.aligned && mode !== "crop" && !inpaint ? <span title={`送回 NovelAI 时会对齐为 ${hint.snappedWidth} × ${hint.snappedHeight}`}>非 64 倍数</span> : null}
               {brushTool ? <span>笔刷 {brushSize}px</span> : null}
             </div>
@@ -1744,7 +1817,8 @@ export default function PhotoEditorDialog({
                   onParams={(patch) => setInpaintParams((current) => ({ ...current, ...patch }))}
                   target={target}
                   notice={inpaintNotice}
-                  canApply={Boolean(mask)}
+                  canApply={Boolean(mask) && !locked && !viewing && !pendingReplace}
+                  medium={plan?.medium}
                   applying={busy === "inpaint"}
                   onApply={onApplyInpaint ? applyInpaint : null}
                 />
@@ -1786,6 +1860,12 @@ export default function PhotoEditorDialog({
                   {toast.text}
                 </div>
               ) : null}
+              {inpaint && hasImage && workshop ? (
+                <InpaintActions workshop={workshop} plan={plan} result={result} viewing={viewing}
+                  onView={() => setView("result")} onAdopt={adoptResult} onRun={runInpaint}
+                  running={running} busy={busy} error={runError} painted={Boolean(mask)}
+                  ready={Boolean(maskPreview && !pendingReplace)} />
+              ) : <>
               <div className="pe-export-row">
                 <select aria-label="导出格式" value={format} onChange={(event) => setFormat(event.target.value)}>
                   {E.EXPORT_FORMATS.map((item) => (
@@ -1839,6 +1919,7 @@ export default function PhotoEditorDialog({
                   </button>
                 ) : null}
               </div>
+              </>}
             </footer>
           </aside>
         </div>

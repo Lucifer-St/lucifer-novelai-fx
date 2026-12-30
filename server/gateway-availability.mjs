@@ -16,7 +16,7 @@ export function createGatewayAvailability({directory,now=Date.now,cooldownMs=5_0
    await ready;let reason;
    if(error.code==='gateway_busy')reason='busy';else if(UNKNOWN.has(error.code)&&error.billingUnknown)reason='uncertain';else return;
    let delay=cooldownMs;
-   if(reason==='busy'&&error.retryAfter){const numeric=Number(error.retryAfter),parsed=Number.isFinite(numeric)?numeric*1000:Date.parse(error.retryAfter)-now();if(Number.isFinite(parsed)&&parsed>0)delay=Math.max(delay,Math.min(parsed,600000));}
+   if(error.retryAfter&&(reason==='busy'||error.upstreamStatus===504)){const numeric=Number(error.retryAfter),parsed=Number.isFinite(numeric)?numeric*1000:Date.parse(error.retryAfter)-now();if(Number.isFinite(parsed)&&parsed>0)delay=Math.max(delay,Math.min(parsed,600000));}
    state={version:1,reason,observedAt:new Date(now()).toISOString(),retryAt:now()+delay};await save();
   },
   async success(){await ready;if(state){state=null;await save();}},

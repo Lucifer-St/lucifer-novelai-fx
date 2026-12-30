@@ -1,26 +1,29 @@
 import {RELEASE_NOTES} from '../src/lib/release-notes.mjs';
 import {test,expect} from '@playwright/test';
 import {PNG} from 'pngjs';
+import path from 'node:path';
+import {studioFixture} from './fixtures/studio.mjs';
 import {defaults} from '../src/lib/request.mjs';
 import {pngChunkTypes} from '../src/lib/photo-editor-engine.mjs';
 
-// 修图工坊 UI：所有 /api/** 都在页面内模拟，不会发出任何生成请求；另存接口也只是模拟响应。
-const png=(w,h,color)=>{const image=new PNG({width:w,height:h}),rgb=Number.parseInt(color.slice(1),16);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,inner=x>=w/4&&x<w*3/4&&y>=h/4&&y<h*3/4;image.data[i]=inner?255:rgb>>16;image.data[i+1]=inner?255:(rgb>>8)&255;image.data[i+2]=inner?255:rgb&255;image.data[i+3]=255;}return PNG.sync.write(image);};
+// 工坊接口只使用页面内模拟或隔离的本机 fixture，图片与网关回执均为合成数据。
+const png=(w,h,color,withCenter=true)=>{const image=new PNG({width:w,height:h}),rgb=Number.parseInt(color.slice(1),16);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,inner=withCenter&&x>=w/4&&x<w*3/4&&y>=h/4&&y<h*3/4;image.data[i]=inner?255:rgb>>16;image.data[i+1]=inner?255:(rgb>>8)&255;image.data[i+2]=inner?255:rgb&255;image.data[i+3]=255;}return PNG.sync.write(image);};
 const imageBytes=png(832,1216,'#37647d');
 const entry=i=>({id:'edit-'+i,status:'success',createdAt:new Date(1791100000000-i*60000).toISOString(),prompt:'Edit '+i,durationMs:9000,requestUrl:'/api/results/fixture.json',images:[{url:'/api/results/edit-'+i+'.png',width:832,height:1216,name:'edit-'+i+'.png'}]});
-const GENERATION=/\/api\/(request|generate|jobs|batch|comparisons\/.*run|images|native)/;
+const GENERATION=/\/api\/(request|generate|generation-jobs|jobs|batch|comparisons\/.*run|images|native)/;
 const LIBRARY=[
  {id:'card-sun',kind:'snippet',title:'夕阳光',category:'场景',text:'sunset lighting, golden hour'},
  {id:'card-neg',kind:'negative',title:'去水印',category:'其他',text:'watermark, logo'},
  {id:'preset-x',kind:'preset',title:'完整预设',category:'其他',text:'should not be listed'},
 ];
 
-async function setup(page,{saveStatus=200}={}){
+async function setup(page,{saveStatus=200,studio}={}){
  const writes=[],errors=[],saves=[],libraryReads=[];
  await page.addInitScript(version=>{localStorage.setItem('lucifer-share-release-seen-v1',version);localStorage.setItem('lucifer-share-setup-seen-v1','true');},RELEASE_NOTES.version);
  await page.addInitScript(state=>{localStorage.setItem('novelai-studio-v1',JSON.stringify({version:1,state}));localStorage.setItem('lucifer-inspector-tab-v1','history');localStorage.setItem('lucifer-tag-suggestions-v1','off');localStorage.setItem('lucifer-share-setup-seen-v1','true');localStorage.setItem('lucifer-fx-appearance-v1',JSON.stringify({version:1,workbenchSkin:'classic',loadingSkin:'classic',motion:'off',characterIcons:true}));},{...defaults(),prompt:'A landscape preview'});
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/api/**',r=>{const req=r.request(),u=new URL(req.url()),p=u.pathname,send=v=>r.fulfill({json:v});if(req.method()!=='GET')writes.push(p);
+  if(studio && u.origin===studio.base && (p==='/api/status'||p==='/api/anlas'||p==='/api/save-result'||p.startsWith('/api/generation-jobs')||/^\/api\/results\/\d/.test(p)))return r.continue();
   if(p==='/api/status')return send({keyConfigured:true,saveDirectory:'D:\\FX\\userdata\\saved'});if(p==='/api/settings')return send({tutorialComplete:true,beginner:false});if(p==='/api/models')return send({data:[{id:'nai-diffusion-5-full'}]});
   if(p.startsWith('/api/results/edit-'))return r.fulfill({status:200,contentType:'image/png',body:imageBytes});
   if(p==='/api/history')return send({entries:[entry(0),entry(1)],nextCursor:null});
@@ -30,7 +33,7 @@ async function setup(page,{saveStatus=200}={}){
   if(p==='/api/generated-library')return send({items:[{result_id:'edit-0',image_index:0,url:'/api/results/edit-0.png',hasFile:true,filename:'edit-0.png',created_at:new Date(1791100000000).toISOString(),model:'nai-diffusion-5-full',seed:7,tags:[],favorite:false,prompt:'Library fixture'}],nextCursor:null,index:{}});
   if(p==='/api/library'){libraryReads.push(p);return send({entries:LIBRARY});}
   return send({entries:[],items:[],categories:[],active:null,pricingPolicy:'opus',calibrations:[],phase:'idle'});});
- await page.goto('/');await expect(page.locator('.history-item')).toHaveCount(2);await page.locator('.history-item').first().click();await expect(page.getByAltText('生成结果 1')).toBeVisible();
+ await page.goto(studio?.base||'/');await expect(page.locator('.history-item')).toHaveCount(2);await page.locator('.history-item').first().click();await expect(page.getByAltText('生成结果 1')).toBeVisible();
  return {writes,errors,saves,libraryReads};
 }
 const editor=page=>page.getByTestId('photo-editor-shell');
@@ -80,8 +83,8 @@ test('inpainting lives in the photo editor: shortcuts, apply back, compact card 
  await expect.poll(async()=>parseInt(await page.getByLabel('蒙版画布缩放比例').textContent())).toBeGreaterThan(150);
  await page.getByTestId('photo-editor-inpaint').getByRole('button',{name:'适应',exact:true}).click();
  c=await canvas.boundingBox();await page.mouse.move(c.x+c.width*0.4,c.y+c.height*0.4);await page.mouse.down();await page.mouse.move(c.x+c.width*0.6,c.y+c.height*0.5,{steps:4});await page.mouse.up();
- // Typing into the export name keeps keys native even with the pointer resting on the mask.
- const name=page.getByLabel('另存文件名');const before=await size();await name.click();await name.press('End');await page.mouse.move(c.x+c.width/2,c.y+c.height/2);await page.keyboard.type('[be]');
+ // Typing into the workshop prompt keeps keys native even with the pointer resting on the mask.
+ const name=page.getByLabel('重绘正面提示词');const before=await size();await name.click();await name.press('End');await page.mouse.move(c.x+c.width/2,c.y+c.height/2);await page.keyboard.type('[be]');
  await expect(name).toHaveValue(/\[be\]$/);expect(await size()).toBe(before);
  await apply.click();await expect(editor(page)).toHaveCount(0);
  const card=page.getByTestId('inpaint-handoff-card');await expect(card).toContainText('蒙版已就绪');await expect(card).toContainText('832 × 1216');await expect(page.getByTestId('inpaint-handoff-mask')).toHaveCount(1);
@@ -91,7 +94,7 @@ test('inpainting lives in the photo editor: shortcuts, apply back, compact card 
  // Changing the crop invalidates the mask instead of stretching it.
  await page.locator('[data-pe-mode=crop]').click();await page.locator('[data-pe-aspect="1:1"]').click();await page.locator('[data-pe-mode=inpaint]').click();
  await expect(page.getByText('原蒙版对不上新画面，已清空')).toBeVisible();await expect(page.locator('[data-pe-action=apply-inpaint]')).toBeDisabled();
- await expect(page.getByTestId('photo-editor-shell').locator('.pe-stage-status')).toContainText('送回尺寸 832 × 832');
+ await expect(page.getByTestId('photo-editor-shell').locator('.pe-stage-status')).toContainText('重绘尺寸 832 × 832');
  await page.keyboard.press('Escape');await expect(editor(page)).toHaveCount(0);await expect(card).toContainText('蒙版已就绪');
  noGeneration(f);
 });
@@ -353,4 +356,129 @@ test('#43 Camera Raw curve, 8-band HSL, split toning and 390px narrow overflow c
  await expect(hslFold.locator('.pe-cr-dot')).toHaveCount(0);
  await expect(stFold.locator('.pe-cr-dot')).toHaveCount(0);
  noGeneration(f);
+});
+
+for(const mobile of [false,true])test('workshop inpaint runs, compares, rerolls and adopts with a mock gateway '+(mobile?'mobile':'desktop'),async({page})=>{
+ const sent=[],posts=[];
+ let cleanup;
+ const studio=await studioFixture({after:fn=>cleanup=fn},{
+  distDir:path.resolve(process.env.FX_TEST_DIST_DIR||'dist'),
+  fetchImpl:async(url,init)=>{
+   const parameters=JSON.parse(init.body).novelai.body.parameters;
+   sent.push(parameters);
+   const image=png(parameters.width,parameters.height,sent.length===1?'#ed5637':'#16a37a',false);
+   return Response.json({data:[{b64_json:image.toString('base64')}]});
+  }
+ });
+ const shot=async name=>{if(process.env.FX_WORKSHOP_SHOTS)await page.screenshot({path:path.join(process.env.FX_WORKSHOP_SHOTS,(mobile?'mobile':'desktop')+'-'+name+'.png')});};
+ try{
+  page.on('request',r=>{if(r.method()==='POST'&&r.url()===studio.base+'/api/generation-jobs')posts.push(r.postDataJSON());});
+  if(mobile)await page.setViewportSize({width:1280,height:900});
+  expect((await studio.request('/api/anlas',{action:'pricingPolicy',value:'opus'})).status).toBe(200);
+  await page.addInitScript(()=>sessionStorage.setItem('fx-no-output','1'));
+  const f=await setup(page,{studio});
+  await page.locator('.result-actions').getByRole('button',{name:'局部重绘',exact:true}).click();
+  const shell=editor(page),run=shell.locator('[data-pe-action=run-inpaint]');
+  await expect(shell).toBeVisible();
+  if(mobile)await page.setViewportSize({width:390,height:844});
+  await expect(shell.locator('[data-pe-mode=inpaint]')).toBeInViewport({ratio:0.95});
+  const canvas=shell.getByRole('img',{name:/局部重绘蒙版画布/});
+  await expect(shell.getByRole('button',{name:'反选'})).toBeEnabled();
+  await expect(run).toBeDisabled();
+  await expect(shell.locator('.pe-run-box')).toContainText('预计 0 Anlas（有条件）');
+  await page.getByLabel('重绘正面提示词').fill('a red flower');
+  await canvas.click();await expect(run).toBeEnabled();
+  await shell.getByRole('button',{name:'清空',exact:true}).click();
+  await expect(run).toBeDisabled();
+  await shell.locator('.mask-toolbar').getByRole('button',{name:'撤销'}).click();
+  await expect(run).toBeEnabled();expect(posts).toHaveLength(0);
+  await run.scrollIntoViewIfNeeded();await shot('paint');
+  await run.click();
+  const output=shell.getByAltText('本次重绘结果');
+  await expect(output).toBeVisible({timeout:10000});
+  await expect(output).toHaveJSProperty('naturalWidth',832);
+  await shot('result');
+  await shell.getByRole('button',{name:'保存重绘结果到精选目录'}).click();
+  await expect(shell.getByRole('button',{name:'已保存到精选目录'})).toBeDisabled();
+  const pixels=await output.evaluate(img=>{
+   const c=document.createElement('canvas');c.width=832;c.height=1216;const x=c.getContext('2d');x.drawImage(img,0,0);
+   return [0,416,440].map((v,i)=>[...x.getImageData(v,i?608:0,1,1).data]);
+  });
+  expect(pixels[0]).toEqual([55,100,125,255]);expect(pixels[1]).toEqual([237,86,55,255]);
+  expect(pixels[2][1]).toBeGreaterThan(86);expect(pixels[2][1]).toBeLessThan(255);
+  expect([sent[0].width,sent[0].height]).toEqual([512,512]);
+  expect(sent[0].strength).toBe(1);expect(sent[0].img2img).toBeUndefined();expect(sent[0].add_original_image).toBe(false);
+  expect(posts[0].cacheOnly).toBe(true);expect(posts[0].preventDuplicate).toBe(true);
+  expect(posts[0].blendInpaint).toBe(true);expect(sent[0].mask===posts[0].payload.novelai.body.parameters.mask).toBe(false);
+  await shell.getByRole('button',{name:'底图',exact:true}).click();await expect(shell.getByAltText('重绘前底图')).toBeVisible();
+  await shell.getByRole('button',{name:'改蒙版'}).click();await expect(canvas).toBeVisible();
+  await expect(shell.locator('.mask-toolbar').getByRole('button',{name:'撤销'})).toBeEnabled();
+  await shell.getByRole('button',{name:'查看上次结果'}).click();
+  const old=await output.getAttribute('src');
+  await shell.locator('#pe-inpaint-strength').fill('0.61');
+  await run.click();
+  await expect(output).not.toHaveAttribute('src',old,{timeout:10000});
+  expect(sent).toHaveLength(2);expect(sent[1].seed).not.toBe(sent[0].seed);
+  expect(sent[1].image===sent[0].image).toBe(true);expect(sent[1].mask===sent[0].mask).toBe(true);
+  expect(sent[1].n_samples).toBe(1);expect(sent[1].img2img).toMatchObject({strength:0.61,color_correct:true});
+  await shell.getByRole('button',{name:'用结果继续修'}).click();
+  await expect(canvas).toBeVisible();await expect(run).toBeDisabled();
+  await expect(shell.getByLabel('重绘正面提示词')).toHaveValue('a red flower');
+  await expect(shell.getByRole('button',{name:'反选'})).toBeEnabled();
+  expect(await canvas.evaluate(c=>[...c.getContext('2d').getImageData(416,608,1,1).data])).toEqual([22,163,122,255]);
+  await page.keyboard.press('Escape');await expect(shell).toHaveCount(0);
+  await expect(page.getByLabel('正面提示词',{exact:true})).toHaveValue('A landscape preview');
+  expect(posts).toHaveLength(2);expect(f.errors).toEqual([]);
+ }finally{await cleanup();}
+});
+
+test('workshop inpaint rejects empty masks, retains edits after rejection and stops the same job',async({page})=>{
+ const f=await setup(page);
+ let attempts=0,id,stopped=false;
+ await page.route('**/api/status',r=>r.fulfill({json:{keyConfigured:true,generationJobs:true,blendInpaint:true}}));
+ await page.route('**/api/generation-jobs**',r=>{
+  const req=r.request(),url=new URL(req.url());
+  if(url.pathname==='/api/generation-jobs'){
+   attempts++;id=req.postDataJSON().clientRequestId;
+   if(attempts===1)return r.fulfill({status:400,json:{error:{message:'模拟拒绝重绘'}}});
+  }else if(url.pathname==='/api/generation-jobs/'+id+'/stop')stopped=true;
+  return r.fulfill({json:stopped?{id,status:'failed',error:{message:'模拟终止',billingUnknown:true}}:{id,status:'running',phase:'waiting_result',createdAt:new Date().toISOString()}});
+ });
+ await page.reload();await page.locator('.history-item').first().click();
+ await page.locator('.result-actions').getByRole('button',{name:'局部重绘',exact:true}).click();
+ const shell=editor(page),run=shell.locator('[data-pe-action=run-inpaint]');
+ await expect(shell.getByRole('button',{name:'反选'})).toBeEnabled();
+ await shell.getByRole('img',{name:/局部重绘蒙版画布/}).click();
+ await run.click();await expect(shell.getByText('模拟拒绝重绘')).toBeVisible();
+ await expect(run).toBeEnabled();expect(attempts).toBe(1);
+ await run.click();
+ await expect(shell.getByRole('button',{name:'停止重绘'})).toBeEnabled();
+ await expect(shell.locator('[data-pe-mode=crop]')).toBeDisabled();
+ await shell.getByRole('button',{name:'停止重绘'}).click();
+ await expect(shell.getByText(/模拟终止.*计费状态未确认/)).toBeVisible();
+ await expect(run).toBeEnabled();
+ expect(attempts).toBe(2);expect(f.errors).toEqual([]);
+});
+
+test('workshop inpaint shows an upstream 504, retains the mask and does not resend',async({page})=>{
+ let cleanup;
+ const studio=await studioFixture({after:fn=>cleanup=fn},{
+  distDir:path.resolve(process.env.FX_TEST_DIST_DIR||'dist'),
+  fetchImpl:async()=>new Response('Gateway Timeout',{status:504,headers:{'Retry-After':'40'}})
+ });
+ try{
+  const f=await setup(page,{studio});
+  await page.locator('.result-actions').getByRole('button',{name:'局部重绘',exact:true}).click();
+  const shell=editor(page),run=shell.locator('[data-pe-action=run-inpaint]');
+  await expect(shell.getByRole('button',{name:'反选'})).toBeEnabled();
+  await shell.getByRole('img',{name:/局部重绘蒙版画布/}).click();
+  await expect(shell.locator('.pe-run-box')).toContainText(/预计 [1-9]\d* Anlas/);
+  await run.click();
+  await expect(shell.getByRole('alert')).toContainText(/HTTP 504.*未自动重发.*计费状态未确认/,{timeout:10000});
+  await expect(run).toBeDisabled();
+  await expect(shell.locator('[data-pe-action=apply-inpaint]')).toBeEnabled();
+  expect(studio.requests).toBe(1);
+  expect(f.writes.filter(p=>p==='/api/generation-jobs')).toHaveLength(1);
+  expect(f.errors).toEqual([]);
+ }finally{await cleanup();}
 });

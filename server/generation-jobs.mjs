@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import {createLocalStore,FeatureError} from './local-store.mjs';
 import {planOpusBatch} from '../src/lib/opus-batch.mjs';
+import {prepareInpaintBlend} from './inpaint-blend.mjs';
 import {elapsed,generationFailure,localGenerationOptions,networkDuration} from './generation-diagnostics.mjs';
 const running=s=>['queued','running','stopping'].includes(s);
 const validId=id=>typeof id==='string'&&/^[a-f0-9-]{36}$/.test(id);
@@ -30,7 +31,7 @@ export function createGenerationJobs({directory,run,billing,admit,isBusy=()=>fal
   if(job.error)job.failureStage=job.error.failureStage;
   delete job.preview;
  }
- async function execute(job,payloads,controller,reservation){
+ async function execute(job,payloads,controller,reservation,inpaint){
   job.executionStartedAt=new Date().toISOString();
   try{
    job.status=job.stopRequested?'stopping':'running';
@@ -65,7 +66,7 @@ export function createGenerationJobs({directory,run,billing,admit,isBusy=()=>fal
       if(typeof event.data?.image==='string'&&event.data.image.length<4*1024*1024)job.preview=`data:image/jpeg;base64,${event.data.image}`;
      };
      invoked=true;
-     const result=await run(payload,{...localGenerationOptions(job),preventDuplicate:job.preventDuplicate,
+     const result=await run(payload,{...localGenerationOptions(job),preventDuplicate:job.preventDuplicate,inpaint,
       retryBeforeSend:job.retryBeforeSend,canReconnect:()=>job.reconnectBeforeSend&&!job.stopRequested&&!controller.signal.aborted,
       signal:controller.signal,onProgress,onEvent,timeoutMs,...(item?{batch:{id:job.id,index,count:payloads.length,seed:item.seed}}:{})});
      diagnostics=result.diagnostics||diagnostics;
@@ -138,20 +139,30 @@ export function createGenerationJobs({directory,run,billing,admit,isBusy=()=>fal
    });
   },
   async get(id){await ready;if(!validId(id))throw new FeatureError('任务 ID 无效。');const job=current?.job.id===id?current.job:terminal.get(id)||await store.read(id+'.json');if(!job)throw new FeatureError('未找到该生成任务；请先检查历史，勿重复提交。','not_found',404);return view(job);},
-   async start({clientRequestId,payload,pickSessionId,cacheOnly,opusBatch=false,preventDuplicate=false,reconnectBeforeSend=false,retryBeforeSend=false}){
+   async start({clientRequestId,payload,pickSessionId,cacheOnly,opusBatch=false,blendInpaint=false,preventDuplicate=false,reconnectBeforeSend=false,retryBeforeSend=false}){
    await ready;if(!validId(clientRequestId))throw new FeatureError('需要有效的 clientRequestId。');
    const endpoint=payload?.novelai?.endpoint;if(!['/ai/generate-image','/ai/generate-image-stream','/ai/upscale','/ai/augment-image'].includes(endpoint))throw new FeatureError('此任务接口仅支持图像生成和图像工具。');
     if(typeof preventDuplicate!=='boolean')throw new FeatureError('重复生成保护标记无效。');
     if(typeof opusBatch!=='boolean')throw new FeatureError('逐张模式标记无效。');
+    if(typeof blendInpaint!=='boolean')throw new FeatureError('本地柔和合成标记无效。');
+    if([payload,payload.novelai,payload.novelai.body,payload.novelai.body?.parameters].some(value=>value&&Object.hasOwn(value,'blendInpaint')))
+      throw new FeatureError('blendInpaint 仅可作为本地任务选项。');
     if(typeof reconnectBeforeSend!=='boolean')throw new FeatureError('自动重连标记无效。');
     if(typeof retryBeforeSend!=='boolean')throw new FeatureError('自动重试标记无效。');
     const local=localGenerationOptions({pickSessionId,cacheOnly});
     const frozen=structuredClone(payload),plan=opusBatch?planOpusBatch(frozen):null,fingerprint=createHash('sha256').update(JSON.stringify(opusBatch?{opusBatch:true,payload:frozen}:frozen)).digest('hex');
    return store.serial(async()=>{
-    const old=await store.read(clientRequestId+'.json');if(old){if(old.fingerprint!==fingerprint||!!old.cacheOnly!==!!local.cacheOnly||old.pickSessionId!==local.pickSessionId)throw new FeatureError('同一任务 ID 不能提交不同参数。','idempotency_conflict',409);return view(current?.job.id===old.id?current.job:terminal.get(old.id)||old);}
+    const old=await store.read(clientRequestId+'.json');if(old){if(old.fingerprint!==fingerprint||!!old.blendInpaint!==blendInpaint||!!old.cacheOnly!==!!local.cacheOnly||old.pickSessionId!==local.pickSessionId)throw new FeatureError('同一任务 ID 不能提交不同参数。','idempotency_conflict',409);return view(current?.job.id===old.id?current.job:terminal.get(old.id)||old);}
      await admit?.();
      if(current||isBusy())throw new FeatureError('服务端已有生成任务，不能重复提交。','generation_busy',409);
      if(plan)await authorizeBatch();
+     // Keep the pre-submission price estimate valid. Only crop when the
+     // original single image already qualifies for the Opus discount.
+     const quote=blendInpaint?await billing?.quote?.(frozen):null;
+     const compact=quote?.conditional===true&&quote.amount===0;
+     const inpaint=blendInpaint?prepareInpaintBlend(frozen,{compact}):undefined;
+     if(inpaint?.region)local.inpaintRegion=inpaint.region;
+     if(inpaint)local.blendInpaint=true;
      const p=frozen.novelai.body?.parameters||{},now=new Date().toISOString(),job={version:1,kind:'generation-job',...local,preventDuplicate,id:clientRequestId,fingerprint,status:'queued',phase:'queued',createdAt:now,updatedAt:now,timeoutMs,width:p.width||1024,height:p.height||1024,receivedBytes:0};
      job.reconnectBeforeSend=(reconnectBeforeSend||retryBeforeSend)&&imageGenerationEndpoints.includes(endpoint);
      job.retryBeforeSend=retryBeforeSend&&imageGenerationEndpoints.includes(endpoint);
@@ -160,7 +171,7 @@ export function createGenerationJobs({directory,run,billing,admit,isBusy=()=>fal
     try{await store.write(job.id+'.json',job);}catch(e){await reservation?.close();throw e;}
     const controller=new AbortController();current={job,controller};
     // Defer execution until this serialized acceptance has released the store.
-     current.completion=new Promise(resolve=>setTimeout(resolve,0)).then(()=>execute(job,plan||[frozen],controller,reservation));return view(job);
+     current.completion=new Promise(resolve=>setTimeout(resolve,0)).then(()=>execute(job,plan||[frozen],controller,reservation,inpaint));return view(job);
    });
   },
    async stop(id,{cancelCurrent=false}={}){

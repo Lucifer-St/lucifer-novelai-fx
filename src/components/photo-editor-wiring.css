@@ -12,3 +12,29 @@
 
 /* 分屏对比标签：.pe-stage-frame 用了 line-height:0，标签需要恢复行高才不会被压成细条 */
 .photo-editor-shell .pe-split-overlay{line-height:1.4}
+
+.photo-editor-shell .pe-run-box {display:grid;gap:8px;text-align:center;font-size:13px}
+.photo-editor-shell .pe-run-box small {color:var(--pe-muted);line-height:1.55;font-size:12px}
+.photo-editor-shell .pe-run-box .pe-btn-primary {min-height:40px;font-size:14px}
+.photo-editor-shell .pe-run-box a.pe-btn {text-decoration:none}
+.photo-editor-shell .pe-inpaint-preview {position:absolute;inset:0;width:100%;height:100%;background:var(--pe-stage-bg);cursor:grab;touch-action:none}
+.photo-editor-shell .mask-editor:has(.pe-inpaint-preview) .mask-brush-control > :not(.mask-zoom-control) {display:none}
+.photo-editor-shell .mask-editor:has(.pe-inpaint-preview) .mask-brush-control {justify-content:center}
+.photo-editor-shell .mask-toolbar[inert] {opacity:.6}
+@media (max-width:900px) {
+  .photo-editor-shell .pe-inspector-footer:has(.pe-run-box) {order:-1;border-bottom:1px solid var(--pe-line)}
+}
+.photo-editor-shell .pe-inpaint-stage .mask-editor,
+.photo-editor-shell .pe-inpaint-stage .mask-toolbar,
+.photo-editor-shell .pe-inpaint-stage .mask-brush-control {margin:0}
+.photo-editor-shell .pe-inpaint-stage .mask-editor .mask-canvas-wrap {width:var(--mask-width);margin-inline:auto}
+.photo-editor-shell .pe-inpaint-stage .mask-toolbar {justify-content:center}
+.photo-editor-shell .pe-inpaint-stage .mask-brush-control {justify-content:center}
+.photo-editor-shell .mask-editor:has(.pe-inpaint-preview) .mask-zoom-control {margin-inline:auto}
+.photo-editor-shell:has(.pe-inpaint-stage) .pe-action-group[aria-label="画布缩放"] > :not([data-pe-action="hand"]) {display:none}
+@media (max-width:900px) {
+  .photo-editor-shell:has(.pe-inpaint-stage) .pe-action-group[aria-label="历史操作"] {display:none}
+  .photo-editor-shell .pe-inpaint-stage .mask-toolbar {gap:4px}
+  .photo-editor-shell .pe-inpaint-stage .mask-tool {padding-inline:6px}
+  .photo-editor-shell .pe-inpaint-stage .mask-zoom-control {margin-inline:auto}
+}

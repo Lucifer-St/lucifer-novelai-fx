@@ -44,7 +44,7 @@ function targetDimension(value) {
   return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed) : 1024;
 }
 
-export default function MaskEditor({ image, mask, onChange, width, height, handTool = false, overlayOpacity = 0.56 }) {
+export default function MaskEditor({ image, mask, onChange, width, height, handTool = false, overlayOpacity = 0.56, preview, locked = false }) {
   const sizeId = useId();
   const canvasRef = useRef(null);
   const paintRef = useRef(null);
@@ -110,7 +110,12 @@ export default function MaskEditor({ image, mask, onChange, width, height, handT
     context.fillStyle = "#000";
     context.fillRect(0, 0, exported.width, exported.height);
     context.drawImage(paint, 0, 0);
-    const dataURL = exported.toDataURL("image/png");
+    const pixels = context.getImageData(0, 0, paint.width, paint.height).data;
+    let painted = false;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i] > 127) { painted = true; break; }
+    }
+    const dataURL = painted ? exported.toDataURL("image/png") : "";
     lastEmittedRef.current = dataURL;
     changeRef.current(dataURL);
   }, []);
@@ -231,7 +236,7 @@ export default function MaskEditor({ image, mask, onChange, width, height, handT
 
   function startStroke(event) {
     if (
-      !ready ||
+      locked || preview || !ready ||
       strokeRef.current ||
       (event.pointerType === "mouse" && event.button !== 0)
     )
@@ -357,7 +362,7 @@ export default function MaskEditor({ image, mask, onChange, width, height, handT
   useEffect(() => {
     const active = (event) => {
       const editor = editorRef.current;
-      if (!editor) return false;
+      if (!editor || editor.dataset.readonly === 'true') return false;
       if (!hoverRef.current && !editor.contains(document.activeElement)) return false;
       const dialog = document.querySelector("dialog[open]");
       if (dialog && !dialog.contains(editor)) return false;
@@ -432,7 +437,7 @@ export default function MaskEditor({ image, mask, onChange, width, height, handT
     const wrap = wrapRef.current;
     if (!wrap) return false;
     const middle = event.pointerType === "mouse" && event.button === 1;
-    if (!middle && !((spaceHeld || handTool) && event.button === 0)) return false;
+    if (!middle && !((spaceHeld || handTool || preview) && event.button === 0)) return false;
     event.preventDefault();
     wrap.setPointerCapture(event.pointerId);
     panRef.current = {
@@ -465,8 +470,8 @@ export default function MaskEditor({ image, mask, onChange, width, height, handT
   const zoomPercent = Math.round(zoom * 100);
 
   return (
-    <div className="mask-editor" ref={editorRef}>
-      <div className="mask-toolbar" aria-label="蒙版工具">
+    <div className="mask-editor" ref={editorRef} data-readonly={Boolean(locked || preview)}>
+      {preview ? preview.controls : <div className="mask-toolbar" aria-label="蒙版工具" inert={locked}>
         <button
           type="button"
           className={`mask-tool${!erasing ? " active" : ""}`}
@@ -518,7 +523,7 @@ export default function MaskEditor({ image, mask, onChange, width, height, handT
           <Trash2 size={15} />
           清空
         </button>
-      </div>
+      </div>}
       <div className="mask-brush-control">
         <label htmlFor={sizeId}>笔刷大小</label>
         <input
@@ -604,6 +609,7 @@ export default function MaskEditor({ image, mask, onChange, width, height, handT
           width={targetWidth}
           height={targetHeight}
           role="img"
+          aria-hidden={preview ? true : undefined}
           aria-label="局部重绘蒙版画布，紫色区域将被重新生成"
           style={{
             display: "block",
@@ -622,7 +628,8 @@ export default function MaskEditor({ image, mask, onChange, width, height, handT
           onPointerCancel={finishStroke}
           onLostPointerCapture={finishStroke}
         />
-        {ready && cursor && !spaceHeld && !handTool && !panning && (
+        {preview && <img className="pe-inpaint-preview" src={preview.url} alt={preview.label} draggable={false} />}
+        {!preview && !locked && ready && cursor && !spaceHeld && !handTool && !panning && (
           <span
             className={`mask-brush-cursor${erasing ? " is-eraser" : ""}`}
             aria-hidden="true"

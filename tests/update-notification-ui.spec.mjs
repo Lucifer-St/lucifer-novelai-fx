@@ -5,7 +5,7 @@ import {mkdir} from 'node:fs/promises';
 async function fixture(page,{unread=false,automatic=true}={}){
  let response={status:'update_available',currentVersion:RELEASE_CONFIG.version,latestVersion:'9.0.0'},calls=0;
  await page.addInitScript(({unread,automatic,version})=>{
-  if(!localStorage.getItem('lucifer-share-release-seen-v1'))localStorage.setItem('lucifer-share-release-seen-v1',unread?'1.27.1':version);
+  if(!localStorage.getItem('lucifer-share-release-seen-v1'))localStorage.setItem('lucifer-share-release-seen-v1',unread?'1.27.2':version);
   localStorage.setItem('lucifer-share-setup-seen-v1','true');localStorage.setItem('lucifer-share-auto-update-check-v1',automatic?'on':'off');
  },{unread,automatic,version:RELEASE_CONFIG.version});
  await page.route('**/api/**',route=>{const p=new URL(route.request().url()).pathname;
@@ -27,6 +27,8 @@ test('new installed version opens its announcement once, persists acknowledgemen
  await fixture(page,{unread:true,automatic:false});await page.goto('/');
  const dialog=page.getByRole('dialog',{name:'更新说明',exact:true});
  await expect(dialog).toBeVisible();await expect(dialog).toContainText('v'+RELEASE_CONFIG.version);
+ for(const text of ["在修图工坊直接重绘","重跑或接着修","柔化笔刷边缘","小选区减少传输","超时保留蒙版"])await expect(dialog).toContainText(text);
+ await page.keyboard.press('ArrowLeft');await expect(dialog).toContainText('v1.27.2');
  for(const text of ['默认等待缩短到 5 秒','按网关提示倒计时','不会自动重试'])await expect(dialog).toContainText(text);
  await page.keyboard.press('ArrowLeft');
  await expect(dialog).toContainText('v1.27.1');
@@ -53,8 +55,9 @@ test('new installed version opens its announcement once, persists acknowledgemen
  await page.keyboard.press('ArrowRight');await expect(dialog).toContainText('v1.26.1');
  await page.keyboard.press('ArrowRight');await expect(dialog).toContainText('v1.27.0');
  await page.keyboard.press('ArrowRight');await expect(dialog).toContainText('v1.27.1');
+ await page.keyboard.press('ArrowRight');await expect(dialog).toContainText('v1.27.2');
  await page.keyboard.press('ArrowRight');await expect(next).toBeDisabled();
- await expect(dialog).toContainText('v'+RELEASE_CONFIG.version);await expect(dialog).toContainText('默认等待缩短到 5 秒');
+ await expect(dialog).toContainText('v'+RELEASE_CONFIG.version);await expect(dialog).toContainText('在修图工坊直接重绘');
  await page.screenshot({path:'.local/exstia-qa/update-announcement.png'});
  await dialog.getByRole('button',{name:'我知道了',exact:true}).click();await page.reload();await expect(dialog).toHaveCount(0);await openWorkbenchTool(page,'本次更新说明');await expect(dialog).toBeVisible();
 });

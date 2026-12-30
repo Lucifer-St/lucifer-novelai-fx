@@ -2,7 +2,7 @@
 
 **面向 NovelAI Diffusion V5 Full / Curated 与 V4.5 Full / Curated 的 Windows / Android 中文创作工作台。** 本项目为个人维护的非官方前端，与 NovelAI 官方无隶属关系；仅在你明确点击生成时，才会向自行配置的官方接口或兼容网关提交生图请求。
 
-[下载最新版](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) · [直接下载 v1.27.2 Windows x64](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.27.2/Lucifer-NovelAI-FX-Share-1.27.2-Windows-x64.zip) · [核对 SHA-256](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.27.2/SHA256SUMS-1.27.2.txt) · [完整更新日志](./docs/CHANGELOG.md) · [报告 Bug](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=bug_report.yml) · [提出改进](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=feature_request.yml)
+[下载最新版](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) · [直接下载 v1.28.0 Windows x64](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.28.0/Lucifer-NovelAI-FX-Share-1.28.0-Windows-x64.zip) · [核对 SHA-256](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.28.0/SHA256SUMS-1.28.0.txt) · [完整更新日志](./docs/CHANGELOG.md) · [报告 Bug](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=bug_report.yml) · [提出改进](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=feature_request.yml)
 
 > **Android 客户端（独立发布）：** [下载 Android 1.13.0 APK](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/android-v1.13.0/Lucifer-NovelAI-FX-Share-1.13.0-Android.apk) · [校验值](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/android-v1.13.0/SHA256SUMS-Android-1.13.0.txt) · [安装说明](./docs/ANDROID-SOURCE.md) · [Android 更新记录](./docs/ANDROID-UPGRADE.md)。沿用原签名，可直接覆盖 1.1.1（切勿先卸载）；Windows 与 Android 两个平台分别发布。
 
@@ -71,13 +71,17 @@ FX 使用你自己的 NovelAI 账号或兼容网关额度，把长提示词、�
 
 </details>
 
-## 最新更新（v1.27.2 · 2026-12-21）
+## 最新更新（v1.28.0 · 2026-12-30）
 
-**默认等待缩短到 5 秒**　网关忙、请求中断或超时后，原本需要等待 30 秒的情况，现在默认等 5 秒就能手动重试。
+**在修图工坊直接重绘**　涂好蒙版，调整提示词和强度，点「生成重绘」就能在原窗口看结果。每次用随机种子生成 1 张，需联网，可能消耗 Anlas 或网关额度。
 
-**按网关提示倒计时**　如果网关要求等待更久，生成按钮会显示相应的剩余时间。
+**重跑或接着修**　点「用原底图再跑一次」保留原图和蒙版。满意后可直接下载、保存到精选目录，或点「用结果继续修」换底图并清空蒙版。
 
-**不会自动重试**　倒计时结束只会恢复按钮。上次请求仍可能在处理，费用不确定时请先检查结果，避免重复扣费。
+**柔化笔刷边缘**　给模型留出笔触周围的空间，再按原蒙版柔和贴回，减少笔刷轮廓，保留选区外的画面。
+
+**小选区减少传输**　符合条件时只发送选区和周围画面，回图按原尺寸贴回，降低大图重绘的超时风险。
+
+**超时保留蒙版**　遇到网关 504 时保留底图和蒙版，不会自动重试。上次请求可能仍在处理，请先核对结果和费用。
 
 [查看历次 Windows 更新](./docs/CHANGELOG.md)
 
@@ -85,7 +89,7 @@ FX 使用你自己的 NovelAI 账号或兼容网关额度，把长提示词、�
 
 支持 **Windows 10 / 11 x64**（便携包内置 Node.js，无需另装运行环境）：
 
-1. 在 [Releases](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) 下载 `Lucifer-NovelAI-FX-Share-1.27.2-Windows-x64.zip` 与 `SHA256SUMS-1.27.2.txt` 并核对哈希。
+1. 在 [Releases](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) 下载 `Lucifer-NovelAI-FX-Share-1.28.0-Windows-x64.zip` 与 `SHA256SUMS-1.28.0.txt` 并核对哈希。
 2. 完整解压到普通可写目录（切勿在 ZIP 预览窗内直接运行），双击 **`启动 Lucifer FX.exe`**。
 3. 首次进入后填写自己的 NovelAI 官方 Token 或兼容网关地址，先点击只读连接检查，再从单张普通尺寸开始；需要完整角色/对照/高级控制时点击「更多 → 展开完整功能」。
 
@@ -110,5 +114,5 @@ fx.cmd generate --plan plan.json --wait
 - **自备凭据与本机存储**：分享包不含任何作者凭据或私人服务；Windows 凭据经当前账户 DPAPI 加密，图片、历史、卡片、预设、草稿和设置默认存于便携目录 `userdata`（主题与三栏宽度存于浏览器本地存储）。
 - **模型支持与排除范围**：支持 V5 Full / Curated（V5 Full 可选 Effort）与 V4.5 Full / Curated；V5 / V4.5 支持 Precise Reference，Vibe Transfer 仅用于 V4.5。个人版的 Grok / ComfyUI 集成不随公开版提供。
 - **费用估算边界**：Anlas 面板仅为条件估算与手动校准参考，非官方实时余额；Opus 0 Anlas 与 V5 usage limit 以 [NovelAI FAQ](https://docs.novelai.net/en/faq/) 及所配置服务的实际计费为准。
-- **联网与隐私**　模型检查、生成、D 站图库、法典样张、作品插画下载、模型下载和更新检查会访问对应服务。剪贴板监听需手动开启，读取图片直链会访问原站。本地标签补全与修图工坊可离线使用。
+- **联网与隐私**　模型检查、生成、D 站图库、法典样张、作品插画下载、模型下载和更新检查会访问对应服务。剪贴板监听需手动开启，读取图片直链会访问原站。本地标签补全、修图和蒙版绘制可离线使用。提交重绘时会向所选服务发送图片、蒙版和生成参数。
 - **反馈与许可**：请勿在公开 Issue 粘贴 Token、Cookie、本机路径、私有 Prompt 或用户数据，安全问题请走 [GitHub 私密漏洞报告](https://github.com/Lucifer-St/lucifer-novelai-fx/security/advisories/new)（见 [SECURITY.md](./SECURITY.md)）。本仓库应用源码采用 [MIT License](./LICENSE)，开发构建见 [开发说明](./docs/DEVELOPMENT.md)；角色插画、截图与内置素材不自动纳入 MIT，详见 [许可边界](./docs/SOURCE-LICENSE.md) 与 [美术说明](./docs/ART-NOTICE.md)。

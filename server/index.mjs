@@ -451,7 +451,7 @@ export function createStudioServer(options = {}) {
     authorizeBatch:async()=>{if((await features.anlas.get()).pricingPolicy==='paid')throw new RequestError(400,'opus_unavailable','当前计数规则是付费 / 额度用尽，不能提交 Opus 逐张模式。');},
     run:(payload,job)=>generationLease(()=>callGateway('/v1/images/generations',{
       body:payload,pickSessionId:job.pickSessionId,cacheOnly:job.cacheOnly,metadata:job.batch?{batch:job.batch}:undefined,signal:job.signal,
-      onProgress:job.onProgress,onEvent:job.onEvent,preventDuplicate:job.preventDuplicate,
+      onProgress:job.onProgress,onEvent:job.onEvent,preventDuplicate:job.preventDuplicate,inpaint:job.inpaint,
       requestTimeoutMs:job.timeoutMs,canReconnect:job.canReconnect,retryBeforeSend:job.retryBeforeSend,
     }))});
   const libraryCleanup=createLibraryCleanup({dataDir,historyStore,index:generatedLibrary,paths:async()=>{await refreshStorage();return {resultDir,outputDir,storageRoots};},lease:async(run,automatic)=>{
@@ -620,6 +620,7 @@ export function createStudioServer(options = {}) {
     let seed = index === 0 ? recipe.parameters.seed : undefined;
     if(entry.comparison)recipe.studio_comparison=entry.comparison;
     if(entry.postprocess)recipe.studio_postprocess=entry.postprocess;
+    if(entry.inpaintRegion)recipe.studio_postprocess={...recipe.studio_postprocess,inpaintRegion:entry.inpaintRegion};
     try {
       recipe = recipeForImage(bytes, recipe, index);
       seed = recipe.parameters.seed;
@@ -955,7 +956,7 @@ export function createStudioServer(options = {}) {
       onProgress,
       onEvent,
       metadata = {},
-      pickSessionId,cacheOnly=false,
+      pickSessionId,cacheOnly=false,inpaint,
       preventDuplicate = false,
       canReconnect,
       retryBeforeSend,
@@ -971,8 +972,11 @@ export function createStudioServer(options = {}) {
     }
     if(endpoint==='/ai/encode-vibe')try{const id=body?.novelai?.body?.model||body?.model;if(!isV45(id)||body?.novelai&&body.model!==modelSpec(id).id)throw Error('Vibe 编码仅用于 V4.5，内外层模型须一致。');}catch(e){throw new RequestError(400,'model_capability',e.message,{billingUnknown:false});}
     const profile=await refreshStorage();
+    // Keep the editor's full-resolution image and grayscale mask in history.
+    // Map the model copy to the configured provider only after local processing.
+    const gatewayBody=inpaint?inpaint.gatewayPayload(body):body;
     await duplicateGuard.ready();
-    if(preventDuplicate)try{await duplicateGuard.assertAllowed(body,endpoint);}catch(e){throw new RequestError(e.status||409,e.code,e.message,{billingUnknown:false});}
+    if(preventDuplicate)try{await duplicateGuard.assertAllowed(gatewayBody,endpoint);}catch(e){throw new RequestError(e.status||409,e.code,e.message,{billingUnknown:false});}
     const {key,scope,connectionId}=await configuration.credentials(profile);
     const chargeable=!['GET','HEAD'].includes(method);
     const availability=chargeable?await gatewayAvailability(connectionId):null;
@@ -984,6 +988,8 @@ export function createStudioServer(options = {}) {
       images: [],
       createdAt: new Date().toISOString(),
       ...summary(body, route),
+      ...(inpaint?{blendInpaint:true}:{}),
+      ...(inpaint?.region?{inpaintRegion:inpaint.region}:{}),
       status: "success",
       ...metadata,
     };
@@ -1019,7 +1025,7 @@ export function createStudioServer(options = {}) {
       emit({ type: "start", id });
     }
     try {
-      const mapped=mapProviderRequest(profile,route,body,method);
+      const mapped=mapProviderRequest(profile,route,gatewayBody,method);
       const target=mapped.url;
       if (query)
         for (const [name, value] of Object.entries(query)) {
@@ -1090,7 +1096,7 @@ export function createStudioServer(options = {}) {
           : undefined;
       let meaningful=false;
       const bytes = await consume(response, chunk=>{if(!meaningful&&Buffer.from(chunk).toString('utf8').trim())meaningful=true;report({phase:meaningful?'receiving':'waiting_result',firstByteAt:transport.firstByteAt||new Date().toISOString(),receivedBytes:transport.receivedBytes+chunk.length,lastByteAt:new Date().toISOString()});onChunk?.(chunk);});
-      report({phase:'decoding',responseCompleteAt:new Date().toISOString()});
+      report({phase:response.ok?'decoding':'gateway_response',responseCompleteAt:new Date().toISOString()});
       if (!response.ok) {
         const raw = bytes.toString("utf8").slice(0, 8192);
         let detail;
@@ -1098,6 +1104,16 @@ export function createStudioServer(options = {}) {
           detail = JSON.parse(raw);
         } catch {}
         const upstreamError = detail?.error;
+        if(response.status===504){
+          const seconds=Math.round((Date.now()-Date.parse(transport.submittedAt))/1000);
+          const note=chargeable
+            ? '网关等待上游超时（HTTP 504，约 '+seconds+' 秒），未收到图片。请先核对历史和账单，未自动重发。'
+            : '网关查询超时（HTTP 504），未提交生图。';
+          throw new RequestError(504,'gateway_timeout',note,{
+            upstreamStatus:504,billingUnknown:chargeable,
+            retryAfter:response.headers.get('retry-after')||undefined,
+          });
+        }
         let message =
           typeof upstreamError === "string"
             ? upstreamError
@@ -1292,10 +1308,18 @@ export function createStudioServer(options = {}) {
         throw new RequestError(507,'response_save_failed','未收到可用图片，原始响应无法写入。请先核对本地空间及上游记录。',{billingUnknown:true});
       }
       report({phase:'saving'});
-      const prepared=imageBytes.map((bytes,i)=>prepareImage(bytes,body,key,i,entry));
+      const prepared=[];
+      for(const [i,original] of imageBytes.entries()){
+        let bytes=original;
+        if(inpaint){
+          try{bytes=await inpaint.blend(original);}
+          catch{(entry.warnings||=[]).push(`第 ${i+1} 张图无法按蒙版合成，已保留网关回图。请检查回图尺寸和格式，未重新生成。`);}
+        }
+        prepared.push(prepareImage(bytes,body,key,i,entry));
+      }
       entry.durationMs=Date.now()-started;
       if(persist){
-        duplicateGuard.remember(body,endpoint,imageBytes,entry);
+        duplicateGuard.remember(gatewayBody,endpoint,imageBytes,entry);
         const record={entry,prepared,pickSessionId,cacheOnly,started};
         try{await finishResult(record);}
         catch(cause){
@@ -1305,7 +1329,7 @@ export function createStudioServer(options = {}) {
         }
       }
       report({phase:'complete'});
-      if(persist && body && body.novelai?.endpoint !== '/ai/generate-image/suggest-tags')await features.anlas.record(entry,body,scope).catch(()=>{});
+      if(persist && body && body.novelai?.endpoint !== '/ai/generate-image/suggest-tags')await features.anlas.record(entry,gatewayBody,scope).catch(()=>{});
       if(entry.images.length||endpoint==='/ai/encode-vibe')await availability?.success().catch(()=>{});
       emit({ type: "result", result: entry });
       if (stream) res.end();
@@ -1384,7 +1408,7 @@ export function createStudioServer(options = {}) {
         entry.error = detail;
         entry.durationMs = Date.now() - started;
         if(!error.recoveryId)await saveHistory(entry).catch(() => {});
-        if(body && body.novelai?.endpoint !== '/ai/generate-image/suggest-tags')await features.anlas.record(entry,body,scope).catch(()=>{});
+        if(body && body.novelai?.endpoint !== '/ai/generate-image/suggest-tags')await features.anlas.record(entry,gatewayBody,scope).catch(()=>{});
       }
       if (stream) {
         emit({ type: "error", error: detail });
@@ -1613,7 +1637,7 @@ export function createStudioServer(options = {}) {
           generationBusy,
           activeComparison: features.comparisons.active,
           gatewayAvailability:(await gatewayAvailability()).view(),
-          generationJobs:true,picks:true,
+          generationJobs:true,picks:true,blendInpaint:true,
           recoverableResults:Array.from(recoverable,([id,{entry,prepared}])=>({id,createdAt:entry.createdAt,count:prepared.length})),
           retryBeforeSend:true,
           gatewayTransport:!options.fetchImpl?{protocol:'http/1.1',requestDeadlineMs:timeoutMs,connectTimeoutMs:GATEWAY_CONNECT_TIMEOUT_MS,headersTimeoutMs:0,bodyTimeoutMs:0,automaticRetry:false}:{protocol:'injected'},

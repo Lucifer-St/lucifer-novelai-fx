@@ -1175,6 +1175,7 @@ export function InpaintPanel({
   notice,
   canApply,
   applying,
+  medium,
   onApply,
 }) {
   return (
@@ -1234,20 +1235,21 @@ export function InpaintPanel({
           />
         </div>
         <CardDrawer onInsert={onInsertCard} />
-        <small className="pe-field">应用时这两段会写回主画布的正面 / 负面提示词；没改动就保持原样。卡片插入当前焦点所在的框，负面卡片总是进负面框。</small>
+        <small className="pe-field">{medium ? "Medium 使用固定负面词，编辑的负面词仅供返回主画布。" : "工坊生成保留主画布原提示词。选择「应用并返回」才会写回。"}</small>
       </section>
 
       <section className="pe-section">
         <div className="pe-section-head">
           <h3>重绘参数</h3>
         </div>
-        <Slider id="pe-inpaint-strength" label="重绘强度 Strength" value={params.strength} min={0.01} max={0.99} step={0.01} defaultValue={0.7} format={(v) => v.toFixed(2)} onChange={(v) => onParams({ strength: v })} onReset={() => onParams({ strength: 0.7 })} />
+        <Slider id="pe-inpaint-strength" label="重绘强度 Strength" value={params.strength} min={0.01} max={1} step={0.01} defaultValue={1} format={(v) => v.toFixed(2)} onChange={(v) => onParams({ strength: v })} onReset={() => onParams({ strength: 1 })} />
+        <small className="pe-field">1.00 重新生成选区。降低强度可保留更多原有细节。</small>
         <Slider id="pe-inpaint-noise" label="噪声 Noise" value={params.noise} min={0} max={0.99} step={0.01} defaultValue={0} format={(v) => v.toFixed(2)} onChange={(v) => onParams({ noise: v })} onReset={() => onParams({ noise: 0 })} />
         <Slider id="pe-inpaint-grow" label="蒙版扩展" value={params.grow} min={0} max={64} defaultValue={0} unit="px" onChange={(v) => onParams({ grow: v })} onReset={() => onParams({ grow: 0 })} />
-        <Slider id="pe-inpaint-feather" label="边缘羽化" value={params.feather} min={0} max={48} defaultValue={0} unit="px" onChange={(v) => onParams({ feather: v })} onReset={() => onParams({ feather: 0 })} />
+        <Slider id="pe-inpaint-feather" label="边缘羽化" value={params.feather} min={0} max={48} defaultValue={12} unit="px" onChange={(v) => onParams({ feather: v })} onReset={() => onParams({ feather: 12 })} />
         <Slider id="pe-inpaint-opacity" label="蒙版显示不透明度" value={params.opacity} min={10} max={90} defaultValue={56} unit="%" onChange={(v) => onParams({ opacity: v })} onReset={() => onParams({ opacity: 56 })} />
         <p className="pe-align-note">
-          扩展和羽化只在「应用」时作用到送回的蒙版（按送回尺寸 {target.width} × {target.height} 的像素计），画布上看到的是原始笔触；羽化会产生灰度过渡，NovelAI 对灰度边缘的具体处理以实际生成为准。显示不透明度只影响画布观感。
+          紫色显示原始笔触。扩展会向外增加重绘范围，羽化会在边界两侧柔和混合底图和结果。显示不透明度只影响预览。
         </p>
       </section>
 
@@ -1255,7 +1257,7 @@ export function InpaintPanel({
         <p className="pe-align-note">快捷键（鼠标在蒙版画布上或焦点在蒙版工具里）：[ / ] 调笔刷，B 画笔，E 橡皮，Ctrl+Z 撤销蒙版，滚轮缩放，空格或中键拖动，H 手型。修图其他页的改动会带进底图；之后再改裁剪或旋转会清空蒙版。</p>
         {onApply ? (
           <>
-            <button type="button" className="pe-btn pe-btn-primary" data-pe-action="apply-inpaint" disabled={!canApply || applying} onClick={onApply}>
+            <button type="button" className="pe-btn" data-pe-action="apply-inpaint" disabled={!canApply || applying} onClick={onApply}>
               <CornerDownLeft size={14} />
               <span>{applying ? "正在准备…" : "应用并返回主画布"}</span>
             </button>

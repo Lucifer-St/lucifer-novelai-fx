@@ -1,5 +1,5 @@
 {
-  "version": "1.27.2",
+  "version": "1.28.0",
   "gitHistory": false,
   "license": "MIT",
   "artworkLicense": "See docs/SOURCE-LICENSE.md",
@@ -586,8 +586,8 @@
     },
     {
       "path": "docs/CHANGELOG.md",
-      "bytes": 36022,
-      "sha256": "85465dbd81ae55eea3cb82592817a2134f6a8fad8575c5c1476388a2fd42d44d"
+      "bytes": 36973,
+      "sha256": "e3e4d28af1ea9d33055209e3794caf224724ea7b31e075dbcdeba76bdf225a92"
     },
     {
       "path": "docs/DEVELOPMENT.md",
@@ -612,12 +612,12 @@
     {
       "path": "docs/WINDOWS-QUICKSTART.md",
       "bytes": 14899,
-      "sha256": "955c74ee8ed24e116e5d9eb1be44c83f67f86ebfae4ed61de95b8fcfa7275261"
+      "sha256": "b1eb76086868350e675c125d899e4256311ba171ba2fcb4117822f2419e315f0"
     },
     {
       "path": "docs/WINDOWS.md",
       "bytes": 15644,
-      "sha256": "d8ab0111125c65ef644e7b7f9c37b028c150ebb989587a9aba9276351ea2eb5f"
+      "sha256": "f092437dc958840004af80533c30fec60cd627b834a55b84a8007fcabec2de24"
     },
     {
       "path": "index.html",
@@ -631,13 +631,13 @@
     },
     {
       "path": "package-lock.json",
-      "bytes": 110189,
-      "sha256": "5a128a8d0e34c6e5fa4d10c05ab72c398f538f8f0974bd099a795a0821909a5a"
+      "bytes": 110918,
+      "sha256": "d482fa65616cc77e0d8d3b1e09eb93de1b8af640db8fdafd184c4a7da6400326"
     },
     {
       "path": "package.json",
-      "bytes": 1283,
-      "sha256": "258a04ea834f7fd40d7f9e601218f38e60ad1d789944dde292dae85b8b785e16"
+      "bytes": 1313,
+      "sha256": "13d38e8619e3b829db9a199133190477f4e158e90a6bd96abef46f6e1258e2ac"
     },
     {
       "path": "playwright.config.mjs",
@@ -946,8 +946,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 11005,
-      "sha256": "a67d2bd49683a9a2f79b955c170728aa182bce739b02024b889c5c590fe345cc"
+      "bytes": 11511,
+      "sha256": "060aaf8fd593f93218be63699d7c7f341c628938bbe88d1629c7229ede09ef21"
     },
     {
       "path": "scripts/apply-update.mjs",
@@ -1016,8 +1016,8 @@
     },
     {
       "path": "scripts/package-windows.mjs",
-      "bytes": 7198,
-      "sha256": "c2ab208976c6c2ac9d0e477d78043753e14523f83a9b5ee0735f78f07f16b74c"
+      "bytes": 7525,
+      "sha256": "2eb00f265e1447f73bff3d65e07b3e676d21fcf8f4925ad933ca263ca70e40a8"
     },
     {
       "path": "scripts/prepare-android.mjs",
@@ -1126,8 +1126,8 @@
     },
     {
       "path": "server/gateway-availability.mjs",
-      "bytes": 2060,
-      "sha256": "a0afc8aa724dcf4302511c808a80d877557e1cd2e1bdcf9755d576271ccf5464"
+      "bytes": 2090,
+      "sha256": "4f16ee245c61199897f631eaccec465e18da36ba40b5dc042a0c9ece1bc28378"
     },
     {
       "path": "server/gateway-billing.mjs",
@@ -1151,8 +1151,8 @@
     },
     {
       "path": "server/generation-jobs.mjs",
-      "bytes": 11264,
-      "sha256": "45cefb9ba03728b83d3392c8187baa0bebc2df6f96434ebf8b91bc48af283475"
+      "bytes": 12180,
+      "sha256": "2e86fe17e81a12373b7d90d173e786ce15c83d44ad369b37bdd23b41c94e1488"
     },
     {
       "path": "server/history-index.mjs",
@@ -1166,8 +1166,13 @@
     },
     {
       "path": "server/index.mjs",
-      "bytes": 102353,
-      "sha256": "cb655195fc463ea55d7d8b379db64c67dc7868b2c0fb6ca7e054a9584aec7a60"
+      "bytes": 103841,
+      "sha256": "ecf673902a757c94f0157268737cb835e057ab6c145a42eecba4332b997cc63f"
+    },
+    {
+      "path": "server/inpaint-blend.mjs",
+      "bytes": 8879,
+      "sha256": "b427accd326bc41c238bb135b2ff61c5bfffedd9854100da62f34a7a2c67738a"
     },
     {
       "path": "server/interrupted-usage.mjs",
@@ -1260,6 +1265,11 @@
       "sha256": "ce3bb9488da8db99e92529809fd3f1247d8def3b96bef141d80435d289365ad3"
     },
     {
+      "path": "server/webp-decode.mjs",
+      "bytes": 849,
+      "sha256": "00092c62a0cac89f69e04912797345253fb75c8d7b20f71426fa00da928e1c48"
+    },
+    {
       "path": "shared/anlas-pricing.json",
       "bytes": 3998,
       "sha256": "ff3e480d586307babe1f2b4075ff0b68743db0768df9679fb344537a474f6062"
@@ -1277,7 +1287,7 @@
     {
       "path": "shared/release-config.mjs",
       "bytes": 349,
-      "sha256": "5cd540165426cc92e7d14b3630990a026ed89e396627be3c71cbcce162b4ba6d"
+      "sha256": "bcd3c25017731ec00f6ec85d1aee151b5bf96a910308fa2005a64b98eeb195e7"
     },
     {
       "path": "shared/schema.json",
@@ -1291,8 +1301,8 @@
     },
     {
       "path": "src/App.jsx",
-      "bytes": 119954,
-      "sha256": "7a0c3776fe20d8b90c578c8410bf4dc6bec3884dce3e1260e9903b41dc34f467"
+      "bytes": 121210,
+      "sha256": "598aed20823944908ccdd087cbadc1272c7840d66067d9f6d8eb78b8e332179c"
     },
     {
       "path": "src/appearance.css",
@@ -1555,6 +1565,11 @@
       "sha256": "9debde4f469f3053a0c18a8c47986d2141b44f4b7663f933675c7d8d3e56f7de"
     },
     {
+      "path": "src/components/InpaintActions.jsx",
+      "bytes": 3000,
+      "sha256": "e58cf482bb09a7f5992f88f8f67071256b6ed80e4fa46ea39a4ae7859f797ea0"
+    },
+    {
       "path": "src/components/InpaintHandoffCard.jsx",
       "bytes": 1338,
       "sha256": "dd06853564da6fa4afa772711455a4632810b1a4f9c952e245734ecbaaad74b2"
@@ -1596,8 +1611,8 @@
     },
     {
       "path": "src/components/MaskEditor.jsx",
-      "bytes": 22343,
-      "sha256": "06576e42e35d2d1eb2c144fc4b4a5dc84485ba30841906756a548929f2a800bf"
+      "bytes": 22945,
+      "sha256": "6ef6621077f3bc742fd7e8df52a6b3e7c5012d87914c9e8722d1fcee93c7ac45"
     },
     {
       "path": "src/components/model-chooser.css",
@@ -1631,8 +1646,8 @@
     },
     {
       "path": "src/components/photo-editor-wiring.css",
-      "bytes": 1222,
-      "sha256": "e4992a62b38fcd993ca42a760d28022fba7ab8e13a5a29250233adddf7510d74"
+      "bytes": 3146,
+      "sha256": "04348585e79904f9d203edec891b1f44e1279bd40bdc05f1b6d25be7811598f5"
     },
     {
       "path": "src/components/photo-editor.css",
@@ -1641,13 +1656,13 @@
     },
     {
       "path": "src/components/PhotoEditorDialog.jsx",
-      "bytes": 80017,
-      "sha256": "3a052c9530aad7a266eccbe240c4632c8da8c36fc0bd3979e644c59aff36be02"
+      "bytes": 84600,
+      "sha256": "8b0d75708b612acc02013b92b4adefd221e3e1027657135ad121ff5ffe98893d"
     },
     {
       "path": "src/components/PhotoEditorInspector.jsx",
-      "bytes": 54137,
-      "sha256": "d68604478277e542f6667aa8c66920b2d1b932f5a56c43afe31551e254bf7156"
+      "bytes": 54102,
+      "sha256": "2e1c9d787786f289970f7f63adcf74f7f744d0381be95c58c4a94def7f8074d2"
     },
     {
       "path": "src/components/pick.css",
@@ -1936,8 +1951,8 @@
     },
     {
       "path": "src/hooks/useGenerationJob.js",
-      "bytes": 3893,
-      "sha256": "ce45f5e83fcb3e5658499fda34a6f574580e5a0df98cc48f8ac5a32608ff294c"
+      "bytes": 3949,
+      "sha256": "4354ceb29c9bd6b16844b52bd0853c7d00f8b00a65405f7d389f5b025814d6a7"
     },
     {
       "path": "src/hooks/useImageInspector.js",
@@ -2191,13 +2206,13 @@
     },
     {
       "path": "src/lib/release-notes.mjs",
-      "bytes": 2154,
-      "sha256": "81815c55acc35e3b493220384e335a5f25bfbdb9f0f3f1502f86dc0176509e99"
+      "bytes": 2617,
+      "sha256": "d93855f08d3d42a8c91f26a3301dc37380e550a78527207e94e9798f7224b84a"
     },
     {
       "path": "src/lib/request.mjs",
-      "bytes": 21763,
-      "sha256": "319a240ccb171649f7c03df4fdd7c343442dbb07ab3ce95f5d11bb460413e04e"
+      "bytes": 22012,
+      "sha256": "fafde2d9ed710de0858051cccea398e7d393e6688b738c9a4cf97a4fbe4e6947"
     },
     {
       "path": "src/lib/result-recipe.mjs",
@@ -2271,8 +2286,13 @@
     },
     {
       "path": "src/lib/windows-release-archive.json",
-      "bytes": 38366,
-      "sha256": "9d7aa1553aaf6f2ad18d0030522a4dc4e0e5c7da887aea94fc291d1ff375f485"
+      "bytes": 39035,
+      "sha256": "7ce64f24d6325bd03b06ae65238f8e39e14a4f19667cbe2a1a0ae32f2278fafa"
+    },
+    {
+      "path": "src/lib/workshop-inpaint.mjs",
+      "bytes": 1660,
+      "sha256": "cb81c06a285208f4539fb7cbbde5f5131d240dfa2bc070f63f64832378962364"
     },
     {
       "path": "src/light-theme.css",
@@ -2640,6 +2660,11 @@
       "sha256": "fc796d74d64e7d935ba925da18052b36ee34ce7cdd536200f7e732db5d6e28d4"
     },
     {
+      "path": "tests/inpaint-blend.test.mjs",
+      "bytes": 18276,
+      "sha256": "00372c44427a443d9c8866b848de8f087a90ffba6476f75f2a680421aa81a458"
+    },
+    {
       "path": "tests/inspect-comparison.test.mjs",
       "bytes": 5405,
       "sha256": "6c30a0d02b34602d3f39b6fae44fc76a6f885b0c32259ec15a9dd91541faffff"
@@ -2751,8 +2776,8 @@
     },
     {
       "path": "tests/photo-editor-ui.spec.mjs",
-      "bytes": 33954,
-      "sha256": "4fd3a3240f39b41502e4c50a41559eac48371687a7e9aaf4802244e17657e197"
+      "bytes": 42389,
+      "sha256": "9c0da9c52fa2a630dbb0227562f25f9d99ad0061c757e175f3496aeb2e56cf49"
     },
     {
       "path": "tests/pick-store.test.mjs",
@@ -3006,8 +3031,8 @@
     },
     {
       "path": "tests/update-notification-ui.spec.mjs",
-      "bytes": 6385,
-      "sha256": "3b4fed0d1f4f36a523a151a1ed7385061ed92dd45ba838413ab5f40f8f38913e"
+      "bytes": 6740,
+      "sha256": "b897952533ecc206706a0ad374493aa5348a3a52dd3d39d1723adcaa7e7f362a"
     },
     {
       "path": "tests/update-notification.test.mjs",
@@ -3043,6 +3068,11 @@
       "path": "tests/workbench-upgrades-ui.spec.mjs",
       "bytes": 7377,
       "sha256": "fdf77d16d5ea8310ffd2b37290d3a2706a1b4ae0979b3f70899aaa84ca070f43"
+    },
+    {
+      "path": "tests/workshop-inpaint.test.mjs",
+      "bytes": 2193,
+      "sha256": "93a587de64b5608725654aa81846112b2c2aea7ad39fc2acc244e8d44f17c1c8"
     },
     {
       "path": "vite.config.js",
