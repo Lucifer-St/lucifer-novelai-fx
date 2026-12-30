@@ -1,6 +1,7 @@
 import {openWorkbenchTool} from './fixtures/workbench-nav.mjs';
 import {test,expect} from '@playwright/test';
 import {mkdir} from 'node:fs/promises';
+import {RELEASE_NOTES} from '../src/lib/release-notes.mjs';
 import {RELEASE_CONFIG} from '../shared/release-config.mjs';
 
 const evidence='.local/atlas-share-check';
@@ -46,7 +47,7 @@ test('drawing styles in beginner mode keeps the prompt and exposes all pending c
   await page.goto('/');
   const notes=page.getByRole('dialog',{name:'更新说明'});
   await expect(notes).toContainText(RELEASE_CONFIG.version);
-  await expect(notes).toContainText('默认等待缩短到 5 秒');
+  await expect(notes).toContainText(RELEASE_NOTES.features[0].title);
   await notes.getByRole('button',{name:'我知道了'}).click();
   const prompt=page.locator('#positive');
   const base='rain, violet umbrella';

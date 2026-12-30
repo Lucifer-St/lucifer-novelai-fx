@@ -2981,8 +2981,8 @@
     },
     {
       "path": "tests/style-share-ui.spec.mjs",
-      "bytes": 9853,
-      "sha256": "136e389a7a409ae9910f6b4cf0fe42fac2ba408e1bff1b877e2f763f9fbfd80c"
+      "bytes": 9915,
+      "sha256": "efe3996c36e7b3bdb656aa904c798a0c1336d7eefe58e3e3d02e78d4793140b9"
     },
     {
       "path": "tests/style-test.test.mjs",
