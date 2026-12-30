@@ -152,21 +152,21 @@ export default function AtlasPanel({active,onCollect,onImport,onUseReference,onD
  }
  openViewerRef.current=openViewer;
 
- function requestEntry(type,imageOnly=false){
+ function requestEntry({imageOnly=false,includeOriginal=false}={}){
   return new Promise((resolve,reject)=>{
    const cw=frame.current?.contentWindow;
    if(!cw||!readyRef.current)return reject(Error('图鉴页面尚未连接完成，请稍等或点刷新。'));
    const id=crypto.randomUUID();
    const timer=setTimeout(()=>{entryRequests.current.delete(id);reject(Error('图鉴没有响应，可点刷新后重试。'));},8000);
    entryRequests.current.set(id,{resolve,reject,timer});
-   cw.postMessage({type,id,imageOnly},'*');
+   cw.postMessage({type:'lucifer-atlas-entry-request',id,imageOnly,includeOriginal},'*');
   });
  }
 
  async function viewCurrent(){
   setError('');
   try{
-   const entry=await requestEntry('lucifer-atlas-entry-request',true);
+   const entry=await requestEntry({imageOnly:true,includeOriginal:true});
    const src=entry.original||entry.thumb;
    if(!src)throw Error('这条词条没有配图。');
    void openViewer(src,{title:entry.title,label:`${entry.title||'例图'}${entry.original?'':'（缩略图，原站未提供原图）'}`,original:Boolean(entry.original),entry});
@@ -188,7 +188,7 @@ export default function AtlasPanel({active,onCollect,onImport,onUseReference,onD
  async function collectCurrent(){
   setError('');
   let entry=null;
-  try{entry=await requestEntry('lucifer-atlas-entry-request');}
+  try{entry=await requestEntry();}
   catch(err){setNote(`${err.message} 已打开空白卡片。`);}
   collectEntry(entry);
  }
@@ -204,7 +204,7 @@ export default function AtlasPanel({active,onCollect,onImport,onUseReference,onD
   const token=++drawRequest.current;
   setDrawing(true);setError('');
   try{
-   const entry=await requestEntry('lucifer-atlas-entry-request',true);
+   const entry=await requestEntry({imageOnly:true});
    if(token!==drawRequest.current||!activeRef.current)return;
    // The atlas combines tags and positive character prompts into "positive".
    const text=typeof entry.positive==='string'?entry.positive.trim():'';
@@ -219,7 +219,7 @@ export default function AtlasPanel({active,onCollect,onImport,onUseReference,onD
   setError('');
   setRefBusy(true);
   try{
-   const entry=await requestEntry('lucifer-atlas-entry-request',true);
+   const entry=await requestEntry({imageOnly:true,includeOriginal:true});
    const src=entry.original||entry.thumb;
    if(!src)throw Error('这条词条没有配图。');
    const response=await fetch(`/api/atlas/image?${new URLSearchParams({url:src})}`);

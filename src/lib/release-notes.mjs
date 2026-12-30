@@ -2,11 +2,9 @@ import archive from './windows-release-archive.json' with {type:'json'};
 import {RELEASE_CONFIG} from '../../shared/release-config.mjs';
 import {isAndroid} from './platform.mjs';
 const WINDOWS_NOTES={version:RELEASE_CONFIG.version,title:'更新说明',date:'2026-12-30',features:[
- {title:'在修图工坊直接重绘',description:'涂好蒙版，调整提示词和强度，点「生成重绘」就能在原窗口看结果。每次用随机种子生成 1 张，需联网，可能消耗 Anlas 或网关额度。'},
- {title:'重跑或接着修',description:'点「用原底图再跑一次」保留原图和蒙版。满意后可直接下载、保存到精选目录，或点「用结果继续修」换底图并清空蒙版。'},
- {title:'柔化笔刷边缘',description:'给模型留出笔触周围的空间，再按原蒙版柔和贴回，减少笔刷轮廓，保留选区外的画面。'},
- {title:'小选区减少传输',description:'符合条件时只发送选区和周围画面，回图按原尺寸贴回，降低大图重绘的超时风险。'},
- {title:'超时保留蒙版',description:'遇到网关 504 时保留底图和蒙版，不会自动重试。上次请求可能仍在处理，请先核对结果和费用。'}
+ {title:'法典图鉴恢复原图导入',description:'打开例图，点「导入当前原图」即可预览并选择要导入的生成参数。切换例图后会读取新图。查看原图、设为参考图和拆解画风也已恢复。'},
+ {title:'素材库可同时置顶多个栏目',description:'点击栏目右侧的图钉，就能把「法典图鉴」和「D站图库」等入口一起放在顶栏。四个栏目都能独立置顶或取消，升级后保留原来的置顶。'},
+ {title:'皮肤移到顶栏',description:'在「更多」左侧点「皮肤」就能切换工作台皮肤和加载画面。窄屏下点衣服图标。'}
 ]};
 export const RELEASE_SEEN_KEY='lucifer-share-release-seen-v1';
 export function needsReleaseNotes(storage){try{return storage.getItem(RELEASE_SEEN_KEY)!==RELEASE_NOTES.version;}catch{return true;}}

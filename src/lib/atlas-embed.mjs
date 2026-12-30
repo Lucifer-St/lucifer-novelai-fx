@@ -26,45 +26,84 @@ export function atlasParts(favoritesRevision=0){
  if(typeof window.open==='function'){const atlasHosts=['novelai.quicktagcloud.com','assets.quicktagcloud.com'],nativeOpen=window.open.bind(window);window.open=(u,...rest)=>{try{const t=new URL(String(u),document.baseURI),p=t.pathname.toLowerCase();if(atlasHosts.includes(t.hostname)&&['.png','.jpg','.jpeg','.webp'].some(x=>p.endsWith(x))){parent.postMessage({type:'lucifer-atlas-view-original',url:t.href},'*');return null;}}catch{}return nativeOpen(u,...rest);};}
 })();
 </script>`;
- const bridge=`<script type="module">
-import {state} from '${ATLAS_ORIGIN}/assets/app/state.js';
-import {imageItemUrl,entryImages} from '${ATLAS_ORIGIN}/assets/app/media.js';
-import {entryImageCanUseOriginal} from '${ATLAS_ORIGIN}/assets/app/original-capability.js';
-import {entryPromptText} from '${ATLAS_ORIGIN}/assets/app/copy.js';
-let lastCard=null;
-const lbOpen=()=>document.documentElement.classList.contains('lightbox-open');
-const abs=u=>u?new URL(u,document.baseURI).href:'';
-addEventListener('click',ev=>{
- const card=ev.target.closest?.('[data-index]');
- if(card?.querySelector('.fav-btn'))lastCard=state.list[Number(card.dataset.index)]||null;
-},true);
+ const bridge=String.raw`<script type="module">
+// The site's bundled lightbox does not share state with standalone app modules.
+// Read the selected image at action time, including after arrow/thumbnail changes.
+const byId=id=>document.getElementById(id);
+const text=el=>el?.textContent?.trim()||'';
+const abs=value=>value?new URL(value,document.baseURI).href:'';
+const box=byId('lightbox');
+const image=byId('lightboxImg');
+const originalButton=()=>byId('viewOriginal');
+function imageOpen(){
+ if(!box||box.hidden||box.getAttribute('aria-hidden')==='true'||box.classList.contains('no-image-reader'))return false;
+ return Boolean(image&&!image.hidden&&(image.getAttribute('src')||originalButton()?.matches(':enabled')));
+}
 function reportImageState(){
- const box=state.lightbox;
- const open=Boolean(lbOpen()&&box?.entry&&box.images?.[box.index]);
- parent.postMessage({type:'lucifer-atlas-image-state',open},'*');
+ parent.postMessage({type:'lucifer-atlas-image-state',open:imageOpen()},'*');
 }
 const observer=new MutationObserver(reportImageState);
-observer.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
-const image=document.getElementById('lightboxImg');
-if(image)observer.observe(image,{attributes:true,attributeFilter:['src']});
+for(const el of [box,image,originalButton()]){
+ if(el)observer.observe(el,{attributes:true,attributeFilter:['class','hidden','aria-hidden','src','disabled']});
+}
 reportImageState();
-const current=()=>{if(lbOpen()){const box=state.lightbox,entry=box&&box.entry,item=box&&box.images?box.images[box.index]:null;if(entry)return {entry,item,from:'lightbox'};}
- if(lastCard){const item=entryImages(lastCard)[0];return {entry:lastCard,item,from:'card'};}return null;};
+
+function originalUrl(){
+ const button=originalButton();
+ if(button){
+  if(button.hidden||button.disabled||button.getAttribute('aria-disabled')==='true')return '';
+  if(button.getAttribute('href'))return abs(button.getAttribute('href'));
+  // Use the site's own selected URL, even while only a thumbnail has loaded.
+  // Capture this synchronous open only. Direct clicks still use FX's viewer.
+  const open=window.open;
+  let url='';
+  try{
+   window.open=value=>{url=abs(value);return null;};
+   button.click();
+  }finally{window.open=open;}
+  if(url)return url;
+ }
+ const src=abs(image?.getAttribute('src'));
+ return src&&new URL(src).pathname.startsWith('/originals/')?src:'';
+}
+const positive=(tags,characters)=>[tags,...(Array.isArray(characters)?characters:[]).map((item,i)=>
+ item.prompt?(item.label||'char'+(i+1))+':\n'+item.prompt:'')].filter(Boolean).join('\n\n');
+function readLightbox(){
+ const characters=Array.from(box.querySelectorAll('#lightboxCharacterPrompts .character-prompt'),section=>({
+  label:text(section.querySelector(':scope > .section-head .section-label')),
+  prompt:text(section.querySelector(':scope > pre')),
+ }));
+ return {from:'lightbox',title:text(byId('lightboxTitle')),
+  positive:positive(text(byId('lightboxTags')),characters),negative:text(byId('lightboxNegative')),
+  thumb:abs(image.getAttribute('src'))};
+}
+let lastCard=null;
+addEventListener('click',event=>{
+ const card=event.target.closest?.('[data-index]');
+ if(!card?.querySelector('.fav-btn'))return;
+ const entry=card._words||card._entry;
+ lastCard={from:'card',title:text(card.querySelector('.card-title'))||entry?.title||'',
+  positive:positive(entry?.tags||text(card.querySelector('.card-tags')),entry?.characterPrompts),
+  negative:entry?.negative||''};
+},true);
 addEventListener('message',event=>{
- if(event.source!==parent)return;
- if(typeof event.data?.id!=='string')return;
- const type=event.data.type;
- if(type==='lucifer-atlas-import-request'){const reply={type:'lucifer-atlas-import-result',id:event.data.id};
-  try{const cur=current();if(cur?.from!=='lightbox'||!cur.item)throw Error('请先在图鉴里点一下或点开一张例图，再导入原图。');
-   if(!entryImageCanUseOriginal(cur.entry,cur.item))throw Error('这张例图未提供原图，无法读取完整生成参数。');
-   reply.url=abs(imageItemUrl('original',cur.entry,cur.item));}catch(e){reply.error=e.message;}
-  parent.postMessage(reply,event.origin);return;}
- if(type==='lucifer-atlas-entry-request'){const reply={type:'lucifer-atlas-entry-result',id:event.data.id};
-  try{const cur=current();if(!cur||(event.data.imageOnly&&cur.from!=='lightbox'))throw Error('请先在图鉴里点一下或点开一张例图。');const en=cur.entry;
-   reply.title=String(en.title||'');reply.positive=entryPromptText(en,{sdMode:false});reply.negative=String(en.negative||'');
-   if(cur.item){reply.thumb=abs(imageItemUrl('image',en,cur.item));if(entryImageCanUseOriginal(en,cur.item))reply.original=abs(imageItemUrl('original',en,cur.item));}
-   reply.from=cur.from;}catch(x){reply.error=x.message;}
-  parent.postMessage(reply,event.origin);}
+ if(event.source!==parent||typeof event.data?.id!=='string')return;
+ const {type,id,imageOnly,includeOriginal=imageOnly}=event.data;
+ const importing=type==='lucifer-atlas-import-request';
+ if(!importing&&type!=='lucifer-atlas-entry-request')return;
+ const reply={type:importing?'lucifer-atlas-import-result':'lucifer-atlas-entry-result',id};
+ try{
+  const open=imageOpen();
+  if(!open&&(importing||imageOnly||!lastCard))throw Error('请先在图鉴里点开一张例图。');
+  if(importing){
+   reply.url=originalUrl();
+   if(!reply.url)throw Error('这张例图未提供原图，无法读取完整生成参数。');
+  }else{
+   Object.assign(reply,open?readLightbox():lastCard);
+   if(open&&includeOriginal)reply.original=originalUrl();
+  }
+ }catch(error){reply.error=error.message;}
+ parent.postMessage(reply,event.origin);
 });
 parent.postMessage({type:'lucifer-atlas-ready'},'*');
 </script>`;

@@ -130,3 +130,42 @@ test('mobile actions fit; save on immediate reload, menu keyboard flow and deskt
  await openWorkbenchTool(page,'草稿');await expect(button(page,'保存当前草稿')).toBeVisible();
  expect(errors).toEqual([]);expect(writes).toEqual([]);
 });
+
+test('asset pins keep legacy selection, persist independently and fit narrow screens',async({page})=>{
+ const {writes,errors}=await setup(page);
+ await page.evaluate(()=>localStorage.setItem('lucifer-pinned-gallery-v1','atlas'));
+ await page.reload();
+ const pins=page.locator('.studio-header .pinned-source');
+ const toggle=name=>page.getByRole('menuitem',{name,exact:true}).click();
+ await expect(pins).toHaveText(['法典图鉴']);
+ await button(page,'素材库').click();
+ await toggle('置顶D站图库');
+ await expect(pins).toHaveText(['法典图鉴','D站图库']);
+ await toggle('置顶素材收藏');await toggle('置顶生成图库');
+ await page.reload();
+ await expect(pins).toHaveText(['法典图鉴','素材收藏','D站图库','生成图库']);
+ for(const width of [1440,1024,390,320]){
+  await page.setViewportSize({width,height:844});
+  for(const pin of await pins.all())await expect(pin).toBeInViewport({ratio:1});
+  await expect(button(page,'皮肤与加载画面')).toBeInViewport({ratio:1});
+  expect(await page.locator('.studio-header').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+ }
+ await button(page,'素材库').click();await toggle('取消置顶法典图鉴');
+ await page.reload();await expect(pins).toHaveText(['素材收藏','D站图库','生成图库']);
+ await button(page,'素材库').click();
+ for(const label of ['素材收藏','D站图库','生成图库'])await toggle('取消置顶'+label);
+ await page.reload();await expect(button(page,'素材库')).toBeVisible();await expect(pins).toHaveCount(0);
+ expect(errors).toEqual([]);expect(writes).toEqual([]);
+});
+
+test('appearance is a permanent header action outside More',async({page})=>{
+ const {writes,errors}=await setup(page);
+ await expect(button(page,'皮肤与加载画面')).toBeVisible();
+ await button(page,'更多工具').click();
+ await expect(page.getByRole('menuitem',{name:'皮肤与加载画面'})).toHaveCount(0);
+ await page.keyboard.press('Escape');
+ await page.setViewportSize({width:390,height:844});
+ await button(page,'皮肤与加载画面').click();
+ await expect(page.getByRole('group',{name:'工作台皮肤',exact:true})).toBeVisible();
+ expect(errors).toEqual([]);expect(writes).toEqual([]);
+});

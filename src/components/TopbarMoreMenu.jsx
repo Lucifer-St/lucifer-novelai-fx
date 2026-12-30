@@ -1,4 +1,4 @@
-import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {useLayoutEffect,useRef,useState} from 'react';
 import {EyeOff,BookOpen,Bot,Download,Keyboard,MoreHorizontal,RefreshCw,RotateCcw,Upload} from 'lucide-react';
 import {Images,Layers,Shirt,Image,Star,Pin,SlidersHorizontal,NotebookPen,ChevronDown} from 'lucide-react';
 import {Settings,GraduationCap,Layers2,Mail,MessageSquare} from 'lucide-react';
@@ -70,28 +70,48 @@ const sources=[
   ['atlas','法典图鉴',AtlasIcon],['atlas-favorites','素材收藏',Star],
   ['danbooru','D站图库',Image],['generated-library','生成图库',Images],
 ];
+const pinsKey='lucifer-pinned-galleries-v2';
+function readPins(){
+  try{
+    const saved=localStorage.getItem(pinsKey);
+    const ids=saved===null?[localStorage.getItem('lucifer-pinned-gallery-v1')]:JSON.parse(saved);
+    if(Array.isArray(ids))return sources.map(([id])=>id).filter(id=>ids.includes(id));
+  }catch{}
+  return [];
+}
+
 export function AssetMenu({onFeature}){
-  const key='lucifer-pinned-gallery-v1';
-  const [pin,setPin]=useState(()=>{try{return localStorage.getItem(key);}catch{return null;}});
-  const pinned=sources.find(([id])=>id===pin);
+  const [pins,setPins]=useState(readPins);
+  function togglePin(id){
+    const next=pins.includes(id)?pins.filter(pin=>pin!==id):[...pins,id];
+    setPins(next);
+    try{localStorage.setItem(pinsKey,JSON.stringify(next));}catch{}
+  }
   return <>
     <Menu label="素材库" title="画师、素材和生成图库" icon={<Layers size={16}/>} extraClass="asset-menu">
-      {run=>sources.map(([id,label,Icon])=><div className="asset-choice" key={id}>
-        <button type="button" role="menuitem" onClick={()=>run(()=>onFeature(id))}><Icon size={16}/>{label}</button>
-        <button type="button" role="menuitem" className="pin-gallery" aria-label={`${pin===id?'取消置顶':'置顶'}${label}`}
-          title={pin===id?'取消置顶':'将这个入口固定在桌面顶栏'} data-pinned={pin===id}
-          onClick={()=>{
-            const next=pin===id?'':id;
-            setPin(next);
-            try{localStorage.setItem(key,next);}catch{}
-          }}><Pin size={14}/></button>
-      </div>)}
+      {run=>sources.map(([id,label,Icon])=>{
+        const pinned=pins.includes(id);
+        return <div className="asset-choice" key={id}>
+          <button type="button" role="menuitem" onClick={()=>run(()=>onFeature(id))}><Icon size={16}/>{label}</button>
+          <button type="button" role="menuitem" className="pin-gallery" aria-label={(pinned?'取消置顶':'置顶')+label}
+            title={pinned?'取消置顶':'置顶到顶栏，可同时置顶多个'} data-pinned={pinned}
+            onClick={()=>togglePin(id)}><Pin size={14}/></button>
+        </div>;
+      })}
     </Menu>
-    {pinned&&<button type="button" className="pinned-source" onClick={()=>onFeature(pin)}>{pinned[1]}</button>}
+    {sources.filter(([id])=>pins.includes(id)).map(([id,label])=>
+      <button type="button" key={id} className="pinned-source" onClick={()=>onFeature(id)}>{label}</button>
+    )}
   </>;
 }
 
-export default function TopbarMoreMenu({page,comparisonBusy,onFeature,onTools,skin,onGlossary,onAgent,
+export function SkinButton({skin,onClick}){
+  return <button type="button" className="skin-button" title="皮肤与加载画面" aria-label="皮肤与加载画面" onClick={onClick}>
+    <ExstiaSkinBadge skin={skin}/><Shirt size={16}/><span>皮肤</span>
+  </button>;
+}
+
+export default function TopbarMoreMenu({page,comparisonBusy,onFeature,onTools,onGlossary,onAgent,
   onSettings,onTutorial,onToggleBasic,basicMode,onReleaseCenter,onReleaseNotes,updateVersion,
   onPrivacy,onShortcuts,onResetLayout,onResetParams,onExportPreset,onImportPreset}){
   return <Menu label="更多工具" title="更多工作台工具" icon={<><MoreHorizontal size={17}/>{updateVersion&&<i className="fx-new-version" title={"发现新版 "+updateVersion}/>}</>}>
@@ -104,9 +124,6 @@ export default function TopbarMoreMenu({page,comparisonBusy,onFeature,onTools,sk
           <hr/>
           <button type="button" role="menuitem" onClick={()=>run(()=>onFeature('drafts'))}><NotebookPen size={16}/>草稿</button>
           <button type="button" role="menuitem" onClick={()=>run(onTools)}><SlidersHorizontal size={16}/>图像工具 / API</button>
-          <button type="button" role="menuitem" onClick={()=>run(()=>onFeature('appearance'))}>
-            <ExstiaSkinBadge skin={skin}/><Shirt size={16}/>皮肤与加载画面
-          </button>
           <hr/>
           <button type="button" role="menuitem" onClick={()=>run(onGlossary)}>
             <BookOpen size={15} aria-hidden="true"/><span>中文词典</span>

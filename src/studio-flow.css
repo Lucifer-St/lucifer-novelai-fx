@@ -19,10 +19,17 @@
   background:var(--fx-tint,#ecf4ff);
 }
 .app .studio-header>.anlas-toolbar {margin-left:auto;flex-shrink:0}
-.app .studio-header>.anlas-toolbar button {color:var(--fx-muted,#526888);font-size:12px}
+.app .studio-header>.anlas-toolbar button {
+  color:var(--fx-muted,#526888);font-size:12px;background:var(--fx-panel,#fff);border-color:var(--fx-line,#dce6f3);
+}
 .app .studio-header.topbar .image-import-button,
 .app .studio-header.topbar .clipboard-import,
 .app .studio-header .topbar-more-trigger {min-height:34px;display:inline-flex;align-items:center;gap:6px;font-size:12px}
+.app .studio-header.topbar>.skin-button {
+  display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:5px 9px;gap:5px;
+}
+.app.exstia-workbench .studio-header.topbar>.skin-button {padding:2px 9px 2px 3px}
+.app .studio-header .skin-button .exstia-skin-badge>svg {width:100%;height:100%}
 .app .studio-header.topbar button[aria-haspopup=menu] {white-space:nowrap}
 .app .studio-header .topbar-more-menu {
   position:fixed;inset:auto;margin:0;max-height:calc(100dvh - 20px);max-width:calc(100vw - 20px);
@@ -48,6 +55,17 @@
 .app .mobile-tabs .fresh-result {font-weight:600;color:var(--fx-accent,#155dce);border-color:currentColor}
 .app .mobile-tabs .fresh-result:before {content:"";border-radius:50%;display:inline-block;width:7px;height:7px;margin-right:5px;background:currentColor}
 .app .generate-dock>.prompt-dock-options label {font-size:11px}
+@media(min-width:901px) and (max-width:1320px){
+  .app .studio-header.topbar>.feature-nav:has(.pinned-source){order:10;flex-basis:100%}
+}
+@media(min-width:1321px) and (max-width:1600px){
+  .app .studio-header.topbar:has(.pinned-source){gap:6px;padding-inline:12px}
+  .app .studio-header.topbar:has(.pinned-source) .feature-nav>button:not([data-character-role]){padding-inline:6px;font-size:12px}
+  .app .studio-header.topbar:has(.pinned-source)>.clipboard-import>span{display:none}
+}
+@media(min-width:1321px) and (max-width:1365px){
+  .app .studio-header.topbar:has(.pinned-source)>.image-import-button>span{display:none}
+}
 @media(min-width:901px) and (max-width:1220px){
   .app .studio-header.topbar{gap:6px;padding:8px 12px}
   .app .studio-header.topbar .brand{font-size:17px}
@@ -70,10 +88,13 @@
   .app .studio-header.topbar .feature-nav>button[data-character-role] {
     min-height:32px;font-size:12px;padding:5px 7px;border:0;background:var(--fx-tint,#f2f6fd);gap:4px;
   }
-  .app .studio-header.topbar .feature-nav .pinned-source,
+  .app[data-character-ui=on] .studio-header.topbar>.feature-nav>button[data-character-role=library]{padding-left:26px}
+  .app .studio-header.topbar>.feature-nav:has(.pinned-source){flex-wrap:wrap;flex-basis:60%;min-width:0;gap:3px}
+  .app .studio-header.topbar>.skin-button>span:not(.exstia-skin-badge),
   .app .studio-header.topbar .image-import-button span,
   .app .studio-header.topbar .clipboard-import span,
   .app .studio-header.topbar>.topbar-more>.topbar-more-trigger span{display:none}
+  .app .studio-header.topbar>.skin-button,
   .app .studio-header.topbar>.image-import-button,
   .app .studio-header.topbar>.topbar-more>.topbar-more-trigger,
   .app .studio-header.topbar>.clipboard-import{height:32px;min-height:32px;padding:6px 7px}
@@ -92,7 +113,20 @@
   .app .studio-header.topbar .brand>span>em{font-size:15px}
   .app .studio-header.topbar .feature-nav .asset-menu .topbar-more-trigger>svg:first-child{display:none}
 }
+@media(max-width:425px){
+  .app .studio-header.topbar>.brand{min-width:28px}
+  .app .studio-header.topbar>.brand>span:last-child{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .app:not([data-gal]):not([data-character-ui=on]) .studio-header.topbar>.brand>svg{display:block;width:22px;height:22px}
+  .app .studio-header.topbar>.brand .precure-brand-mark{max-width:100%}
+  .app .studio-header.topbar>.brand .precure-brand-mark svg{display:block;width:100%;height:100%}
+  .app .studio-header.topbar>.feature-nav>button.pinned-source{font-size:11px;padding-inline:4px}
+  .app .studio-header.topbar>.fx-shield-button,
+  .app .studio-header.topbar>.clipboard-import{min-width:30px;padding-inline:5px}
+}
 @media(max-width:365px){
+  .app .studio-header.topbar>.feature-nav>button:not(.pinned-source),
+  .app .studio-header.topbar>.feature-nav .asset-menu .topbar-more-trigger{font-size:11px;padding-inline:4px}
+  .app .studio-header.topbar>.feature-nav>button.pinned-source{padding-inline:3px}
   .app .studio-header.topbar .brand>svg,.app .studio-header.topbar .feature-nav .draw-entry svg{display:none}
   .app .studio-header.topbar{gap:4px;padding-inline:6px}
 }
@@ -106,6 +140,8 @@
 @media(max-width:900px){
   .app .studio-header.topbar>.image-import-button{order:1}
   .app .studio-header.topbar>.clipboard-import{order:2}
-  .app .studio-header.topbar>.topbar-more{order:3}
+  .app .studio-header.topbar>.skin-button{order:3}
+  .app.exstia-workbench .studio-header.topbar>.skin-button{padding:1px;border-radius:50%}
+  .app .studio-header.topbar>.topbar-more{order:4}
   .app .studio-header.topbar>.feature-nav{flex-basis:65%}
 }

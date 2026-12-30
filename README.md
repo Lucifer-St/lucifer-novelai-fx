@@ -2,7 +2,7 @@
 
 **面向 NovelAI Diffusion V5 Full / Curated 与 V4.5 Full / Curated 的 Windows / Android 中文创作工作台。** 本项目为个人维护的非官方前端，与 NovelAI 官方无隶属关系；仅在你明确点击生成时，才会向自行配置的官方接口或兼容网关提交生图请求。
 
-[下载最新版](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) · [直接下载 v1.28.0 Windows x64](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.28.0/Lucifer-NovelAI-FX-Share-1.28.0-Windows-x64.zip) · [核对 SHA-256](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.28.0/SHA256SUMS-1.28.0.txt) · [完整更新日志](./docs/CHANGELOG.md) · [报告 Bug](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=bug_report.yml) · [提出改进](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=feature_request.yml)
+[下载最新版](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) · [直接下载 v1.28.1 Windows x64](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.28.1/Lucifer-NovelAI-FX-Share-1.28.1-Windows-x64.zip) · [核对 SHA-256](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/v1.28.1/SHA256SUMS-1.28.1.txt) · [完整更新日志](./docs/CHANGELOG.md) · [报告 Bug](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=bug_report.yml) · [提出改进](https://github.com/Lucifer-St/lucifer-novelai-fx/issues/new?template=feature_request.yml)
 
 > **Android 客户端（独立发布）：** [下载 Android 1.13.0 APK](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/android-v1.13.0/Lucifer-NovelAI-FX-Share-1.13.0-Android.apk) · [校验值](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/download/android-v1.13.0/SHA256SUMS-Android-1.13.0.txt) · [安装说明](./docs/ANDROID-SOURCE.md) · [Android 更新记录](./docs/ANDROID-UPGRADE.md)。沿用原签名，可直接覆盖 1.1.1（切勿先卸载）；Windows 与 Android 两个平台分别发布。
 
@@ -50,7 +50,7 @@ FX 使用你自己的 NovelAI 账号或兼容网关额度，把长提示词、�
 
 主题仅改变装帧、角色装饰与配色层级，不影响 Prompt、参数或生成请求；支持桌面三栏拖宽、侧栏折叠与窄屏适配。**等待插画**独立于主题选择，内置 9 张插画、简洁卡与按次随机模式。
 
-- **作品主题**　ISLAND、月姬、ATRI、光翼共鸣、乾纱凪、爱弥斯。光翼共鸣可直接使用，其余五款的插画可在「更多 → 皮肤与加载画面」中下载。
+- **作品主题**　ISLAND、月姬、ATRI、光翼共鸣、乾纱凪、爱弥斯。光翼共鸣可直接使用，其余五款的插画可在顶栏的「皮肤」中下载。
 - **光翼战姬系列**：`ExS-TiA`（蓝白光轨） · `ExS-TiA Chevalier`（绯色羽翼） · `ExS-TiA Magica`（暗色紫夜）
 - **经典与典藏系列**：`经典版` · `Teresa · 特蕾莎` · `Sacred Lineage`（双生书契） · `Symphonic` · `Elixir` · `Lemmtear`（暗色夜间） · `找出‘真实’的答案` · `名探偵の道も一歩から`
 
@@ -71,17 +71,13 @@ FX 使用你自己的 NovelAI 账号或兼容网关额度，把长提示词、�
 
 </details>
 
-## 最新更新（v1.28.0 · 2026-12-30）
+## 最新更新（v1.28.1 · 2026-12-30）
 
-**在修图工坊直接重绘**　涂好蒙版，调整提示词和强度，点「生成重绘」就能在原窗口看结果。每次用随机种子生成 1 张，需联网，可能消耗 Anlas 或网关额度。
+**法典图鉴恢复原图导入**　打开例图，点「导入当前原图」即可预览并选择要导入的生成参数。切换例图后会读取新图。查看原图、设为参考图和拆解画风也已恢复。
 
-**重跑或接着修**　点「用原底图再跑一次」保留原图和蒙版。满意后可直接下载、保存到精选目录，或点「用结果继续修」换底图并清空蒙版。
+**素材库可同时置顶多个栏目**　点击栏目右侧的图钉，就能把「法典图鉴」和「D站图库」等入口一起放在顶栏。四个栏目都能独立置顶或取消，升级后保留原来的置顶。
 
-**柔化笔刷边缘**　给模型留出笔触周围的空间，再按原蒙版柔和贴回，减少笔刷轮廓，保留选区外的画面。
-
-**小选区减少传输**　符合条件时只发送选区和周围画面，回图按原尺寸贴回，降低大图重绘的超时风险。
-
-**超时保留蒙版**　遇到网关 504 时保留底图和蒙版，不会自动重试。上次请求可能仍在处理，请先核对结果和费用。
+**皮肤移到顶栏**　在「更多」左侧点「皮肤」就能切换工作台皮肤和加载画面。窄屏下点衣服图标。
 
 [查看历次 Windows 更新](./docs/CHANGELOG.md)
 
@@ -89,7 +85,7 @@ FX 使用你自己的 NovelAI 账号或兼容网关额度，把长提示词、�
 
 支持 **Windows 10 / 11 x64**（便携包内置 Node.js，无需另装运行环境）：
 
-1. 在 [Releases](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) 下载 `Lucifer-NovelAI-FX-Share-1.28.0-Windows-x64.zip` 与 `SHA256SUMS-1.28.0.txt` 并核对哈希。
+1. 在 [Releases](https://github.com/Lucifer-St/lucifer-novelai-fx/releases/latest) 下载 `Lucifer-NovelAI-FX-Share-1.28.1-Windows-x64.zip` 与 `SHA256SUMS-1.28.1.txt` 并核对哈希。
 2. 完整解压到普通可写目录（切勿在 ZIP 预览窗内直接运行），双击 **`启动 Lucifer FX.exe`**。
 3. 首次进入后填写自己的 NovelAI 官方 Token 或兼容网关地址，先点击只读连接检查，再从单张普通尺寸开始；需要完整角色/对照/高级控制时点击「更多 → 展开完整功能」。
 

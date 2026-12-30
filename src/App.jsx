@@ -1,7 +1,7 @@
 import {Dices,ClipboardPaste} from 'lucide-react';
 import {recordStyleTest} from './lib/style-test.mjs';
 import {styleEdit,styleComparison} from './lib/style-draw.mjs';
-import TopbarMoreMenu,{AssetMenu} from './components/TopbarMoreMenu';
+import TopbarMoreMenu,{AssetMenu,SkinButton} from './components/TopbarMoreMenu';
 import useImageInspector from "./hooks/useImageInspector";
 import {applyResultSeed,readResultRecipe,readResultSeed,resultRequestUrl} from './lib/result-recipe.mjs';
 import {resultBlob} from './lib/image.mjs';
@@ -1365,10 +1365,10 @@ export default function App() {
           <span aria-live="polite">{gatewayLabel}</span>
           <button type="button" className="connection-recheck" aria-label="重新检查连接" title="重新检查连接（不会提交生图）" onClick={connection.checkConnection}><RefreshCw size={13}/></button>
         </div>
+        <SkinButton skin={appearance.workbenchSkin} onClick={()=>setFeature({type:'appearance'})}/>
         <TopbarMoreMenu onPrivacy={()=>setPrivacyOpen(true)}
           onFeature={type=>setFeature({type})}
           onTools={()=>setPage('tools')}
-          skin={appearance.workbenchSkin}
           onSettings={()=>setFeature({type:'settings'})}
           onTutorial={()=>setFeature({type:'settings',initialTab:'tutorial'})}
           onToggleBasic={switchBasic} basicMode={basicMode}
